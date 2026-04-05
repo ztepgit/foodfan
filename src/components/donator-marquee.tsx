@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
+import { useI18n } from "@/src/i18n/context";
 import type { Donator } from "@/src/types";
 
 interface DonatorMarqueeProps {
@@ -9,6 +10,7 @@ interface DonatorMarqueeProps {
 }
 
 export function DonatorMarquee({ donators }: DonatorMarqueeProps) {
+  const { t } = useI18n();
   // Take last 10 donators
   const lastTen = donators.slice(-10);
   
@@ -24,7 +26,7 @@ export function DonatorMarquee({ donators }: DonatorMarqueeProps) {
       {/* Header label */}
       <div className="absolute left-4 top-1/2 z-20 -translate-y-1/2 flex items-center gap-1.5 bg-background/90 backdrop-blur-sm px-2 py-1 rounded-full border border-border/50">
         <Heart className="h-3.5 w-3.5 text-primary fill-primary" />
-        <span className="text-xs font-medium text-muted-foreground">Supporters</span>
+        <span className="text-xs font-medium text-muted-foreground">{t("marquee.supporters")}</span>
       </div>
 
       {/* Scrolling content */}

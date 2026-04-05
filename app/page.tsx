@@ -17,11 +17,13 @@ import { StickyFooterAd } from "@/src/components/ads/sticky-footer-ad";
 import { SponsoredTip } from "@/src/components/ads/sponsored-tip";
 import { RESTAURANTS } from "@/src/data/restaurants";
 import { DONATORS, getTopSpenders } from "@/src/data/donators";
+import { useI18n } from "@/src/i18n/context";
 import type { FilterState, Restaurant } from "@/src/types";
 
 const TOP_THREE = getTopSpenders(3);
 
 export default function HomePage() {
+  const { t } = useI18n();
   const [filters, setFilters] = useState<FilterState>({
     priceRange: { min: 0, max: 1500 },
     nation: "all",
@@ -125,11 +127,11 @@ export default function HomePage() {
 
             {filteredRestaurants.length > 0 && (
               <p className="mt-6 text-center text-sm text-muted-foreground max-w-xs leading-relaxed">
-                Tap SPIN to let fate decide your next meal from{" "}
+                {t("wheel.helpText")}{" "}
                 <span className="font-semibold text-foreground">
                   {filteredRestaurants.length}
                 </span>{" "}
-                matching restaurants
+                {t("wheel.matchingRestaurants")}
               </p>
             )}
           </section>

@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink } from "lucide-react";
+import { useI18n } from "@/src/i18n/context";
 
 interface NativeAdProps {
   variant?: "sidebar" | "inline";
@@ -38,6 +39,7 @@ const SAMPLE_ADS = [
 ];
 
 export function NativeAdCard({ variant = "sidebar" }: NativeAdProps) {
+  const { t } = useI18n();
   // Rotate ads based on time
   const adIndex = Math.floor(Date.now() / 60000) % SAMPLE_ADS.length;
   const ad = SAMPLE_ADS[adIndex];
@@ -53,7 +55,7 @@ export function NativeAdCard({ variant = "sidebar" }: NativeAdProps) {
           {/* Ad label - always visible for transparency */}
           <div className="flex items-center justify-between px-3 py-1.5 bg-muted/50">
             <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground border-muted-foreground/30">
-              Sponsored
+              {t("ad.sponsored")}
             </Badge>
             <span className="text-[10px] text-muted-foreground">{ad.sponsor}</span>
           </div>

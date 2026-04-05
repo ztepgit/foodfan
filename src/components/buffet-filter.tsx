@@ -2,6 +2,7 @@
 
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
+import { useI18n } from "@/src/i18n/context";
 import type { BuffetOption } from "@/src/types";
 
 interface BuffetFilterProps {
@@ -10,10 +11,12 @@ interface BuffetFilterProps {
 }
 
 export function BuffetFilter({ value, onChange }: BuffetFilterProps) {
+  const { t } = useI18n();
+
   return (
     <div className="flex flex-col gap-3">
       <Label className="text-sm font-semibold text-foreground tracking-wide">
-        Dining Style
+        {t("filter.diningStyle")}
       </Label>
       <RadioGroup
         value={value}
@@ -23,19 +26,19 @@ export function BuffetFilter({ value, onChange }: BuffetFilterProps) {
         <div className="flex items-center gap-2">
           <RadioGroupItem value="all" id="all" />
           <Label htmlFor="all" className="cursor-pointer text-sm font-normal text-foreground">
-            All
+            {t("filter.all")}
           </Label>
         </div>
         <div className="flex items-center gap-2">
           <RadioGroupItem value="buffet" id="buffet" />
           <Label htmlFor="buffet" className="cursor-pointer text-sm font-normal text-foreground">
-            Buffet Only
+            {t("filter.buffetOnly")}
           </Label>
         </div>
         <div className="flex items-center gap-2">
           <RadioGroupItem value="non-buffet" id="non-buffet" />
           <Label htmlFor="non-buffet" className="cursor-pointer text-sm font-normal text-foreground">
-            Non-Buffet Only
+            {t("filter.nonBuffetOnly")}
           </Label>
         </div>
       </RadioGroup>

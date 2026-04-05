@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { UtensilsCrossed, Globe2, Flame, Star } from "lucide-react";
+import { useI18n } from "@/src/i18n/context";
 import type { Restaurant } from "@/src/types";
 import { FOOD_NATIONS } from "@/src/data/restaurants";
 
@@ -10,6 +11,8 @@ interface QuickStatsCardsProps {
 }
 
 export function QuickStatsCards({ restaurants }: QuickStatsCardsProps) {
+  const { t, getCuisineName } = useI18n();
+
   // Calculate stats
   const totalRestaurants = restaurants.length;
   const uniqueCuisines = new Set(restaurants.map((r) => r.nation)).size;
@@ -29,29 +32,29 @@ export function QuickStatsCards({ restaurants }: QuickStatsCardsProps) {
   const stats = [
     {
       icon: UtensilsCrossed,
-      label: "Restaurants",
+      label: t("stats.restaurants"),
       value: totalRestaurants.toString(),
       color: "text-primary",
       bgColor: "bg-primary/10",
     },
     {
       icon: Globe2,
-      label: "Cuisines",
+      label: t("stats.cuisines"),
       value: uniqueCuisines.toString(),
       color: "text-accent",
       bgColor: "bg-accent/10",
     },
     {
       icon: Flame,
-      label: "Trending",
+      label: t("stats.trending"),
       value: popularNation?.flag || "",
-      subValue: popularNation?.label,
+      subValue: popularNation ? getCuisineName(popularNation.value) : undefined,
       color: "text-secondary",
       bgColor: "bg-secondary/10",
     },
     {
       icon: Star,
-      label: "Avg Rating",
+      label: t("stats.avgRating"),
       value: avgRating,
       color: "text-yellow-500",
       bgColor: "bg-yellow-500/10",

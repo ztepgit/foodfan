@@ -2,8 +2,9 @@
 
 import { motion } from "framer-motion";
 import { Lightbulb, ChevronRight } from "lucide-react";
+import { useI18n } from "@/src/i18n/context";
 
-const TIPS = [
+const TIPS_EN = [
   {
     tip: "Pro tip: Try filtering by buffet for all-you-can-eat options!",
     sponsor: "BuffetKing",
@@ -21,7 +22,27 @@ const TIPS = [
   },
 ];
 
+const TIPS_TH = [
+  {
+    tip: "เคล็ดลับ: ลองกรองเฉพาะบุฟเฟ่ต์เพื่อหาร้านกินไม่อั้น!",
+    sponsor: "BuffetKing",
+    link: "ค้นหาบุฟเฟ่ต์ใกล้คุณ",
+  },
+  {
+    tip: "รู้หรือไม่? อาหารไทยเป็นตัวเลือกยอดนิยมในวันหยุดสุดสัปดาห์",
+    sponsor: "ThaiFusion",
+    link: "สำรวจอาหารไทย",
+  },
+  {
+    tip: "รู้สึกอยากผจญภัย? หมุนโดยไม่ใช้ตัวกรองเพื่อความเซอร์ไพรส์!",
+    sponsor: "FoodieAdventures",
+    link: "รับความท้าทาย",
+  },
+];
+
 export function SponsoredTip() {
+  const { language, t } = useI18n();
+  const TIPS = language === "th" ? TIPS_TH : TIPS_EN;
   const tipIndex = Math.floor(Date.now() / 90000) % TIPS.length;
   const currentTip = TIPS[tipIndex];
 
@@ -56,7 +77,7 @@ export function SponsoredTip() {
           {/* Sponsor label */}
           <div className="mt-2 pt-2 border-t border-secondary/20">
             <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60">
-              Sponsored by {currentTip.sponsor}
+              {t("ad.sponsored")} - {currentTip.sponsor}
             </span>
           </div>
         </div>

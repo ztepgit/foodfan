@@ -13,6 +13,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Trophy, Search, Crown, Medal, Award } from "lucide-react";
+import { useI18n } from "@/src/i18n/context";
 import type { Donator } from "@/src/types";
 
 interface HallOfFameSheetProps {
@@ -28,25 +29,31 @@ function getRankIcon(rank: number) {
   return null;
 }
 
-function getRankBadge(rank: number) {
-  if (rank === 1)
-    return (
-      <Badge className="bg-secondary text-secondary-foreground">Champion</Badge>
-    );
-  if (rank === 2)
-    return <Badge className="bg-slate-400 text-white">Runner-up</Badge>;
-  if (rank === 3)
-    return <Badge className="bg-amber-700 text-white">3rd Place</Badge>;
-  if (rank <= 10)
-    return (
-      <Badge variant="outline" className="text-accent border-accent">
-        Top 10
-      </Badge>
-    );
-  return null;
+function useRankBadge() {
+  const { t } = useI18n();
+  
+  return (rank: number) => {
+    if (rank === 1)
+      return (
+        <Badge className="bg-secondary text-secondary-foreground">{t("hallOfFame.champion")}</Badge>
+      );
+    if (rank === 2)
+      return <Badge className="bg-slate-400 text-white">{t("hallOfFame.runnerUp")}</Badge>;
+    if (rank === 3)
+      return <Badge className="bg-amber-700 text-white">{t("hallOfFame.thirdPlace")}</Badge>;
+    if (rank <= 10)
+      return (
+        <Badge variant="outline" className="text-accent border-accent">
+          {t("hallOfFame.top10")}
+        </Badge>
+      );
+    return null;
+  };
 }
 
 export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
+  const { t } = useI18n();
+  const getRankBadge = useRankBadge();
   const [searchQuery, setSearchQuery] = useState("");
 
   const sortedDonators = [...donators].sort(
@@ -62,14 +69,14 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
       <SheetTrigger asChild>
         <Button variant="ghost" size="sm" className="gap-2">
           <Trophy className="h-4 w-4 text-secondary" />
-          <span className="hidden sm:inline">Hall of Fame</span>
+          <span className="hidden sm:inline">{t("nav.hallOfFame")}</span>
         </Button>
       </SheetTrigger>
       <SheetContent className="w-full sm:max-w-md">
         <SheetHeader className="pb-4">
           <SheetTitle className="flex items-center gap-2">
             <Trophy className="h-5 w-5 text-secondary" />
-            Hall of Fame
+            {t("hallOfFame.title")}
           </SheetTitle>
         </SheetHeader>
 
@@ -78,7 +85,7 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search supporters..."
+              placeholder={t("hallOfFame.search")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9"
@@ -91,13 +98,13 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
               <p className="text-lg font-bold text-foreground">
                 {donators.length}
               </p>
-              <p className="text-xs text-muted-foreground">Supporters</p>
+              <p className="text-xs text-muted-foreground">{t("hallOfFame.supporters")}</p>
             </div>
             <div className="text-center">
               <p className="text-lg font-bold text-secondary">
                 ${donators.reduce((sum, d) => sum + (d.amount ?? 0), 0)}
               </p>
-              <p className="text-xs text-muted-foreground">Total</p>
+              <p className="text-xs text-muted-foreground">{t("hallOfFame.total")}</p>
             </div>
           </div>
 
@@ -164,7 +171,7 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
 
               {filteredDonators.length === 0 && (
                 <div className="py-8 text-center text-muted-foreground">
-                  No supporters found
+                  {t("hallOfFame.noResults")}
                 </div>
               )}
             </div>
