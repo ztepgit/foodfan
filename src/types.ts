@@ -1,0 +1,70 @@
+export type FoodNation =
+  | "all"
+  | "thai"
+  | "japanese"
+  | "chinese"
+  | "italian"
+  | "korean"
+  | "indian"
+  | "mexican"
+  | "american"
+  | "french"
+  | "vietnamese";
+
+export type BuffetOption = "all" | "buffet" | "non-buffet";
+
+export interface PriceRange {
+  min: number;
+  max: number;
+}
+
+export interface FilterState {
+  priceRange: PriceRange;
+  nation: FoodNation;
+  buffet: BuffetOption;
+}
+
+export interface Restaurant {
+  id: string;
+  name: string;
+  nation: FoodNation;
+  priceMin: number;
+  priceMax: number;
+  isBuffet: boolean;
+  rating: number;
+  description: string;
+  color: string;
+}
+
+export interface WheelSegment {
+  id: string;
+  label: string;
+  color: string;
+  restaurant: Restaurant;
+}
+
+export interface SpinResult {
+  restaurant: Restaurant;
+  visible: boolean;
+}
+
+export interface Donator {
+  id: string;
+  name: string;
+  amount?: number;
+}
+
+export interface SiteStats {
+  totalVisits: number;
+  totalSpins: number;
+  activeUsers: number;
+  todaySpins: number;
+}
+
+export interface SpinHistoryItem {
+  id: string;
+  userName: string;
+  restaurantName: string;
+  nation: FoodNation;
+  timestamp: Date;
+}

@@ -1,0 +1,176 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Trophy, Search, Crown, Medal, Award } from "lucide-react";
+import type { Donator } from "@/src/types";
+
+interface HallOfFameSheetProps {
+  donators: Donator[];
+}
+
+function getRankIcon(rank: number) {
+  if (rank === 1)
+    return <Crown className="h-4 w-4 fill-secondary text-secondary" />;
+  if (rank === 2) return <Medal className="h-4 w-4 text-slate-400" />;
+  if (rank === 3) return <Medal className="h-4 w-4 text-amber-700" />;
+  if (rank <= 10) return <Award className="h-4 w-4 text-accent" />;
+  return null;
+}
+
+function getRankBadge(rank: number) {
+  if (rank === 1)
+    return (
+      <Badge className="bg-secondary text-secondary-foreground">Champion</Badge>
+    );
+  if (rank === 2)
+    return <Badge className="bg-slate-400 text-white">Runner-up</Badge>;
+  if (rank === 3)
+    return <Badge className="bg-amber-700 text-white">3rd Place</Badge>;
+  if (rank <= 10)
+    return (
+      <Badge variant="outline" className="text-accent border-accent">
+        Top 10
+      </Badge>
+    );
+  return null;
+}
+
+export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const sortedDonators = [...donators].sort(
+    (a, b) => (b.amount ?? 0) - (a.amount ?? 0)
+  );
+
+  const filteredDonators = sortedDonators.filter((d) =>
+    d.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="sm" className="gap-2">
+          <Trophy className="h-4 w-4 text-secondary" />
+          <span className="hidden sm:inline">Hall of Fame</span>
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="w-full sm:max-w-md">
+        <SheetHeader className="pb-4">
+          <SheetTitle className="flex items-center gap-2">
+            <Trophy className="h-5 w-5 text-secondary" />
+            Hall of Fame
+          </SheetTitle>
+        </SheetHeader>
+
+        <div className="space-y-4">
+          {/* Search */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search supporters..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+
+          {/* Stats */}
+          <div className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3">
+            <div className="text-center">
+              <p className="text-lg font-bold text-foreground">
+                {donators.length}
+              </p>
+              <p className="text-xs text-muted-foreground">Supporters</p>
+            </div>
+            <div className="text-center">
+              <p className="text-lg font-bold text-secondary">
+                ${donators.reduce((sum, d) => sum + (d.amount ?? 0), 0)}
+              </p>
+              <p className="text-xs text-muted-foreground">Total</p>
+            </div>
+          </div>
+
+          {/* Leaderboard */}
+          <ScrollArea className="h-[calc(100vh-280px)]">
+            <div className="space-y-1 pr-4">
+              {filteredDonators.map((donator, index) => {
+                const rank = sortedDonators.findIndex((d) => d.id === donator.id) + 1;
+                const isTopThree = rank <= 3;
+
+                return (
+                  <div
+                    key={donator.id}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${
+                      isTopThree
+                        ? "bg-secondary/10 hover:bg-secondary/15"
+                        : "hover:bg-muted/50"
+                    }`}
+                  >
+                    {/* Rank */}
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
+                      {rank}
+                    </div>
+
+                    {/* Avatar */}
+                    <div
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                        rank === 1
+                          ? "bg-secondary text-secondary-foreground"
+                          : rank === 2
+                          ? "bg-slate-400 text-white"
+                          : rank === 3
+                          ? "bg-amber-700 text-white"
+                          : "bg-muted text-foreground"
+                      }`}
+                    >
+                      <span className="text-sm font-semibold">
+                        {donator.name.charAt(0)}
+                      </span>
+                    </div>
+
+                    {/* Name and badge */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate font-medium text-foreground">
+                          {donator.name}
+                        </p>
+                        {getRankIcon(rank)}
+                      </div>
+                      <div className="mt-0.5">{getRankBadge(rank)}</div>
+                    </div>
+
+                    {/* Amount */}
+                    <p
+                      className={`shrink-0 font-semibold ${
+                        isTopThree ? "text-secondary" : "text-muted-foreground"
+                      }`}
+                    >
+                      ${donator.amount}
+                    </p>
+                  </div>
+                );
+              })}
+
+              {filteredDonators.length === 0 && (
+                <div className="py-8 text-center text-muted-foreground">
+                  No supporters found
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

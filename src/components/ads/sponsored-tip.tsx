@@ -1,0 +1,66 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { Lightbulb, ChevronRight } from "lucide-react";
+
+const TIPS = [
+  {
+    tip: "Pro tip: Try filtering by buffet for all-you-can-eat options!",
+    sponsor: "BuffetKing",
+    link: "Find buffets near you",
+  },
+  {
+    tip: "Did you know? Thai food is the most popular choice on weekends.",
+    sponsor: "ThaiFusion",
+    link: "Explore Thai cuisine",
+  },
+  {
+    tip: "Feeling adventurous? Spin with all filters off for a surprise!",
+    sponsor: "FoodieAdventures",
+    link: "Take the challenge",
+  },
+];
+
+export function SponsoredTip() {
+  const tipIndex = Math.floor(Date.now() / 90000) % TIPS.length;
+  const currentTip = TIPS[tipIndex];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ delay: 0.5 }}
+      className="relative"
+    >
+      <div className="flex items-start gap-3 p-3 rounded-lg bg-secondary/10 border border-secondary/20">
+        {/* Icon */}
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary/20">
+          <Lightbulb className="h-4 w-4 text-secondary-foreground" />
+        </div>
+        
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <p className="text-sm text-foreground leading-relaxed">
+            {currentTip.tip}
+          </p>
+          
+          <a 
+            href="#"
+            className="inline-flex items-center gap-1 mt-1.5 text-xs font-medium text-secondary-foreground hover:underline"
+            onClick={(e) => e.preventDefault()}
+          >
+            {currentTip.link}
+            <ChevronRight className="h-3 w-3" />
+          </a>
+          
+          {/* Sponsor label */}
+          <div className="mt-2 pt-2 border-t border-secondary/20">
+            <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60">
+              Sponsored by {currentTip.sponsor}
+            </span>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
