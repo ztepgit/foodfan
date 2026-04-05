@@ -117,7 +117,7 @@ export default function HomePage() {
           </aside>
 
           {/* Wheel area - sticky on desktop */}
-          <section className="flex flex-1 flex-col items-center justify-center py-4 lg:py-10 lg:sticky lg:top-6 lg:self-start">
+          <section className="w-full flex flex-1 flex-col items-center justify-center py-4 lg:py-10 lg:sticky lg:top-6 lg:self-start">
             <MagicWheel
               restaurants={filteredRestaurants}
               onResult={handleResult}

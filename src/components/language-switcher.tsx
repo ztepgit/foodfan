@@ -1,6 +1,6 @@
 "use client";
 
-import { useI18n, type Language } from "@/src/i18n/context";
+import { useI18n } from "@/src/i18n/context";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -8,42 +8,41 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Globe } from "lucide-react";
+import { Check, Languages } from "lucide-react"; // หรือจะใช้ไอคอน Globe แทน Languages ก็ได้ครับ
 
-const languages: { code: Language; flag: string; label: string }[] = [
-  { code: "en", flag: "🇺🇸", label: "English" },
-  { code: "th", flag: "🇹🇭", label: "ไทย" },
-];
+const LANGUAGES = [
+  { code: "th", label: "ภาษาไทย" },
+  { code: "en", label: "English" },
+] as const;
+
+type LanguageCode = (typeof LANGUAGES)[number]["code"];
 
 export function LanguageSwitcher() {
   const { language, setLanguage } = useI18n();
-  const currentLang = languages.find((l) => l.code === language);
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="outline"
-          size="sm"
-          className="gap-2 min-w-[80px]"
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9 rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
         >
-          <span className="text-base">{currentLang?.flag}</span>
-          <span className="hidden sm:inline text-xs">{currentLang?.code.toUpperCase()}</span>
+          <Languages className="h-[1.2rem] w-[1.2rem]" />
+          <span className="sr-only">Toggle language</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[140px]">
-        {languages.map((lang) => (
+      
+      <DropdownMenuContent align="end" className="w-[140px] rounded-xl p-1">
+        {LANGUAGES.map((lang) => (
           <DropdownMenuItem
             key={lang.code}
-            onClick={() => setLanguage(lang.code)}
-            className={`gap-3 cursor-pointer ${
-              language === lang.code ? "bg-muted" : ""
-            }`}
+            onClick={() => setLanguage(lang.code as LanguageCode)}
+            className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors"
           >
-            <span className="text-lg">{lang.flag}</span>
             <span className="font-medium">{lang.label}</span>
             {language === lang.code && (
-              <span className="ml-auto text-primary">✓</span>
+              <Check className="h-4 w-4 text-primary" />
             )}
           </DropdownMenuItem>
         ))}
