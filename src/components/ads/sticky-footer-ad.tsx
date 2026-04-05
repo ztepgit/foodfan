@@ -4,8 +4,10 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/src/i18n/context";
 
 export function StickyFooterAd() {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
@@ -47,7 +49,7 @@ export function StickyFooterAd() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
                     <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-medium">
-                      Sponsored
+                      {t("ad.sponsored")}
                     </span>
                   </div>
                   <p className="text-sm font-medium text-foreground truncate">
@@ -75,7 +77,7 @@ export function StickyFooterAd() {
                   onClick={handleDismiss}
                 >
                   <X className="h-4 w-4" />
-                  <span className="sr-only">Dismiss</span>
+                  <span className="sr-only">{t("ad.close")}</span>
                 </Button>
               </div>
             </div>

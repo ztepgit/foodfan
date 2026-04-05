@@ -3,28 +3,30 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Lightbulb, X } from "lucide-react";
+import { useI18n } from "@/src/i18n/context";
 
-const FUN_FACTS = [
-  "The average person makes over 200 food decisions daily!",
-  "Japanese cuisine has over 100 ways to say 'delicious'",
-  "Thai food uses all 5 taste senses in every dish",
-  "Pizza was once considered a peasant food in Italy",
-  "Korea has over 200 varieties of kimchi",
-  "The French eat about 500 million snails per year",
-  "Mexican food was the first cuisine to be recognized by UNESCO",
-  "India has the world's lowest meat consumption per capita",
-  "Sushi originally was a way to preserve fish, not a delicacy",
-  "Vietnamese pho takes 24 hours to make the broth properly",
-  "The fortune cookie was invented in California, not China",
-  "Italians eat pasta at least once a day on average",
+const FUN_FACT_KEYS = [
+  "funFact.1",
+  "funFact.2",
+  "funFact.3",
+  "funFact.4",
+  "funFact.5",
+  "funFact.6",
+  "funFact.7",
+  "funFact.8",
+  "funFact.9",
+  "funFact.10",
+  "funFact.11",
+  "funFact.12",
 ];
 
 // Use deterministic fact selection to avoid hydration mismatch
 function getFactIndex(seed: number): number {
-  return seed % FUN_FACTS.length;
+  return seed % FUN_FACT_KEYS.length;
 }
 
 export function FunFactToast() {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const [factIndex, setFactIndex] = useState(0);
   const [mounted, setMounted] = useState(false);
@@ -45,7 +47,7 @@ export function FunFactToast() {
 
     // Show new facts every 45 seconds
     const interval = setInterval(() => {
-      setFactIndex((prev) => (prev + 1) % FUN_FACTS.length);
+      setFactIndex((prev) => (prev + 1) % FUN_FACT_KEYS.length);
       setVisible(true);
     }, 45000);
 
@@ -80,15 +82,15 @@ export function FunFactToast() {
               <Lightbulb className="h-4 w-4 text-secondary" />
             </div>
             <div className="flex-1 pr-2">
-              <p className="text-xs font-medium text-secondary mb-0.5">Did you know?</p>
+              <p className="text-xs font-medium text-secondary mb-0.5">{t("funFact.title")}</p>
               <p className="text-sm text-foreground leading-relaxed">
-                {FUN_FACTS[factIndex]}
+                {t(FUN_FACT_KEYS[factIndex])}
               </p>
             </div>
             <button
               onClick={() => setVisible(false)}
               className="rounded-full p-1 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-              aria-label="Dismiss"
+              aria-label={t("funFact.dismiss")}
             >
               <X className="h-4 w-4" />
             </button>

@@ -3,6 +3,7 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { motion, useAnimation } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/src/i18n/context";
 import type { Restaurant } from "@/src/types";
 
 const WHEEL_COLORS = [
@@ -25,6 +26,7 @@ export function MagicWheel({
   isSpinning,
   onSpinStart,
 }: MagicWheelProps) {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controls = useAnimation();
   const [rotation, setRotation] = useState(0);
@@ -62,7 +64,7 @@ export function MagicWheel({
       ctx.fillStyle = "#888";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("No matches", centerX, centerY);
+      ctx.fillText(t("wheel.noMatchesText"), centerX, centerY);
       return;
     }
 
@@ -225,7 +227,7 @@ export function MagicWheel({
         size="lg"
         className="bg-primary text-primary-foreground hover:bg-primary/90 px-10 py-6 text-lg font-semibold shadow-lg transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
       >
-        {isSpinning ? "Spinning..." : segmentCount === 0 ? "No Matches" : "SPIN!"}
+        {isSpinning ? t("wheel.spinning") : segmentCount === 0 ? t("wheel.noMatches") : t("wheel.spin")}
       </Button>
     </div>
   );

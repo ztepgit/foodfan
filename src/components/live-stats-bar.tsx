@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Eye, Zap, Users, TrendingUp } from "lucide-react";
+import { useI18n } from "@/src/i18n/context";
 import type { SiteStats } from "@/src/types";
 
 // Simulated initial stats (in production, these would come from an API)
@@ -66,6 +67,7 @@ function StatItem({ icon, label, value, suffix, pulse }: StatItemProps) {
 }
 
 export function LiveStatsBar() {
+  const { t } = useI18n();
   const [stats, setStats] = useState<SiteStats>(INITIAL_STATS);
   const [isLive, setIsLive] = useState(true);
 
@@ -95,32 +97,32 @@ export function LiveStatsBar() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
           </div>
-          <span className="text-xs font-medium text-green-600">LIVE</span>
+          <span className="text-xs font-medium text-green-600">{t("stats.live")}</span>
         </div>
 
         {/* Stats grid */}
         <div className="flex items-center gap-6 md:gap-8">
           <StatItem
             icon={<Eye className="h-4 w-4" />}
-            label="Total Visits"
+            label={t("stats.totalVisits")}
             value={stats.totalVisits}
           />
           <StatItem
             icon={<Zap className="h-4 w-4" />}
-            label="Total Spins"
+            label={t("stats.totalSpins")}
             value={stats.totalSpins}
           />
           <div className="hidden sm:block">
             <StatItem
               icon={<TrendingUp className="h-4 w-4" />}
-              label="Today"
+              label={t("stats.today")}
               value={stats.todaySpins}
-              suffix=" spins"
+              suffix={` ${t("stats.spins")}`}
             />
           </div>
           <StatItem
             icon={<Users className="h-4 w-4" />}
-            label="Online Now"
+            label={t("stats.onlineNow")}
             value={stats.activeUsers}
             pulse
           />

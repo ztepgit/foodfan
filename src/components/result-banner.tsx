@@ -6,8 +6,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Star, X, MapPin, DollarSign, UtensilsCrossed } from "lucide-react";
+import { useI18n } from "@/src/i18n/context";
 import type { Restaurant } from "@/src/types";
-import { FOOD_NATIONS } from "@/src/data/restaurants";
 
 interface ResultBannerProps {
   restaurant: Restaurant | null;
@@ -81,11 +81,11 @@ export function ResultBanner({
   visible,
   onClose,
 }: ResultBannerProps) {
+  const { t, getCuisineName } = useI18n();
+
   if (!restaurant) return null;
 
-  const nationLabel =
-    FOOD_NATIONS.find((n) => n.value === restaurant.nation)?.label ??
-    restaurant.nation;
+  const nationLabel = getCuisineName(restaurant.nation);
 
   return (
     <AnimatePresence>
@@ -124,7 +124,7 @@ export function ResultBanner({
                   size="icon"
                   className="absolute right-3 top-3 text-card hover:text-card/80 hover:bg-card/10"
                   onClick={onClose}
-                  aria-label="Close result"
+                  aria-label={t("result.close")}
                 >
                   <X className="h-5 w-5" />
                 </Button>
@@ -149,7 +149,7 @@ export function ResultBanner({
                   transition={{ delay: 0.3 }}
                   className="text-sm font-medium text-card/80 uppercase tracking-widest"
                 >
-                  Your pick is
+                  {t("result.yourPick")}
                 </motion.p>
 
                 <motion.h2
@@ -201,7 +201,7 @@ export function ResultBanner({
                   </Badge>
                   {restaurant.isBuffet && (
                     <Badge className="bg-accent text-accent-foreground">
-                      Buffet
+                      {t("result.buffet")}
                     </Badge>
                   )}
                 </motion.div>
@@ -215,7 +215,7 @@ export function ResultBanner({
                     onClick={onClose}
                     className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-base py-5"
                   >
-                    Spin Again
+                    {t("result.spinAgain")}
                   </Button>
                 </motion.div>
               </CardContent>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/src/i18n/context";
 
 interface BannerAdProps {
   position?: "top" | "middle" | "bottom";
@@ -29,6 +30,7 @@ const BANNER_ADS = [
 ];
 
 export function BannerAd({ position = "middle" }: BannerAdProps) {
+  const { t } = useI18n();
   const [dismissed, setDismissed] = useState(false);
   const adIndex = Math.floor(Date.now() / 120000) % BANNER_ADS.length;
   const ad = BANNER_ADS[adIndex];
@@ -70,7 +72,7 @@ export function BannerAd({ position = "middle" }: BannerAdProps) {
               onClick={() => setDismissed(true)}
             >
               <X className="h-3 w-3" />
-              <span className="sr-only">Dismiss ad</span>
+              <span className="sr-only">{t("ad.close")}</span>
             </Button>
             
             {/* Content */}

@@ -8,6 +8,7 @@ interface I18nContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (key: string) => string;
+  getCuisineName: (nation: string) => string;
 }
 
 const I18nContext = createContext<I18nContextType | null>(null);
@@ -25,7 +26,7 @@ interface I18nProviderProps {
   defaultLanguage?: Language;
 }
 
-export function I18nProvider({ children, defaultLanguage = "en" }: I18nProviderProps) {
+export function I18nProvider({ children, defaultLanguage = "th" }: I18nProviderProps) {
   const [language, setLanguage] = useState<Language>(defaultLanguage);
 
   const t = useCallback(
@@ -36,8 +37,17 @@ export function I18nProvider({ children, defaultLanguage = "en" }: I18nProviderP
     [language]
   );
 
+  const getCuisineName = useCallback(
+    (nation: string): string => {
+      const key = `cuisine.${nation}`;
+      const translations = language === "th" ? thTranslations : enTranslations;
+      return translations[key] || nation;
+    },
+    [language]
+  );
+
   return (
-    <I18nContext.Provider value={{ language, setLanguage, t }}>
+    <I18nContext.Provider value={{ language, setLanguage, t, getCuisineName }}>
       {children}
     </I18nContext.Provider>
   );
@@ -87,6 +97,7 @@ const enTranslations: Record<string, string> = {
   "result.yourPick": "Your pick is",
   "result.spinAgain": "Spin Again",
   "result.buffet": "Buffet",
+  "result.close": "Close result",
 
   // Stats
   "stats.live": "LIVE",
@@ -127,6 +138,7 @@ const enTranslations: Record<string, string> = {
 
   // Fun Facts
   "funFact.title": "Did you know?",
+  "funFact.dismiss": "Dismiss",
   "funFact.1": "The average person makes over 200 food decisions daily!",
   "funFact.2": "Japanese cuisine has over 100 ways to say 'delicious'",
   "funFact.3": "Thai food uses all 5 taste senses in every dish",
@@ -192,6 +204,7 @@ const thTranslations: Record<string, string> = {
   "result.yourPick": "ร้านที่ถูกเลือกคือ",
   "result.spinAgain": "หมุนอีกครั้ง",
   "result.buffet": "บุฟเฟ่ต์",
+  "result.close": "ปิดผลลัพธ์",
 
   // Stats
   "stats.live": "สด",
@@ -232,6 +245,7 @@ const thTranslations: Record<string, string> = {
 
   // Fun Facts
   "funFact.title": "รู้หรือไม่?",
+  "funFact.dismiss": "ปิด",
   "funFact.1": "คนเราตัดสินใจเรื่องอาหารมากกว่า 200 ครั้งต่อวัน!",
   "funFact.2": "อาหารญี่ปุ่นมีคำว่า 'อร่อย' มากกว่า 100 แบบ",
   "funFact.3": "อาหารไทยใช้ประสาทสัมผัสทั้ง 5 ในทุกจาน",

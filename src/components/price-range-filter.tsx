@@ -2,6 +2,7 @@
 
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
+import { useI18n } from "@/src/i18n/context";
 import type { PriceRange } from "@/src/types";
 
 interface PriceRangeFilterProps {
@@ -10,10 +11,12 @@ interface PriceRangeFilterProps {
 }
 
 export function PriceRangeFilter({ value, onChange }: PriceRangeFilterProps) {
+  const { t } = useI18n();
+
   return (
     <div className="flex flex-col gap-3">
       <Label className="text-sm font-semibold text-foreground tracking-wide">
-        Price Range
+        {t("filter.priceRange")}
       </Label>
       <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
         <span className="rounded-md bg-muted px-2 py-1">

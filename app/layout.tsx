@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, Space_Grotesk } from "next/font/google";
+import { Fredoka, Space_Grotesk, Noto_Sans_Thai } from "next/font/google";
+import { I18nProvider } from "@/src/i18n/context";
 
 import "./globals.css";
 
@@ -14,10 +15,16 @@ const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
 });
 
+const notoSansThai = Noto_Sans_Thai({
+  subsets: ["thai"],
+  variable: "--font-noto-thai",
+  weight: ["300", "400", "500", "600", "700"],
+});
+
 export const metadata: Metadata = {
-  title: "Magic Food Wheel - Spin & Discover",
+  title: "วงล้อมหัศจรรย์ - Magic Food Wheel",
   description:
-    "Spin the magic wheel to discover your next meal. Filter by cuisine, price, and dining style.",
+    "หมุนวงล้อมหัศจรรย์เพื่อค้นหามื้ออาหารถัดไป กรองตามประเภทอาหาร ราคา และรูปแบบการรับประทาน",
 };
 
 export const viewport: Viewport = {
@@ -30,12 +37,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="th" suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className={`${fredoka.variable} ${spaceGrotesk.variable} font-sans antialiased`}
+        className={`${fredoka.variable} ${spaceGrotesk.variable} ${notoSansThai.variable} font-sans antialiased`}
       >
-        {children}
+        <I18nProvider defaultLanguage="th">
+          {children}
+        </I18nProvider>
       </body>
     </html>
   );

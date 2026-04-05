@@ -5,6 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { PriceRangeFilter } from "@/src/components/price-range-filter";
 import { NationFilter } from "@/src/components/nation-filter";
 import { BuffetFilter } from "@/src/components/buffet-filter";
+import { useI18n } from "@/src/i18n/context";
 import type { FilterState } from "@/src/types";
 import { SlidersHorizontal } from "lucide-react";
 
@@ -19,12 +20,14 @@ export function FilterPanel({
   onFiltersChange,
   matchCount,
 }: FilterPanelProps) {
+  const { t } = useI18n();
+
   return (
     <Card className="border-border bg-card shadow-lg">
       <CardHeader className="pb-4">
         <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
           <SlidersHorizontal className="h-5 w-5 text-primary" />
-          Filters
+          {t("filter.title")}
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
@@ -50,7 +53,7 @@ export function FilterPanel({
             <span className="font-semibold text-primary text-lg">
               {matchCount}
             </span>{" "}
-            restaurants match
+            {t("filter.matchCount")}
           </p>
         </div>
       </CardContent>

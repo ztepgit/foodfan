@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/src/i18n/context";
 import type { SpinHistoryItem, FoodNation } from "@/src/types";
 import { FOOD_NATIONS } from "@/src/data/restaurants";
 
@@ -62,12 +63,16 @@ function generateInitialHistory(): SpinHistoryItem[] {
   return items;
 }
 
-function timeAgo(date: Date): string {
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  return `${Math.floor(minutes / 60)}h ago`;
+function useTimeAgo() {
+  const { t } = useI18n();
+  
+  return (date: Date): string => {
+    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+    if (seconds < 60) return t("spinHistory.justNow");
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}${t("spinHistory.minutesAgo")}`;
+    return `${Math.floor(minutes / 60)}${t("spinHistory.hoursAgo")}`;
+  };
 }
 
 interface SpinHistoryFeedProps {
@@ -75,6 +80,8 @@ interface SpinHistoryFeedProps {
 }
 
 export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
+  const { t } = useI18n();
+  const timeAgo = useTimeAgo();
   const [history, setHistory] = useState<SpinHistoryItem[]>([]);
   const [mounted, setMounted] = useState(false);
 
@@ -104,7 +111,7 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
             <Sparkles className="h-4 w-4 text-secondary" />
-            Recent Wins
+            {t("spinHistory.title")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -121,9 +128,9 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base font-semibold">
           <Sparkles className="h-4 w-4 text-secondary" />
-          Recent Wins
+          {t("spinHistory.title")}
           <Badge variant="secondary" className="ml-auto text-xs">
-            Live
+            {t("spinHistory.live")}
           </Badge>
         </CardTitle>
       </CardHeader>
@@ -149,11 +156,11 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
               
               {/* Content */}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">
-                  <span className="text-foreground">{item.userName}</span>
-                  <span className="text-muted-foreground"> got </span>
-                  <span className="text-primary font-semibold">{item.restaurantName}</span>
-                </p>
+<p className="text-sm font-medium truncate">
+                    <span className="text-foreground">{item.userName}</span>
+                    <span className="text-muted-foreground"> {t("spinHistory.got")} </span>
+                    <span className="text-primary font-semibold">{item.restaurantName}</span>
+                  </p>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <span>{FOOD_NATIONS.find(n => n.value === item.nation)?.flag}</span>
                   <span className="flex items-center gap-1">

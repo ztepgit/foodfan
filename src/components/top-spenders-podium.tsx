@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Crown, Medal } from "lucide-react";
+import { useI18n } from "@/src/i18n/context";
 import type { Donator } from "@/src/types";
 
 interface TopSpendersPodiumProps {
@@ -33,6 +34,8 @@ const podiumConfig = [
 ];
 
 export function TopSpendersPodium({ topThree }: TopSpendersPodiumProps) {
+  const { t } = useI18n();
+
   if (topThree.length < 3) return null;
 
   // Reorder to: 2nd, 1st, 3rd for podium display
@@ -42,7 +45,7 @@ export function TopSpendersPodium({ topThree }: TopSpendersPodiumProps) {
     <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
       <div className="mb-6 flex items-center justify-center gap-2">
         <Crown className="h-5 w-5 text-secondary" />
-        <h2 className="text-lg font-semibold text-foreground">Top Supporters</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t("topSpenders.title")}</h2>
       </div>
 
       <div className="flex items-end justify-center gap-2">
