@@ -80,7 +80,7 @@ export function LiveStatsBar() {
         activeUsers: Math.max(20, prev.activeUsers + Math.floor(Math.random() * 5) - 2),
         todaySpins: prev.todaySpins + Math.floor(Math.random() * 2),
       }));
-    }, 5000);
+    }, 8000);
 
     return () => clearInterval(interval);
   }, []);
