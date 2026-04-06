@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Space_Grotesk, Noto_Sans_Thai } from "next/font/google";
 import { I18nProvider } from "@/src/i18n/context";
-
 import "./globals.css";
+
+
+
 
 const fredoka = Fredoka({
   subsets: ["latin"],
@@ -15,10 +17,14 @@ const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
 });
 
+
+
+// ตั้งค่าฟอนต์ Noto Sans Thai
 const notoSansThai = Noto_Sans_Thai({
-  subsets: ["thai"],
-  variable: "--font-noto-thai",
-  weight: ["300", "400", "500", "600", "700"],
+  subsets: ["latin", "thai"], // โหลดรองรับทั้งภาษาอังกฤษและไทย
+  weight: ["300", "400", "500", "600", "700"], // กำหนดน้ำหนักฟอนต์ที่ต้องการใช้งาน
+  variable: "--font-noto-sans-thai", // กำหนดตัวแปร CSS สำหรับผูกกับ Tailwind
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -40,7 +46,7 @@ export default function RootLayout({
     <html lang="th" suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className={`${fredoka.variable} ${spaceGrotesk.variable} ${notoSansThai.variable} font-sans antialiased`}
+        className={`${fredoka.variable} ${spaceGrotesk.variable} ${notoSansThai.variable} ${notoSansThai.className} antialiased`}
       >
         <I18nProvider defaultLanguage="th">
           {children}
