@@ -68,3 +68,18 @@ export interface SpinHistoryItem {
   nation: FoodNation;
   timestamp: Date;
 }
+
+
+export interface Menu {
+  id: string;
+  name: string;
+  nation: FoodNation; // ดึง Type FoodNation ที่มีอยู่ด้านบนมาใช้ได้เลย
+  category: string;
+  priceMin: number;
+  priceMax: number;
+  isSpicy: boolean;
+  isFast: boolean;
+  isSingleDish: boolean;
+  isBuffet: boolean;
+  createdAt?: string | Date; // Supabase มักจะส่งกลับมาเป็น string (ISO)
+}

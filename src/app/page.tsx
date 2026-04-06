@@ -1,6 +1,7 @@
+// src/app/page.tsx
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { Header } from "@/src/components/header";
 import { FilterPanel } from "@/src/components/filter-panel";
 import { MagicWheel } from "@/src/components/magic-wheel";
@@ -15,57 +16,73 @@ import { NativeAdCard } from "@/src/components/ads/native-ad-card";
 import { BannerAd } from "@/src/components/ads/banner-ad";
 import { StickyFooterAd } from "@/src/components/ads/sticky-footer-ad";
 import { SponsoredTip } from "@/src/components/ads/sponsored-tip";
-import { RESTAURANTS } from "@/src/data/restaurants";
 import { DONATORS, getTopSpenders } from "@/src/data/donators";
 import { useI18n } from "@/src/i18n/context";
-import type { FilterState, Restaurant } from "@/src/types";
+import { useToast } from "@/hooks/use-toast"; // นำเข้า useToast
+import { useMenuStore } from "@/src/store/useMenuStore"; // นำเข้า Store ใหม่
 
 const TOP_THREE = getTopSpenders(3);
 
 export default function HomePage() {
   const { t } = useI18n();
-  const [filters, setFilters] = useState<FilterState>({
-    priceRange: { min: 0, max: 1500 },
-    nation: "all",
-    buffet: "all",
-  });
+  const { toast } = useToast();
 
+  // 1. ดึง State และ Functions จาก Zustand
+  const menus = useMenuStore((state) => state.menus);
+  const filters = useMenuStore((state) => state.filters);
+  const setFilters = useMenuStore((state) => state.setFilters);
+  const spin = useMenuStore((state) => state.spin);
+  const resultMenu = useMenuStore((state) => state.resultMenu);
+
+  // 2. จัดการ State ของ UI (อนิเมชั่นวงล้อและ Popup)
   const [isSpinning, setIsSpinning] = useState(false);
-  const [result, setResult] = useState<Restaurant | null>(null);
   const [showResult, setShowResult] = useState(false);
 
-  const filteredRestaurants = useMemo(() => {
-    return RESTAURANTS.filter((r) => {
-      // Price range: restaurant's range must overlap with filter range
-      if (
-        r.priceMax < filters.priceRange.min ||
-        r.priceMin > filters.priceRange.max
-      )
-        return false;
-
-      // Nation filter
-      if (filters.nation !== "all" && r.nation !== filters.nation) return false;
-
-      // Buffet filter
-      if (filters.buffet === "buffet" && !r.isBuffet) return false;
-      if (filters.buffet === "non-buffet" && r.isBuffet) return false;
-
+  // 3. กรองเมนูสำหรับแสดงผลให้ UI ทราบว่าเหลือตัวเลือกกี่อัน
+  const filteredMenus = useMemo(() => {
+    return menus.filter((m) => {
+      if (filters.nation !== 'all' && m.nation !== filters.nation) return false;
+      if (filters.buffet === 'buffet' && !m.isBuffet) return false;
+      if (filters.buffet === 'non-buffet' && m.isBuffet) return false;
+      if (filters.spicy === 'spicy' && !m.isSpicy) return false;
+      if (filters.spicy === 'not_spicy' && m.isSpicy) return false;
+      if (filters.speed === 'fast' && !m.isFast) return false;
+      if (filters.speed === 'slow' && m.isFast) return false;
+      if (filters.type === 'single_dish' && !m.isSingleDish) return false;
+      if (filters.type === 'shared' && m.isSingleDish) return false;
+      if (m.priceMax < filters.priceRange.min || m.priceMin > filters.priceRange.max) return false;
       return true;
     });
-  }, [filters]);
+  }, [menus, filters]);
 
-  const handleResult = useCallback((restaurant: Restaurant) => {
-    setResult(restaurant);
-    setShowResult(true);
+  // 4. จัดการเหตุการณ์เมื่อกดปุ่มสุ่ม
+  const handleSpinStart = useCallback(() => {
+    spin(); // เรียกฟังก์ชันสุ่มจาก Zustand (ซิงค์ทันที)
+    
+    // ดึงค่าล่าสุดจาก Store ทันทีหลังจากสั่ง spin
+    const currentResult = useMenuStore.getState().resultMenu;
+
+    // เช็คกรณีที่ไม่มีเมนูผ่านเงื่อนไข (ตามที่คุณปิ๊กเพิ่มไว้ใน Zustand)
+    if (!currentResult) {
+      toast({
+        title: "❌ ไม่พบเมนูที่ตรงกับเงื่อนไข",
+        description: "ลองปรับตัวกรองให้กว้างขึ้น เช่น เปลี่ยนช่วงราคา หรือ สัญชาติอาหาร",
+        variant: "destructive",
+      });
+      return; // หยุดการทำงาน ไม่ต้องหมุนวงล้อ
+    }
+
+    setIsSpinning(true);
+    setShowResult(false);
+  }, [spin, toast]);
+
+  // 5. เมื่อวงล้อหมุนเสร็จ (ถูกเรียกโดยคอมโพเนนต์ MagicWheel)
+  const handleResult = useCallback(() => {
     setIsSpinning(false);
+    setShowResult(true);
   }, []);
 
   const handleCloseResult = useCallback(() => {
-    setShowResult(false);
-  }, []);
-
-  const handleSpinStart = useCallback(() => {
-    setIsSpinning(true);
     setShowResult(false);
   }, []);
 
@@ -74,81 +91,56 @@ export default function HomePage() {
       <div className="mx-auto max-w-6xl px-4 pb-12">
         <Header donators={DONATORS} />
 
-        {/* Live stats bar - social proof */}
-        <div className="mb-4">
-          <LiveStatsBar />
-        </div>
-
-        {/* Donator appreciation marquee */}
-        <div className="mb-4">
-          <DonatorMarquee donators={DONATORS} />
-        </div>
-
-        {/* Quick stats cards */}
-        <div className="mb-6">
-          <QuickStatsCards restaurants={RESTAURANTS} />
-        </div>
-
-        {/* Banner ad - between stats and main content */}
-        <div className="mb-6">
-          <BannerAd position="middle" />
-        </div>
+        <div className="mb-4"><LiveStatsBar /></div>
+        <div className="mb-4"><DonatorMarquee donators={DONATORS} /></div>
+        
+        {/* แก้ไข Prop ให้ส่ง menus เข้าไปแทน restaurants */}
+        <div className="mb-6"><QuickStatsCards menus={menus} /></div>
+        <div className="mb-6"><BannerAd position="middle" /></div>
 
         <div className="flex flex-col items-start gap-8 lg:flex-row">
-          {/* Filter sidebar */}
           <aside className="w-full lg:w-72 lg:sticky lg:top-6 shrink-0 space-y-6">
             <FilterPanel
               filters={filters}
-              onFiltersChange={setFilters}
-              matchCount={filteredRestaurants.length}
+              onFiltersChange={setFilters} // ส่ง setFilters จาก Zustand เข้าไปได้เลย
+              matchCount={filteredMenus.length}
             />
 
-            {/* Top 3 Spenders Podium */}
             <TopSpendersPodium topThree={TOP_THREE} />
-
-            {/* Recent Wins Feed */}
             <SpinHistoryFeed maxItems={5} />
-
-            {/* Native ad - blends with sidebar content */}
             <NativeAdCard variant="sidebar" />
-
-            {/* Sponsored tip */}
             <SponsoredTip />
           </aside>
 
-          {/* Wheel area - sticky on desktop */}
           <section className="w-full flex flex-1 flex-col items-center justify-center py-4 lg:py-10 lg:sticky lg:top-6 lg:self-start">
             <MagicWheel
-              restaurants={filteredRestaurants}
-              onResult={handleResult}
+              menus={filteredMenus} // เปลี่ยนชื่อ prop จาก restaurants เป็น menus
+              targetMenu={resultMenu} // ส่งเป้าหมายที่สุ่มได้ไปให้วงล้อรู้ว่าจะหยุดที่ไหน
+              onSpinComplete={handleResult} // เปลี่ยนชื่อ prop ให้ตรงกับพฤติกรรมจริง
               isSpinning={isSpinning}
               onSpinStart={handleSpinStart}
             />
 
-            {filteredRestaurants.length > 0 && (
+            {filteredMenus.length > 0 && (
               <p className="mt-6 text-center text-sm text-muted-foreground max-w-xs leading-relaxed">
                 {t("wheel.helpText")}{" "}
                 <span className="font-semibold text-foreground">
-                  {filteredRestaurants.length}
+                  {filteredMenus.length}
                 </span>{" "}
-                {t("wheel.matchingRestaurants")}
+                เมนูที่ตรงกับเงื่อนไข
               </p>
             )}
           </section>
         </div>
       </div>
 
-      {/* Result overlay */}
       <ResultBanner
-        restaurant={result}
+        menu={resultMenu} // เปลี่ยนจาก restaurant เป็น menu
         visible={showResult}
         onClose={handleCloseResult}
       />
 
-      {/* Fun fact toast - periodic engagement */}
       <FunFactToast />
-
-      {/* Sticky footer ad - appears after 5 seconds, dismissible */}
       <StickyFooterAd />
     </main>
   );
