@@ -19,9 +19,14 @@ export interface PriceRange {
 }
 
 export interface FilterState {
-  priceRange: PriceRange;
   nation: FoodNation;
-  buffet: BuffetOption;
+  category: string;
+  priceRange: { min: number; max: number };
+  spicy: 'all' | 'spicy' | 'not_spicy';
+  speed: 'all' | 'fast' | 'slow';
+  budget: number | 'custom';
+  type: 'all' | 'single_dish' | 'shared';
+  buffet: 'all' | 'buffet' | 'non-buffet';
 }
 
 export interface Restaurant {

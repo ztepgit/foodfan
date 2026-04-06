@@ -1,39 +1,42 @@
+// src/components/quick-stats-cards.tsx
 "use client";
 
 import { motion } from "framer-motion";
-import { UtensilsCrossed, Globe2, Flame, Star } from "lucide-react";
+import { UtensilsCrossed, Globe2, Flame, Coins } from "lucide-react"; // 👈 เปลี่ยนจาก Star เป็น Coins
 import { useI18n } from "@/src/i18n/context";
-import type { Restaurant } from "@/src/types";
+import type { Menu } from "@/src/types";
 import { FOOD_NATIONS } from "@/src/data/restaurants";
 
 interface QuickStatsCardsProps {
-  restaurants: Restaurant[];
+  menus: Menu[];
 }
 
-export function QuickStatsCards({ restaurants }: QuickStatsCardsProps) {
+export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
   const { t, getCuisineName } = useI18n();
 
-  // Calculate stats
-  const totalRestaurants = restaurants.length;
-  const uniqueCuisines = new Set(restaurants.map((r) => r.nation)).size;
+  // 1. เปลี่ยนการนับจาก restaurants เป็น menus
+  const totalMenus = menus.length;
+  const uniqueCuisines = new Set(menus.map((m) => m.nation)).size;
   
-  // Find most popular cuisine (most restaurants)
-  const cuisineCounts = restaurants.reduce((acc, r) => {
-    acc[r.nation] = (acc[r.nation] || 0) + 1;
+  // 2. หาหมวดหมู่สัญชาติที่มีเมนูเยอะที่สุด
+  const cuisineCounts = menus.reduce((acc, m) => {
+    acc[m.nation] = (acc[m.nation] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
   
   const popularCuisine = Object.entries(cuisineCounts).sort((a, b) => b[1] - a[1])[0];
   const popularNation = FOOD_NATIONS.find((n) => n.value === popularCuisine?.[0]);
   
-  // Calculate average rating
-  const avgRating = (restaurants.reduce((sum, r) => sum + r.rating, 0) / totalRestaurants).toFixed(1);
+  // 3. เปลี่ยนจากเรตติ้ง เป็นคำนวณราคาเฉลี่ยแทน
+  const avgPrice = totalMenus > 0 
+    ? Math.round(menus.reduce((sum, m) => sum + (m.priceMin + m.priceMax) / 2, 0) / totalMenus)
+    : 0;
 
   const stats = [
     {
       icon: UtensilsCrossed,
-      label: t("stats.restaurants"),
-      value: totalRestaurants.toString(),
+      label: "จำนวนเมนู", // ปรับคำอธิบายให้ตรงกับเมนู
+      value: totalMenus.toString(),
       color: "text-primary",
       bgColor: "bg-primary/10",
     },
@@ -47,15 +50,15 @@ export function QuickStatsCards({ restaurants }: QuickStatsCardsProps) {
     {
       icon: Flame,
       label: t("stats.trending"),
-      value: popularNation?.flag || "",
-      subValue: popularNation ? getCuisineName(popularNation.value) : undefined,
+      value: popularNation?.flag || "🔥",
+      subValue: popularNation ? getCuisineName(popularNation.value) : "หลากหลาย",
       color: "text-secondary",
       bgColor: "bg-secondary/10",
     },
     {
-      icon: Star,
-      label: t("stats.avgRating"),
-      value: avgRating,
+      icon: Coins,
+      label: "ราคาเฉลี่ย", // แสดงข้อมูลราคาเฉลี่ยแทน
+      value: `฿${avgPrice}`,
       color: "text-yellow-500",
       bgColor: "bg-yellow-500/10",
     },

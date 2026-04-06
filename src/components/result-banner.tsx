@@ -5,12 +5,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent } from "@/src/components/ui/card";
 import { Button } from "@/src/components/ui/button";
 import { Badge } from "@/src/components/ui/badge";
-import { Star, X, MapPin, DollarSign, UtensilsCrossed } from "lucide-react";
+import { Flame, Zap, CheckCircle2, X, MapPin, DollarSign, UtensilsCrossed, ExternalLink } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
-import type { Restaurant } from "@/src/types";
+import type { Menu } from "@/src/types"; // 👈 นำเข้า Type Menu
 
 interface ResultBannerProps {
-  restaurant: Restaurant | null;
+  menu: Menu | null; // 👈 เปลี่ยนจาก restaurant เป็น menu
   visible: boolean;
   onClose: () => void;
 }
@@ -23,6 +23,9 @@ interface ConfettiPiece {
   color: string;
   rotation: number;
 }
+
+// สีสุ่มสำหรับพื้นหลังเมนู
+const BANNER_COLORS = ["#E84855", "#F9A620", "#2EC4B6", "#3185FC", "#8A2BE2"];
 
 // Deterministic seeded random to avoid hydration mismatch
 function seededRandom(seed: number): number {
@@ -77,15 +80,23 @@ function Confetti() {
 }
 
 export function ResultBanner({
-  restaurant,
+  menu, // 👈 เปลี่ยนจาก restaurant เป็น menu
   visible,
   onClose,
 }: ResultBannerProps) {
   const { t, getCuisineName } = useI18n();
 
-  if (!restaurant) return null;
+  if (!menu) return null;
 
-  const nationLabel = getCuisineName(restaurant.nation);
+  const nationLabel = getCuisineName(menu.nation);
+  
+  // สุ่มสีพื้นหลังจาก ID ของเมนูเพื่อให้สีคงที่ทุกครั้งที่สุ่มได้เมนูเดิม
+  const randomColorIndex = Math.floor(seededRandom(menu.id.charCodeAt(0) || 1) * BANNER_COLORS.length);
+  const bannerColor = BANNER_COLORS[randomColorIndex];
+
+  const handleFindRestaurant = () => {
+    window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(menu.name)}+ใกล้ฉัน`, '_blank');
+  };
 
   return (
     <AnimatePresence>
@@ -116,7 +127,7 @@ export function ResultBanner({
               <div
                 className="relative flex flex-col items-center px-6 pb-8 pt-10"
                 style={{
-                  background: `linear-gradient(135deg, ${restaurant.color}, ${restaurant.color}dd)`,
+                  background: `linear-gradient(135deg, ${bannerColor}, ${bannerColor}dd)`,
                 }}
               >
                 <Button
@@ -158,19 +169,20 @@ export function ResultBanner({
                   transition={{ delay: 0.4 }}
                   className="mt-1 text-center text-3xl font-bold text-card text-balance"
                 >
-                  {restaurant.name}
+                  {menu.name}
                 </motion.h2>
               </div>
 
               <CardContent className="flex flex-col gap-4 px-6 pb-6 pt-5 bg-card">
-                <motion.p
+                
+                <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.5 }}
-                  className="text-center text-muted-foreground leading-relaxed"
+                  className="text-center text-muted-foreground font-medium"
                 >
-                  {restaurant.description}
-                </motion.p>
+                  หมวดหมู่: {menu.category}
+                </motion.div>
 
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
@@ -178,28 +190,32 @@ export function ResultBanner({
                   transition={{ delay: 0.55 }}
                   className="flex flex-wrap items-center justify-center gap-2"
                 >
-                  <Badge
-                    variant="secondary"
-                    className="gap-1 bg-secondary text-secondary-foreground"
-                  >
+                  <Badge variant="secondary" className="gap-1 bg-secondary text-secondary-foreground">
                     <MapPin className="h-3 w-3" />
                     {nationLabel}
                   </Badge>
-                  <Badge
-                    variant="secondary"
-                    className="gap-1 bg-secondary text-secondary-foreground"
-                  >
+                  <Badge variant="secondary" className="gap-1 bg-secondary text-secondary-foreground">
                     <DollarSign className="h-3 w-3" />
-                    {"$"}{restaurant.priceMin} - {"$"}{restaurant.priceMax}
+                    ฿{menu.priceMin} - ฿{menu.priceMax}
                   </Badge>
-                  <Badge
-                    variant="secondary"
-                    className="gap-1 bg-secondary text-secondary-foreground"
-                  >
-                    <Star className="h-3 w-3" />
-                    {restaurant.rating.toFixed(1)}
-                  </Badge>
-                  {restaurant.isBuffet && (
+
+                  {/* 👈 เปลี่ยน Badges ให้ตรงกับข้อมูล Menu */}
+                  {menu.isSpicy && (
+                    <Badge variant="outline" className="gap-1 text-red-500 border-red-200 bg-red-50 dark:bg-red-950/30">
+                      <Flame className="h-3 w-3" /> รสจัดจ้าน
+                    </Badge>
+                  )}
+                  {menu.isFast && (
+                    <Badge variant="outline" className="gap-1 text-amber-500 border-amber-200 bg-amber-50 dark:bg-amber-950/30">
+                      <Zap className="h-3 w-3" /> ทำเร็ว
+                    </Badge>
+                  )}
+                  {menu.isSingleDish && (
+                    <Badge variant="outline" className="gap-1 text-emerald-500 border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30">
+                      <CheckCircle2 className="h-3 w-3" /> จานเดียว
+                    </Badge>
+                  )}
+                  {menu.isBuffet && (
                     <Badge className="bg-accent text-accent-foreground">
                       {t("result.buffet")}
                     </Badge>
@@ -210,10 +226,20 @@ export function ResultBanner({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.65 }}
+                  className="flex flex-col gap-2 mt-2"
                 >
                   <Button
+                    onClick={handleFindRestaurant}
+                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-base py-6 shadow-md transition-transform hover:scale-[1.02]"
+                  >
+                    <MapPin className="mr-2 h-5 w-5" />
+                    หาร้าน "{menu.name}" ใกล้ฉัน
+                  </Button>
+                  
+                  <Button
+                    variant="outline"
                     onClick={onClose}
-                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-base py-5"
+                    className="w-full font-semibold text-base py-5"
                   >
                     {t("result.spinAgain")}
                   </Button>

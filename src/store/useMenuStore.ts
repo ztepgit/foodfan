@@ -1,17 +1,6 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
-import type { Menu } from '@/src/types';
-
-interface FilterState {
-    nation: string;
-    category: string;
-    priceRange: { min: number; max: number };
-    spicy: 'all' | 'spicy' | 'not_spicy';
-    speed: 'all' | 'fast' | 'slow';
-    budget: number | 'custom';
-    type: 'all' | 'single_dish' | 'shared';
-    buffet: 'all' | 'buffet' | 'non-buffet';
-}
+import type { Menu, FilterState } from '@/src/types';
 
 interface MenuStore {
     menus: Menu[];
