@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState, useCallback } from "react";
 import { motion, useAnimation } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/src/components/ui/button";
 import { useI18n } from "@/src/i18n/context";
 import type { Restaurant } from "@/src/types";
 

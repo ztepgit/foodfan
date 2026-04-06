@@ -3,8 +3,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Clock } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Badge } from "@/src/components/ui/badge";
 import { useI18n } from "@/src/i18n/context";
 import type { SpinHistoryItem, FoodNation } from "@/src/types";
 import { FOOD_NATIONS } from "@/src/data/restaurants";

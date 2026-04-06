@@ -1,18 +1,19 @@
 "use client";
 
 import { UtensilsCrossed, LogIn } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/src/components/ui/button";
 import { HallOfFameSheet } from "@/src/components/hall-of-fame-sheet";
 import { LanguageSwitcher } from "@/src/components/language-switcher";
 import { useI18n } from "@/src/i18n/context";
 import type { Donator } from "@/src/types";
+import Link from "next/link"; 
 
 interface HeaderProps {
   donators: Donator[];
-  onLoginClick?: () => void;
+  // ลบ onLoginClick ออกไปเลย เพราะเราจะใช้ Link แทน
 }
 
-export function Header({ donators, onLoginClick }: HeaderProps) {
+export function Header({ donators }: HeaderProps) {
   const { t } = useI18n();
 
   return (
@@ -37,14 +38,17 @@ export function Header({ donators, onLoginClick }: HeaderProps) {
         <LanguageSwitcher />
         <HallOfFameSheet donators={donators} />
         
+        {/* เพิ่ม asChild ที่ Button และนำ Link มาไว้ข้างในแทน */}
         <Button
           variant="outline"
           size="sm"
           className="gap-2"
-          onClick={onLoginClick}
+          asChild
         >
-          <LogIn className="h-4 w-4" />
-          <span className="hidden sm:inline">{t("nav.signIn")}</span>
+          <Link href="/login">
+            <LogIn className="h-4 w-4" />
+            <span className="hidden sm:inline">{t("nav.signIn")}</span>
+          </Link>
         </Button>
       </nav>
     </header>

@@ -1,13 +1,13 @@
 "use client";
 
 import { useI18n } from "@/src/i18n/context";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/src/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/src/components/ui/dropdown-menu";
 import { Check, Languages } from "lucide-react"; // หรือจะใช้ไอคอน Globe แทน Languages ก็ได้ครับ
 
 const LANGUAGES = [

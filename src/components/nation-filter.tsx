@@ -6,8 +6,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
+} from "@/src/components/ui/select";
+import { Label } from "@/src/components/ui/label";
 import { FOOD_NATIONS } from "@/src/data/restaurants";
 import { useI18n } from "@/src/i18n/context";
 import type { FoodNation } from "@/src/types";

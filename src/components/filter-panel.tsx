@@ -1,7 +1,7 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Separator } from "@/src/components/ui/separator";
 import { PriceRangeFilter } from "@/src/components/price-range-filter";
 import { NationFilter } from "@/src/components/nation-filter";
 import { BuffetFilter } from "@/src/components/buffet-filter";

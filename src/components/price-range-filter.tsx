@@ -1,7 +1,7 @@
 "use client";
 
-import { Slider } from "@/components/ui/slider";
-import { Label } from "@/components/ui/label";
+import { Slider } from "@/src/components/ui/slider";
+import { Label } from "@/src/components/ui/label";
 import { useI18n } from "@/src/i18n/context";
 import type { PriceRange } from "@/src/types";
 
