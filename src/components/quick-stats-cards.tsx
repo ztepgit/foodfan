@@ -9,14 +9,13 @@ import { FOOD_NATIONS } from "@/src/data/restaurants";
 import { useCurrency } from "@/src/hooks/use-currency";
 // สำคัญ: อย่าลืม import "flag-icons/css/flag-icons.min.css"; ไว้ที่ src/app/globals.css หรือ src/app/layout.tsx ด้วยนะครับ
 
-
 interface QuickStatsCardsProps {
   menus: Menu[];
 }
 
 type StatCardData = {
   icon: any; 
-  hasFlag?: boolean; // เปลี่ยนจากรับค่า flag emoji เป็น boolean เช็คว่าควรแสดงธงไหม
+  hasFlag?: boolean;
   label: string;
   value: string | number;
   subValue?: string; 
@@ -24,7 +23,6 @@ type StatCardData = {
   bgColor: string;
 };
 
-// Mapping สัญชาติอาหารกับรหัสประเทศ (ISO 3166-1 alpha-2) สำหรับ flag-icons
 const FLAG_MAP: Record<string, string> = {
   thai: "th",
   japanese: "jp",
@@ -53,8 +51,14 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
   const popularCuisine = Object.entries(cuisineCounts).sort((a, b) => b[1] - a[1])[0];
   const popularNation = FOOD_NATIONS.find((n) => n.value === popularCuisine?.[0]);
   
+  // 🌟 3. ปรับสูตรคำนวณราคาเฉลี่ยใหม่ให้ดักจับ NaN จากตัวเลขที่หายไป
   const avgPrice = totalMenus > 0 
-    ? Math.round(menus.reduce((sum, m) => sum + (m.priceMin + m.priceMax) / 2, 0) / totalMenus)
+    ? Math.round(menus.reduce((sum, m) => {
+        // เผื่อ fallback ไปหา key แบบเก่าเผื่อหลุดมา หรือบังคับเป็น 0 ถ้าเป็น undefined
+        const min = Number(m.priceMin ?? (m as any).price_min ?? 0);
+        const max = Number(m.priceMax ?? (m as any).price_max ?? 0);
+        return sum + (min + max) / 2;
+      }, 0) / totalMenus)
     : 0;
 
   const stats: StatCardData[] = [
@@ -74,7 +78,7 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
     },
     {
       icon: popularNation ? null : Globe2, 
-      hasFlag: !!popularNation, // ส่งเป็น boolean แทน
+      hasFlag: !!popularNation, 
       label: t("stats.trending"),
       value: popularNation ? getCuisineName(popularNation.value) : "-", 
       color: "text-secondary",
@@ -83,7 +87,8 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
     {
       icon: Coins,
       label: "ราคาเฉลี่ย",
-      value: formatPrice(avgPrice), 
+      // ป้องกันการเอาคำว่า NaN ไปโชว์ใน UI (ถ้ามีเหตุขัดข้องจะโชว์ 0 แทน)
+      value: isNaN(avgPrice) ? formatPrice(0) : formatPrice(avgPrice), 
       color: "text-yellow-500",
       bgColor: "bg-yellow-500/10",
     },
@@ -99,7 +104,6 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
           transition={{ delay: index * 0.1, duration: 0.4 }}
           className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm px-4 py-3 overflow-hidden"
         >
-          {/* จัดการ Icon หรือ Flag แบบ SVG (flag-icons) */}
           <div className={`flex shrink-0 items-center justify-center h-8 w-8 rounded-lg ${stat.bgColor}`}>
             {stat.hasFlag && popularNation ? (
               <span
