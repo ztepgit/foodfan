@@ -1,25 +1,61 @@
+// src/app/actions/menu.ts
 "use server";
-import { supabase } from "@/lib/supabase"; // สมมติว่าตั้งค่า Service Role ไว้แล้ว
+
+import { supabase } from "@/lib/supabase"; 
 import type { Menu } from "@/src/types";
+import { z } from "zod";
+
+// 🌟 1. กำหนด Zod Enum ให้ตรงกับ FoodNation type ที่อยู่ใน src/types.ts
+const FoodNationSchema = z.enum([
+  "all",
+  "thai",
+  "japanese",
+  "chinese",
+  "italian",
+  "korean",
+  "indian",
+  "mexican",
+  "american",
+  "french",
+  "vietnamese"
+]);
+
+const MenuSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  nation: FoodNationSchema, // 👈 2. เปลี่ยนตรงนี้มาใช้ FoodNationSchema
+  category: z.string().nullish(),
+  priceMin: z.number(),
+  priceMax: z.number(),
+  isSpicy: z.boolean(),
+  isFast: z.boolean(),
+  isSingleDish: z.boolean(),
+  isBuffet: z.boolean(),
+});
 
 export async function getInitialMenus(): Promise<Menu[]> {
-  // ดึงทั้งหมดมาก่อน (500 records ถือว่าเล็กมากสำหรับ JSON payload)
-  // การทำ Filtering เรายกไปให้ Zustand จัดการบน Client เพื่อความเร็ว (0ms latency ตอนกดสปิน)
   const { data, error } = await supabase.from('menus').select('*');
+  
   if (error) throw new Error(error.message);
-  // 🌟 แมปปิ้งข้อมูลจาก DB (snake_case) ให้ตรงกับ Type ฝั่ง Frontend (camelCase)
-  const mappedData = data.map((item: any) => ({
-    id: item.id,
-    name: item.name,
-    nation: item.nation,
-    category: item.category,
-    priceMin: item.price_min,         // 👈 แปลงชื่อตรงนี้
-    priceMax: item.price_max,         // 👈 แปลงชื่อตรงนี้
-    isSpicy: item.is_spicy,           // 👈 สำคัญ: ให้ระบบ Filter เผ็ดทำงานได้
-    isFast: item.is_fast,             // 👈 สำคัญ: ให้ระบบ Filter ความเร็วทำงานได้
-    isSingleDish: item.is_single_dish,// 👈 สำคัญ: ให้ระบบ Filter จานเดียวทำงานได้
-    isBuffet: item.is_buffet,         // 👈 สำคัญ: ให้ระบบ Filter บุฟเฟ่ต์ทำงานได้
-  }));
+  if (!data) return [];
 
-  return mappedData as Menu[];
+  const validatedData = data.map((item: any) => {
+    const mappedObject = {
+      id: String(item.id),
+      name: item.name,
+      nation: item.nation,
+      category: item.category,
+      priceMin: item.price_min,
+      priceMax: item.price_max,
+      isSpicy: item.is_spicy,
+      isFast: item.is_fast,
+      isSingleDish: item.is_single_dish,
+      isBuffet: item.is_buffet,
+    };
+
+    return MenuSchema.parse(mappedObject);
+  });
+
+  // 🌟 3. ตอนนี้ TypeScript จะยอมรับว่า Array นี้เป็น Menu[] แล้ว
+  return validatedData; 
 }
