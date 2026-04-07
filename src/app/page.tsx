@@ -62,12 +62,20 @@ export default function HomePage() {
   // 4. จัดการเหตุการณ์เมื่อกดปุ่มสุ่ม
   const handleSpinStart = useCallback(() => {
     spin(); // เรียกฟังก์ชันสุ่มจาก Zustand (ซิงค์ทันที)
-    
+
     // ดึงค่าล่าสุดจาก Store ทันทีหลังจากสั่ง spin
     const currentResult = useMenuStore.getState().resultMenu;
 
     // เช็คกรณีที่ไม่มีเมนูผ่านเงื่อนไข (ตามที่คุณปิ๊กเพิ่มไว้ใน Zustand)
-    if (!currentResult) {
+
+    // ควรเปลี่ยนเป็น (สมมติว่าคุณเพิ่ม Key ใน i18n แล้ว)
+    toast({
+      title: t("error.noMatchTitle"),
+      description: t("error.noMatchDescription"),
+      variant: "destructive",
+    });
+
+    {/* if (!currentResult) {
       toast({
         title: "❌ ไม่พบเมนูที่ตรงกับเงื่อนไข",
         description: "ลองปรับตัวกรองให้กว้างขึ้น เช่น เปลี่ยนช่วงราคา หรือ สัญชาติอาหาร",
@@ -75,6 +83,7 @@ export default function HomePage() {
       });
       return; // หยุดการทำงาน ไม่ต้องหมุนวงล้อ
     }
+      */}
 
     setIsSpinning(true);
     setShowResult(false);
@@ -97,7 +106,7 @@ export default function HomePage() {
 
         <div className="mb-4"><LiveStatsBar /></div>
         <div className="mb-4"><DonatorMarquee donators={DONATORS} /></div>
-        
+
         {/* แก้ไข Prop ให้ส่ง menus เข้าไปแทน restaurants */}
         <div className="mb-6"><QuickStatsCards menus={menus} /></div>
         <div className="mb-6"><BannerAd position="middle" /></div>

@@ -1,17 +1,18 @@
+// src/components/filter-panel.tsx
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
-import { Separator } from "@/src/components/ui/separator";
-import { PriceRangeFilter } from "@/src/components/price-range-filter";
+import { SlidersHorizontal, Flame, Zap, Utensils } from "lucide-react";
 import { NationFilter } from "@/src/components/nation-filter";
+import { PriceRangeFilter } from "@/src/components/price-range-filter";
 import { BuffetFilter } from "@/src/components/buffet-filter";
 import { useI18n } from "@/src/i18n/context";
+import { RadioGroup, RadioGroupItem } from "@/src/components/ui/radio-group";
+import { Label } from "@/src/components/ui/label";
 import type { FilterState } from "@/src/types";
-import { SlidersHorizontal } from "lucide-react";
 
 interface FilterPanelProps {
   filters: FilterState;
-  onFiltersChange: (filters: FilterState) => void;
+  onFiltersChange: (filters: Partial<FilterState>) => void;
   matchCount: number;
 }
 
@@ -23,40 +24,114 @@ export function FilterPanel({
   const { t } = useI18n();
 
   return (
-    <Card className="border-border bg-card shadow-lg">
-      <CardHeader className="pb-4">
-        <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
+    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm space-y-8">
+      <div className="flex items-center justify-between border-b border-border/50 pb-4">
+        <div className="flex items-center gap-2">
           <SlidersHorizontal className="h-5 w-5 text-primary" />
-          {t("filter.title")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <PriceRangeFilter
-          value={filters.priceRange}
-          onChange={(priceRange) =>
-            onFiltersChange({ ...filters, priceRange })
-          }
-        />
-        <Separator />
+          <h2 className="text-lg font-bold tracking-tight text-foreground">
+            {t("filter.title")}
+          </h2>
+        </div>
+        <div className="flex h-7 items-center justify-center rounded-full bg-primary/10 px-3 text-xs font-semibold text-primary">
+          {matchCount} {t("filter.matches")}
+        </div>
+      </div>
+
+      <div className="space-y-8">
         <NationFilter
           value={filters.nation}
-          onChange={(nation) => onFiltersChange({ ...filters, nation })}
+          onChange={(val) => onFiltersChange({ nation: val })}
         />
-        <Separator />
+
+        <PriceRangeFilter
+          value={filters.priceRange}
+          onChange={(val) => onFiltersChange({ priceRange: val })}
+        />
+
         <BuffetFilter
           value={filters.buffet}
-          onChange={(buffet) => onFiltersChange({ ...filters, buffet })}
+          onChange={(val) => onFiltersChange({ buffet: val })}
         />
-        <Separator />
-        <div className="rounded-lg bg-muted px-4 py-3 text-center">
-          <p className="text-sm text-muted-foreground">
-            <span className="font-semibold text-primary text-lg">
-              {matchCount}
-            </span>{" "}
-            {t("filter.matchCount")}
-          </p>
+
+        {/* 🌶️ หมวดหมู่: ความเผ็ด (Spicy) */}
+        <div className="space-y-3">
+          <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
+            <Flame className="h-4 w-4 text-red-500" />
+            ระดับความเผ็ด
+          </Label>
+          <RadioGroup 
+            value={filters.spicy} 
+            onValueChange={(val: any) => onFiltersChange({ spicy: val })}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="all" id="spicy-all" />
+              <Label htmlFor="spicy-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="spicy" id="spicy-yes" />
+              <Label htmlFor="spicy-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">รสจัดจ้าน (เผ็ด)</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="not_spicy" id="spicy-no" />
+              <Label htmlFor="spicy-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่เผ็ด</Label>
+            </div>
+          </RadioGroup>
         </div>
-      </CardContent>
-    </Card>
+
+        {/* ⚡ หมวดหมู่: ความรวดเร็ว (Fast) */}
+        <div className="space-y-3">
+          <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
+            <Zap className="h-4 w-4 text-amber-500" />
+            ความเร็วในการเสิร์ฟ
+          </Label>
+          <RadioGroup 
+            value={filters.speed} 
+            onValueChange={(val: any) => onFiltersChange({ speed: val })}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="all" id="speed-all" />
+              <Label htmlFor="speed-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="fast" id="speed-fast" />
+              <Label htmlFor="speed-fast" className="text-sm text-muted-foreground font-medium cursor-pointer">จานด่วน (ได้เร็ว)</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="slow" id="speed-slow" />
+              <Label htmlFor="speed-slow" className="text-sm text-muted-foreground font-medium cursor-pointer">รอได้ ไม่รีบ</Label>
+            </div>
+          </RadioGroup>
+        </div>
+
+        {/* 🍽️ หมวดหมู่: ประเภทอาหาร (Type) */}
+        <div className="space-y-3">
+          <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
+            <Utensils className="h-4 w-4 text-blue-500" />
+            รูปแบบการทาน
+          </Label>
+          <RadioGroup 
+            value={filters.type} 
+            onValueChange={(val: any) => onFiltersChange({ type: val })}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="all" id="type-all" />
+              <Label htmlFor="type-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="single_dish" id="type-single" />
+              <Label htmlFor="type-single" className="text-sm text-muted-foreground font-medium cursor-pointer">อาหารจานเดียว</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="shared" id="type-shared" />
+              <Label htmlFor="type-shared" className="text-sm text-muted-foreground font-medium cursor-pointer">กินเป็นกับข้าว (แชร์กัน)</Label>
+            </div>
+          </RadioGroup>
+        </div>
+
+      </div>
+    </div>
   );
 }

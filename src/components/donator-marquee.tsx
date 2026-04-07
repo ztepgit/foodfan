@@ -1,9 +1,11 @@
+// src/components/donator-marquee.tsx
 "use client";
 
 import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import type { Donator } from "@/src/types";
+import { useCurrency } from "@/src/hooks/use-currency"; // 👈 1. นำเข้า useCurrency
 
 interface DonatorMarqueeProps {
   donators: Donator[];
@@ -11,6 +13,8 @@ interface DonatorMarqueeProps {
 
 export function DonatorMarquee({ donators }: DonatorMarqueeProps) {
   const { t } = useI18n();
+  const { formatPrice } = useCurrency(); // 👈 2. เรียกใช้งาน Hook
+
   // Take last 10 donators
   const lastTen = donators.slice(-10);
   
@@ -58,7 +62,8 @@ export function DonatorMarquee({ donators }: DonatorMarqueeProps) {
             </span>
             {donator.amount && (
               <span className="text-xs text-muted-foreground">
-                ${donator.amount}
+                {/* 👇 3. ใช้ formatPrice แทนการพิมพ์ $ ตรงๆ */}
+                {formatPrice(donator.amount)}
               </span>
             )}
           </div>

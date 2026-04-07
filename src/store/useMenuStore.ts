@@ -19,7 +19,7 @@ export const useMenuStore = create<MenuStore>()(
     immer((set, get) => ({
         menus: [],
         filters: {
-            nation: 'all', category: 'all', priceRange: { min: 0, max: 1500 },
+            nation: 'all', category: 'all', priceRange: { min: 0, max: 2000 },
             spicy: 'all', speed: 'all', budget: 'custom', type: 'all', buffet: 'all'
         },
         resultMenu: null,

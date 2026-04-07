@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Crown, Medal } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import type { Donator } from "@/src/types";
+import { useCurrency } from "@/src/hooks/use-currency"; // 👈 นำเข้า hook
 
 interface TopSpendersPodiumProps {
   topThree: Donator[];
@@ -35,6 +36,7 @@ const podiumConfig = [
 
 export function TopSpendersPodium({ topThree }: TopSpendersPodiumProps) {
   const { t } = useI18n();
+  const { formatPrice } = useCurrency(); // 👈 เรียกใช้งาน hook
 
   if (topThree.length < 3) return null;
 
@@ -63,11 +65,10 @@ export function TopSpendersPodium({ topThree }: TopSpendersPodiumProps) {
             >
               {/* Avatar and name */}
               <motion.div
-                className={`relative mb-2 flex h-12 w-12 items-center justify-center rounded-full ${
-                  isFirst
+                className={`relative mb-2 flex h-12 w-12 items-center justify-center rounded-full ${isFirst
                     ? "bg-secondary text-secondary-foreground ring-2 ring-secondary ring-offset-2 ring-offset-card"
                     : "bg-muted text-foreground"
-                }`}
+                  }`}
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ delay: config.delay + 0.2, type: "spring" }}
@@ -91,7 +92,8 @@ export function TopSpendersPodium({ topThree }: TopSpendersPodiumProps) {
                 {spender.name.split(" ")[0]}
               </p>
               <p className="mb-2 text-xs text-muted-foreground">
-                ${spender.amount}
+                {/* 👇 เปลี่ยนจาก ${spender.amount} เป็นการเรียกใช้ formatPrice */}
+                {spender.amount ? formatPrice(spender.amount) : formatPrice(0)}
               </p>
 
               {/* Podium block */}
