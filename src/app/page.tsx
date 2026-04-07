@@ -20,12 +20,16 @@ import { DONATORS, getTopSpenders } from "@/src/data/donators";
 import { useI18n } from "@/src/i18n/context";
 import { useToast } from "@/hooks/use-toast"; // นำเข้า useToast
 import { useMenuStore } from "@/src/store/useMenuStore"; // นำเข้า Store ใหม่
+import { useMenuData } from "@/src/hooks/useMenuData";
 
 const TOP_THREE = getTopSpenders(3);
 
 export default function HomePage() {
   const { t } = useI18n();
   const { toast } = useToast();
+
+  // เรียกใช้ Hook เพื่อให้มันไปดึงข้อมูลจาก Supabase มายัดใส่ Zustand ให้เราอัตโนมัติ
+  useMenuData();
 
   // 1. ดึง State และ Functions จาก Zustand
   const menus = useMenuStore((state) => state.menus);

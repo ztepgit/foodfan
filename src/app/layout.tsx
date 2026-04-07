@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fredoka, Space_Grotesk, Noto_Sans_Thai } from "next/font/google";
 import { I18nProvider } from "@/src/i18n/context";
 import "./globals.css";
-
+import { QueryProvider } from "@/src/components/query-provider";
 
 
 
@@ -47,10 +47,12 @@ export default function RootLayout({
       <body
         suppressHydrationWarning
         className={`${fredoka.variable} ${spaceGrotesk.variable} ${notoSansThai.variable} ${notoSansThai.className} antialiased`}
-      >
-        <I18nProvider defaultLanguage="th">
-          {children}
-        </I18nProvider>
+      > <QueryProvider>
+          <I18nProvider defaultLanguage="th">
+            {children}
+          </I18nProvider>
+        </QueryProvider>
+
       </body>
     </html>
   );

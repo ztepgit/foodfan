@@ -201,7 +201,7 @@ const thTranslations: Record<string, string> = {
   "wheel.matchingRestaurants": "ร้านอาหารที่ตรงกัน",
 
   // Result banner
-  "result.yourPick": "ร้านที่ถูกเลือกคือ",
+  "result.yourPick": "ปิ๊งป่อง!",
   "result.spinAgain": "หมุนอีกครั้ง",
   "result.buffet": "บุฟเฟ่ต์",
   "result.close": "ปิดผลลัพธ์",
