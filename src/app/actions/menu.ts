@@ -5,7 +5,6 @@ import { supabase } from "@/lib/supabase";
 import type { Menu } from "@/src/types";
 import { z } from "zod";
 
-// 🌟 1. กำหนด Zod Enum ให้ตรงกับ FoodNation type ที่อยู่ใน src/types.ts
 const FoodNationSchema = z.enum([
   "all",
   "thai",
@@ -23,8 +22,8 @@ const FoodNationSchema = z.enum([
 const MenuSchema = z.object({
   id: z.string(),
   name: z.string(),
-  nation: FoodNationSchema, // 👈 2. เปลี่ยนตรงนี้มาใช้ FoodNationSchema
-  category: z.string().nullish(),
+  nation: FoodNationSchema,
+  category: z.string().nullable(), // 👈 1. เปลี่ยนจาก .nullish() เป็น .nullable()
   priceMin: z.number(),
   priceMax: z.number(),
   isSpicy: z.boolean(),
@@ -44,7 +43,8 @@ export async function getInitialMenus(): Promise<Menu[]> {
       id: String(item.id),
       name: item.name,
       nation: item.nation,
-      category: item.category,
+      // 👈 2. ใช้ ?? null เพื่อการันตีว่าถ้าค่าไม่มี จะกลายเป็น null เสมอ (ไม่หลุดเป็น undefined)
+      category: item.category ?? null, 
       priceMin: item.price_min,
       priceMax: item.price_max,
       isSpicy: item.is_spicy,
@@ -56,6 +56,5 @@ export async function getInitialMenus(): Promise<Menu[]> {
     return MenuSchema.parse(mappedObject);
   });
 
-  // 🌟 3. ตอนนี้ TypeScript จะยอมรับว่า Array นี้เป็น Menu[] แล้ว
   return validatedData; 
 }

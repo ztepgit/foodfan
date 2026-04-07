@@ -69,6 +69,7 @@ const enTranslations: Record<string, string> = {
   "filter.all": "All",
   "filter.buffetOnly": "Buffet Only",
   "filter.nonBuffetOnly": "Non-Buffet Only",
+  "filter.matches": "Menus",
   "filter.matchCount": "restaurants match",
   "filter.selectCuisine": "Select cuisine",
 
@@ -110,6 +111,8 @@ const enTranslations: Record<string, string> = {
   "stats.cuisines": "Cuisines",
   "stats.trending": "Trending",
   "stats.avgRating": "Avg Rating",
+  "stats.avgPrice": "Avg Price",
+  "stats.menus": "Menus",
 
   // Marquee
   "marquee.supporters": "Supporters",
@@ -176,6 +179,7 @@ const thTranslations: Record<string, string> = {
   "filter.all": "ทั้งหมด",
   "filter.buffetOnly": "บุฟเฟ่ต์เท่านั้น",
   "filter.nonBuffetOnly": "ไม่รวมบุฟเฟ่ต์",
+  "filter.matches": "เมนู",
   "filter.matchCount": "ร้านอาหารที่ตรงกัน",
   "filter.selectCuisine": "เลือกประเภทอาหาร",
 
@@ -217,6 +221,8 @@ const thTranslations: Record<string, string> = {
   "stats.cuisines": "ประเภท",
   "stats.trending": "ยอดนิยม",
   "stats.avgRating": "คะแนนเฉลี่ย",
+  "stats.avgPrice": "ราคาเฉลี่ย",
+  "stats.menus": "เมนู",
 
   // Marquee
   "marquee.supporters": "ผู้สนับสนุน",

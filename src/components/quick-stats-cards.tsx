@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { UtensilsCrossed, Globe2, Coins } from "lucide-react"; 
 import { useI18n } from "@/src/i18n/context";
 import type { Menu } from "@/src/types";
-import { FOOD_NATIONS } from "@/src/data/restaurants";
+import { FOOD_NATIONS } from "@/src/data/nations";
 import { useCurrency } from "@/src/hooks/use-currency";
 // สำคัญ: อย่าลืม import "flag-icons/css/flag-icons.min.css"; ไว้ที่ src/app/globals.css หรือ src/app/layout.tsx ด้วยนะครับ
 
@@ -64,7 +64,7 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
   const stats: StatCardData[] = [
     {
       icon: UtensilsCrossed,
-      label: "จำนวนเมนู",
+      label: t("stats.menus"),
       value: totalMenus.toString(),
       color: "text-primary",
       bgColor: "bg-primary/10",
@@ -86,7 +86,7 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
     },
     {
       icon: Coins,
-      label: "ราคาเฉลี่ย",
+      label: t("stats.avgPrice"),
       // ป้องกันการเอาคำว่า NaN ไปโชว์ใน UI (ถ้ามีเหตุขัดข้องจะโชว์ 0 แทน)
       value: isNaN(avgPrice) ? formatPrice(0) : formatPrice(avgPrice), 
       color: "text-yellow-500",

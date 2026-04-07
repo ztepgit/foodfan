@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/src/components/ui/select";
 import { Label } from "@/src/components/ui/label";
-import { FOOD_NATIONS } from "@/src/data/restaurants";
+import { FOOD_NATIONS } from "@/src/data/nations";
 import { useI18n } from "@/src/i18n/context";
 import type { FoodNation } from "@/src/types";
 

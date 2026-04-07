@@ -1,15 +1,29 @@
+// src/components/spin-history-feed.tsx
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
 import { Badge } from "@/src/components/ui/badge";
 import { useI18n } from "@/src/i18n/context";
 import type { SpinHistoryItem, FoodNation } from "@/src/types";
-import { FOOD_NATIONS } from "@/src/data/restaurants";
+import { FOOD_NATIONS } from "@/src/data/nations";
 
-// Simulated usernames for demo
+// Mapping ธง SVG แบบเดียวกับ QuickStatsCards
+const FLAG_MAP: Record<string, string> = {
+  thai: "th",
+  japanese: "jp",
+  chinese: "cn",
+  italian: "it",
+  korean: "kr",
+  indian: "in",
+  mexican: "mx",
+  american: "us",
+  french: "fr",
+  vietnamese: "vn",
+};
+
 const USERNAMES = [
   "FoodieKing", "HungryPanda", "TasteExplorer", "NomNomNinja", 
   "SpicyLover", "SushiMaster", "BurgerBoss", "PastaQueen",
@@ -17,45 +31,45 @@ const USERNAMES = [
   "RamenRider", "PizzaPal", "WokStar", "GrillGuru"
 ];
 
-const RESTAURANT_NAMES: Record<FoodNation, string[]> = {
+// เปลี่ยน Mock Data จากรายชื่อร้านเป็นรายชื่อเมนู
+const MENU_NAMES: Record<FoodNation, string[]> = {
   all: [],
-  thai: ["Pad Thai Palace", "Bangkok Kitchen", "Thai Orchid"],
-  japanese: ["Sakura Sushi", "Tokyo Ramen", "Zen Garden"],
-  chinese: ["Dragon Palace", "Golden Wok", "Dim Sum House"],
-  italian: ["La Bella Italia", "Pasta Paradise", "Trattoria Roma"],
-  korean: ["Seoul Kitchen", "K-BBQ House", "Kimchi Corner"],
-  indian: ["Taj Mahal", "Curry House", "Spice Route"],
-  mexican: ["Casa Mexico", "Taco Fiesta", "El Mariachi"],
-  american: ["The Grill House", "Burger Joint", "BBQ Pit"],
-  french: ["Le Petit Bistro", "Cafe Paris", "Maison Rouge"],
-  vietnamese: ["Pho 99", "Saigon Kitchen", "Banh Mi Shop"],
+  thai: ["ผัดกะเพรา", "ส้มตำ", "ต้มยำกุ้ง"],
+  japanese: ["ซูชิเซ็ต", "ราเมง", "ทาโกะยากิ"],
+  chinese: ["ติ่มซำ", "เป็ดย่าง", "หม่าล่า"],
+  italian: ["พิซซ่าเตาถ่าน", "พาสต้าคาโบนาร่า", "ลาซานญ่า"],
+  korean: ["หมูย่างเกาหลี", "ต๊อกบกกี", "ข้าวยำบิบิมบับ"],
+  indian: ["แกงกะหรี่ไก่", "โรตี", "ไก่ทันดูรี"],
+  mexican: ["ทาโก้เนื้อ", "เบอร์ริโต้", "นาโช่"],
+  american: ["เบอร์เกอร์", "สเต็กเนื้อ", "ซี่โครงบาร์บีคิว"],
+  french: ["สเต็กเนื้อ", "ซุปหัวหอม", "ครัวซองต์"],
+  vietnamese: ["เฝอเนื้อ", "ปอเปี๊ยะสด", "บั๋นหมี่"],
 };
 
 function generateRandomHistory(): SpinHistoryItem {
-  const nations = Object.keys(RESTAURANT_NAMES).filter(n => n !== "all") as FoodNation[];
+  const nations = Object.keys(MENU_NAMES).filter(n => n !== "all") as FoodNation[];
   const nation = nations[Math.floor(Math.random() * nations.length)];
-  const restaurants = RESTAURANT_NAMES[nation];
+  const menus = MENU_NAMES[nation];
   
   return {
     id: Math.random().toString(36).substring(7),
     userName: USERNAMES[Math.floor(Math.random() * USERNAMES.length)],
-    restaurantName: restaurants[Math.floor(Math.random() * restaurants.length)],
+    menuName: menus[Math.floor(Math.random() * menus.length)], // 👈 เปลี่ยนเป็น menuName
     nation,
-    timestamp: new Date(Date.now() - Math.random() * 300000), // Within last 5 mins
+    timestamp: new Date(Date.now() - Math.random() * 300000), 
   };
 }
 
-// Generate initial history with deterministic seed
 function generateInitialHistory(): SpinHistoryItem[] {
   const items: SpinHistoryItem[] = [];
   for (let i = 0; i < 5; i++) {
-    const nations = Object.keys(RESTAURANT_NAMES).filter(n => n !== "all") as FoodNation[];
+    const nations = Object.keys(MENU_NAMES).filter(n => n !== "all") as FoodNation[];
     const nation = nations[i % nations.length];
-    const restaurants = RESTAURANT_NAMES[nation];
+    const menus = MENU_NAMES[nation];
     items.push({
       id: `initial-${i}`,
       userName: USERNAMES[i],
-      restaurantName: restaurants[i % restaurants.length],
+      menuName: menus[i % menus.length], // 👈 เปลี่ยนเป็น menuName
       nation,
       timestamp: new Date(Date.now() - (i + 1) * 60000),
     });
@@ -70,8 +84,8 @@ function useTimeAgo() {
     const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
     if (seconds < 60) return t("spinHistory.justNow");
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}${t("spinHistory.minutesAgo")}`;
-    return `${Math.floor(minutes / 60)}${t("spinHistory.hoursAgo")}`;
+    if (minutes < 60) return `${minutes} ${t("spinHistory.minutesAgo")}`;
+    return `${Math.floor(minutes / 60)} ${t("spinHistory.hoursAgo")}`;
   };
 }
 
@@ -85,13 +99,11 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
   const [history, setHistory] = useState<SpinHistoryItem[]>([]);
   const [mounted, setMounted] = useState(false);
 
-  // Initialize on mount to avoid hydration mismatch
   useEffect(() => {
     setHistory(generateInitialHistory());
     setMounted(true);
   }, []);
 
-  // Add new random entries periodically
   useEffect(() => {
     if (!mounted) return;
     
@@ -100,7 +112,7 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
         const newItem = generateRandomHistory();
         return [newItem, ...prev].slice(0, maxItems);
       });
-    }, 8000 + Math.random() * 4000); // Random 8-12 second interval
+    }, 8000 + Math.random() * 4000);
 
     return () => clearInterval(interval);
   }, [mounted, maxItems]);
@@ -156,13 +168,17 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
               
               {/* Content */}
               <div className="flex-1 min-w-0">
-<p className="text-sm font-medium truncate">
-                    <span className="text-foreground">{item.userName}</span>
-                    <span className="text-muted-foreground"> {t("spinHistory.got")} </span>
-                    <span className="text-primary font-semibold">{item.restaurantName}</span>
-                  </p>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span>{FOOD_NATIONS.find(n => n.value === item.nation)?.flag}</span>
+                <p className="text-sm font-medium truncate">
+                  <span className="text-foreground">{item.userName}</span>
+                  <span className="text-muted-foreground"> {t("spinHistory.got")} </span>
+                  {/* 👈 เปลี่ยนการอ้างอิงเป็น menuName */}
+                  <span className="text-primary font-semibold">{item.menuName}</span> 
+                </p>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                  {/* 👈 แสดงรูปธงด้วย flag-icons แทน emoji */}
+                  {FLAG_MAP[item.nation] && (
+                    <span className={`fi fi-${FLAG_MAP[item.nation]} text-sm rounded-[2px] opacity-80`} />
+                  )}
                   <span className="flex items-center gap-1">
                     <Clock className="h-3 w-3" />
                     {timeAgo(item.timestamp)}
