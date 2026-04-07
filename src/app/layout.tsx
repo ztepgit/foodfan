@@ -3,6 +3,7 @@ import { Fredoka, Space_Grotesk, Noto_Sans_Thai } from "next/font/google";
 import { I18nProvider } from "@/src/i18n/context";
 import "./globals.css";
 import { QueryProvider } from "@/src/components/query-provider";
+import "flag-icons/css/flag-icons.min.css";
 
 
 

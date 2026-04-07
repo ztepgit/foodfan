@@ -6,21 +6,36 @@ import { UtensilsCrossed, Globe2, Coins } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import type { Menu } from "@/src/types";
 import { FOOD_NATIONS } from "@/src/data/restaurants";
-import { useCurrency } from "@/src/hooks/use-currency"; 
+import { useCurrency } from "@/src/hooks/use-currency";
+// สำคัญ: อย่าลืม import "flag-icons/css/flag-icons.min.css"; ไว้ที่ src/app/globals.css หรือ src/app/layout.tsx ด้วยนะครับ
+
 
 interface QuickStatsCardsProps {
   menus: Menu[];
 }
 
-// 🌟 1. สร้าง Type สำหรับแต่ละ Stat Card
 type StatCardData = {
-  icon: any; // รับ component ของ lucide-react (หรือ null)
-  flag?: string; // Optional: มีธงหรือไม่
+  icon: any; 
+  hasFlag?: boolean; // เปลี่ยนจากรับค่า flag emoji เป็น boolean เช็คว่าควรแสดงธงไหม
   label: string;
   value: string | number;
-  subValue?: string; // Optional: มีข้อความรองหรือไม่
+  subValue?: string; 
   color: string;
   bgColor: string;
+};
+
+// Mapping สัญชาติอาหารกับรหัสประเทศ (ISO 3166-1 alpha-2) สำหรับ flag-icons
+const FLAG_MAP: Record<string, string> = {
+  thai: "th",
+  japanese: "jp",
+  chinese: "cn",
+  italian: "it",
+  korean: "kr",
+  indian: "in",
+  mexican: "mx",
+  american: "us",
+  french: "fr",
+  vietnamese: "vn",
 };
 
 export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
@@ -42,7 +57,6 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
     ? Math.round(menus.reduce((sum, m) => sum + (m.priceMin + m.priceMax) / 2, 0) / totalMenus)
     : 0;
 
-  // 🌟 2. กำหนด Type ให้กับ Array stats
   const stats: StatCardData[] = [
     {
       icon: UtensilsCrossed,
@@ -60,7 +74,7 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
     },
     {
       icon: popularNation ? null : Globe2, 
-      flag: popularNation?.flag, 
+      hasFlag: !!popularNation, // ส่งเป็น boolean แทน
       label: t("stats.trending"),
       value: popularNation ? getCuisineName(popularNation.value) : "-", 
       color: "text-secondary",
@@ -85,11 +99,12 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
           transition={{ delay: index * 0.1, duration: 0.4 }}
           className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm px-4 py-3 overflow-hidden"
         >
-          {/* จัดการ Icon หรือ Flag */}
+          {/* จัดการ Icon หรือ Flag แบบ SVG (flag-icons) */}
           <div className={`flex shrink-0 items-center justify-center h-8 w-8 rounded-lg ${stat.bgColor}`}>
-            {stat.flag ? (
-              // โชว์แค่ Emoji ธงชาติ
-              <span className="text-lg leading-none" dangerouslySetInnerHTML={{__html: stat.flag.toString().replace(/<[^>]*>?/gm, '')}} />
+            {stat.hasFlag && popularNation ? (
+              <span
+                className={`fi fi-${FLAG_MAP[popularNation.value]} w-5 h-4 rounded-sm shadow-sm opacity-90`}
+              />
             ) : stat.icon ? (
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             ) : null}
