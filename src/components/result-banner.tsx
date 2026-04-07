@@ -5,12 +5,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent } from "@/src/components/ui/card";
 import { Button } from "@/src/components/ui/button";
 import { Badge } from "@/src/components/ui/badge";
-import { Flame, Zap, CheckCircle2, X, MapPin, DollarSign, UtensilsCrossed, ExternalLink } from "lucide-react";
+import { Flame, Zap, CheckCircle2, X, MapPin, DollarSign, UtensilsCrossed } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
-import type { Menu } from "@/src/types"; // 👈 นำเข้า Type Menu
+import type { Menu } from "@/src/types";
+import { useCurrency } from "@/src/hooks/use-currency"; // 👈 ตรวจสอบว่านำเข้าเรียบร้อย
 
 interface ResultBannerProps {
-  menu: Menu | null; // 👈 เปลี่ยนจาก restaurant เป็น menu
+  menu: Menu | null;
   visible: boolean;
   onClose: () => void;
 }
@@ -24,10 +25,8 @@ interface ConfettiPiece {
   rotation: number;
 }
 
-// สีสุ่มสำหรับพื้นหลังเมนู
 const BANNER_COLORS = ["#E84855", "#F9A620", "#2EC4B6", "#3185FC", "#8A2BE2"];
 
-// Deterministic seeded random to avoid hydration mismatch
 function seededRandom(seed: number): number {
   const x = Math.sin(seed) * 10000;
   return x - Math.floor(x);
@@ -80,17 +79,16 @@ function Confetti() {
 }
 
 export function ResultBanner({
-  menu, // 👈 เปลี่ยนจาก restaurant เป็น menu
+  menu,
   visible,
   onClose,
 }: ResultBannerProps) {
-  const { t, getCuisineName } = useI18n();
+  const { t, getCuisineName, language } = useI18n(); // 👈 ดึง language มาใช้เช็คภาษา
+  const { formatPrice } = useCurrency(); // 👈 ดึงฟังก์ชันแปลงสกุลเงินมาใช้
 
   if (!menu) return null;
 
   const nationLabel = getCuisineName(menu.nation);
-  
-  // สุ่มสีพื้นหลังจาก ID ของเมนูเพื่อให้สีคงที่ทุกครั้งที่สุ่มได้เมนูเดิม
   const randomColorIndex = Math.floor(seededRandom(menu.id.charCodeAt(0) || 1) * BANNER_COLORS.length);
   const bannerColor = BANNER_COLORS[randomColorIndex];
 
@@ -123,7 +121,6 @@ export function ResultBanner({
             className="relative w-full max-w-md"
           >
             <Card className="overflow-hidden border-0 shadow-2xl">
-              {/* Colorful top banner */}
               <div
                 className="relative flex flex-col items-center px-6 pb-8 pt-10"
                 style={{
@@ -181,7 +178,8 @@ export function ResultBanner({
                   transition={{ delay: 0.5 }}
                   className="text-center text-muted-foreground font-medium"
                 >
-                  หมวดหมู่: {menu.category}
+                  {/* แปลคำว่าหมวดหมู่ตามภาษา */}
+                  {language === "en" ? "Category: " : "หมวดหมู่: "} {menu.category}
                 </motion.div>
 
                 <motion.div
@@ -194,25 +192,27 @@ export function ResultBanner({
                     <MapPin className="h-3 w-3" />
                     {nationLabel}
                   </Badge>
+                  
+                  {/* 🌟 1. ครอบราคาด้วย formatPrice() */}
                   <Badge variant="secondary" className="gap-1 bg-secondary text-secondary-foreground">
                     <DollarSign className="h-3 w-3" />
-                    ฿{menu.priceMin} - ฿{menu.priceMax}
+                    {formatPrice(menu.priceMin)} - {formatPrice(menu.priceMax)}
                   </Badge>
 
-                  {/* 👈 เปลี่ยน Badges ให้ตรงกับข้อมูล Menu */}
+                  {/* 🌟 2. แปลข้อความใน Badges ตามภาษาปัจจุบัน */}
                   {menu.isSpicy && (
                     <Badge variant="outline" className="gap-1 text-red-500 border-red-200 bg-red-50 dark:bg-red-950/30">
-                      <Flame className="h-3 w-3" /> รสจัดจ้าน
+                      <Flame className="h-3 w-3" /> {language === "en" ? "Spicy" : "รสจัดจ้าน"}
                     </Badge>
                   )}
                   {menu.isFast && (
                     <Badge variant="outline" className="gap-1 text-amber-500 border-amber-200 bg-amber-50 dark:bg-amber-950/30">
-                      <Zap className="h-3 w-3" /> ทำเร็ว
+                      <Zap className="h-3 w-3" /> {language === "en" ? "Fast" : "ทำเร็ว"}
                     </Badge>
                   )}
                   {menu.isSingleDish && (
                     <Badge variant="outline" className="gap-1 text-emerald-500 border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30">
-                      <CheckCircle2 className="h-3 w-3" /> จานเดียว
+                      <CheckCircle2 className="h-3 w-3" /> {language === "en" ? "Single Dish" : "จานเดียว"}
                     </Badge>
                   )}
                   {menu.isBuffet && (
@@ -233,7 +233,8 @@ export function ResultBanner({
                     className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-base py-6 shadow-md transition-transform hover:scale-[1.02]"
                   >
                     <MapPin className="mr-2 h-5 w-5" />
-                    หาร้าน "{menu.name}" ใกล้ฉัน
+                    {/* แปลปุ่มหาร้านใกล้ฉัน */}
+                    {language === "en" ? `Find "${menu.name}" near me` : `หาร้าน "${menu.name}" ใกล้ฉัน`}
                   </Button>
                   
                   <Button

@@ -2,10 +2,11 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { UtensilsCrossed, Globe2, Flame, Coins } from "lucide-react"; // 👈 เปลี่ยนจาก Star เป็น Coins
+import { UtensilsCrossed, Globe2, Flame, Coins } from "lucide-react"; 
 import { useI18n } from "@/src/i18n/context";
 import type { Menu } from "@/src/types";
 import { FOOD_NATIONS } from "@/src/data/restaurants";
+import { useCurrency } from "@/src/hooks/use-currency"; // 👈 1. นำเข้า useCurrency
 
 interface QuickStatsCardsProps {
   menus: Menu[];
@@ -13,6 +14,7 @@ interface QuickStatsCardsProps {
 
 export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
   const { t, getCuisineName } = useI18n();
+  const { formatPrice } = useCurrency(); // 👈 2. เรียกใช้งาน Hook
 
   // 1. เปลี่ยนการนับจาก restaurants เป็น menus
   const totalMenus = menus.length;
@@ -27,7 +29,7 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
   const popularCuisine = Object.entries(cuisineCounts).sort((a, b) => b[1] - a[1])[0];
   const popularNation = FOOD_NATIONS.find((n) => n.value === popularCuisine?.[0]);
   
-  // 3. เปลี่ยนจากเรตติ้ง เป็นคำนวณราคาเฉลี่ยแทน
+  // 3. คำนวณราคาเฉลี่ย
   const avgPrice = totalMenus > 0 
     ? Math.round(menus.reduce((sum, m) => sum + (m.priceMin + m.priceMax) / 2, 0) / totalMenus)
     : 0;
@@ -35,7 +37,7 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
   const stats = [
     {
       icon: UtensilsCrossed,
-      label: "จำนวนเมนู", // ปรับคำอธิบายให้ตรงกับเมนู
+      label: "จำนวนเมนู", // หมายเหตุ: ถ้ามีคำแปลในระบบสามารถใช้ t("stats.menus") ได้
       value: totalMenus.toString(),
       color: "text-primary",
       bgColor: "bg-primary/10",
@@ -57,8 +59,8 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
     },
     {
       icon: Coins,
-      label: "ราคาเฉลี่ย", // แสดงข้อมูลราคาเฉลี่ยแทน
-      value: `฿${avgPrice}`,
+      label: "ราคาเฉลี่ย", // หมายเหตุ: ถ้ามีคำแปลในระบบสามารถใช้ t("stats.avgPrice") ได้
+      value: formatPrice(avgPrice), // 👈 3. ใช้ formatPrice ครอบตัวเลข จะแปลงค่าเงินและใส่ ฿ หรือ $ ให้เอง
       color: "text-yellow-500",
       bgColor: "bg-yellow-500/10",
     },
