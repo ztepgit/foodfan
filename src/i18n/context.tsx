@@ -88,7 +88,7 @@ const enTranslations: Record<string, string> = {
 
   // Wheel
   "wheel.spin": "SPIN!",
-  "wheel.spinning": "Spinning...",
+  "wheel.spinning": "Spinning",
   "wheel.noMatches": "No Matches",
   "wheel.noMatchesText": "No matches",
   "wheel.helpText": "Tap SPIN to let fate decide your next meal from",
