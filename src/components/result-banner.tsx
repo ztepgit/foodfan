@@ -1,3 +1,4 @@
+// src/components/result-banner.tsx
 "use client";
 
 import { useMemo } from "react";
@@ -8,7 +9,7 @@ import { Badge } from "@/src/components/ui/badge";
 import { Flame, Zap, CheckCircle2, X, MapPin, DollarSign, UtensilsCrossed } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import type { Menu } from "@/src/types";
-import { useCurrency } from "@/src/hooks/use-currency"; // 👈 ตรวจสอบว่านำเข้าเรียบร้อย
+import { useCurrency } from "@/src/hooks/use-currency"; 
 
 interface ResultBannerProps {
   menu: Menu | null;
@@ -83,8 +84,8 @@ export function ResultBanner({
   visible,
   onClose,
 }: ResultBannerProps) {
-  const { t, getCuisineName, language } = useI18n(); // 👈 ดึง language มาใช้เช็คภาษา
-  const { formatPrice } = useCurrency(); // 👈 ดึงฟังก์ชันแปลงสกุลเงินมาใช้
+  const { t, getCuisineName, language } = useI18n(); 
+  const { formatPrice } = useCurrency(); 
 
   if (!menu) return null;
 
@@ -164,7 +165,7 @@ export function ResultBanner({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.4 }}
-                  className="mt-1 text-center text-3xl font-bold text-card text-balance"
+                  className="mt-1 text-center text-3xl font-bold text-card text-balance line-clamp-2" // 👈 เพิ่ม line-clamp-2 เผื่อชื่อเมนูยาวมาก
                 >
                   {menu.name}
                 </motion.h2>
@@ -178,7 +179,6 @@ export function ResultBanner({
                   transition={{ delay: 0.5 }}
                   className="text-center text-muted-foreground font-medium"
                 >
-                  {/* แปลคำว่าหมวดหมู่ตามภาษา */}
                   {language === "en" ? "Category: " : "หมวดหมู่: "} {menu.category}
                 </motion.div>
 
@@ -193,13 +193,11 @@ export function ResultBanner({
                     {nationLabel}
                   </Badge>
                   
-                  {/* 🌟 1. ครอบราคาด้วย formatPrice() */}
                   <Badge variant="secondary" className="gap-1 bg-secondary text-secondary-foreground">
                     <DollarSign className="h-3 w-3" />
                     {formatPrice(menu.priceMin)} - {formatPrice(menu.priceMax)}
                   </Badge>
 
-                  {/* 🌟 2. แปลข้อความใน Badges ตามภาษาปัจจุบัน */}
                   {menu.isSpicy && (
                     <Badge variant="outline" className="gap-1 text-red-500 border-red-200 bg-red-50 dark:bg-red-950/30">
                       <Flame className="h-3 w-3" /> {language === "en" ? "Spicy" : "รสจัดจ้าน"}
@@ -228,13 +226,15 @@ export function ResultBanner({
                   transition={{ delay: 0.65 }}
                   className="flex flex-col gap-2 mt-2"
                 >
+                  {/* 🌟 1. ปรับปรุงปุ่มหาร้านใกล้ฉัน ให้ตัดคำยาวๆ ด้วย truncate */}
                   <Button
                     onClick={handleFindRestaurant}
-                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-base py-6 shadow-md transition-transform hover:scale-[1.02]"
+                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-base py-6 shadow-md transition-transform hover:scale-[1.02] flex items-center overflow-hidden"
                   >
-                    <MapPin className="mr-2 h-5 w-5" />
-                    {/* แปลปุ่มหาร้านใกล้ฉัน */}
-                    {language === "en" ? `Find "${menu.name}" near me` : `หาร้าน "${menu.name}" ใกล้ฉัน`}
+                    <MapPin className="mr-2 h-5 w-5 shrink-0" />
+                    <span className="truncate flex-1 text-center">
+                      {language === "en" ? `Find "${menu.name}" near me` : `หาร้าน "${menu.name}" ใกล้ฉัน`}
+                    </span>
                   </Button>
                   
                   <Button

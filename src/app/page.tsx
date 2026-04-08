@@ -18,8 +18,8 @@ import { StickyFooterAd } from "@/src/components/ads/sticky-footer-ad";
 import { SponsoredTip } from "@/src/components/ads/sponsored-tip";
 import { DONATORS, getTopSpenders } from "@/src/data/donators";
 import { useI18n } from "@/src/i18n/context";
-import { useToast } from "@/hooks/use-toast"; // นำเข้า useToast
-import { useMenuStore } from "@/src/store/useMenuStore"; // นำเข้า Store ใหม่
+import { useToast } from "@/hooks/use-toast"; 
+import { useMenuStore } from "@/src/store/useMenuStore"; 
 import { useMenuData } from "@/src/hooks/useMenuData";
 
 const TOP_THREE = getTopSpenders(3);
@@ -28,21 +28,17 @@ export default function HomePage() {
   const { t } = useI18n();
   const { toast } = useToast();
 
-  // เรียกใช้ Hook เพื่อให้มันไปดึงข้อมูลจาก Supabase มายัดใส่ Zustand ให้เราอัตโนมัติ
   useMenuData();
 
-  // 1. ดึง State และ Functions จาก Zustand
   const menus = useMenuStore((state) => state.menus);
   const filters = useMenuStore((state) => state.filters);
   const setFilters = useMenuStore((state) => state.setFilters);
   const spin = useMenuStore((state) => state.spin);
   const resultMenu = useMenuStore((state) => state.resultMenu);
 
-  // 2. จัดการ State ของ UI (อนิเมชั่นวงล้อและ Popup)
   const [isSpinning, setIsSpinning] = useState(false);
   const [showResult, setShowResult] = useState(false);
 
-  // 3. กรองเมนูสำหรับแสดงผลให้ UI ทราบว่าเหลือตัวเลือกกี่อัน
   const filteredMenus = useMemo(() => {
     return menus.filter((m) => {
       if (filters.nation !== 'all' && m.nation !== filters.nation) return false;
@@ -59,37 +55,25 @@ export default function HomePage() {
     });
   }, [menus, filters]);
 
-  // 4. จัดการเหตุการณ์เมื่อกดปุ่มสุ่ม
   const handleSpinStart = useCallback(() => {
-    spin(); // เรียกฟังก์ชันสุ่มจาก Zustand (ซิงค์ทันที)
+    spin(); 
 
-    // ดึงค่าล่าสุดจาก Store ทันทีหลังจากสั่ง spin
     const currentResult = useMenuStore.getState().resultMenu;
 
-    // เช็คกรณีที่ไม่มีเมนูผ่านเงื่อนไข (ตามที่คุณปิ๊กเพิ่มไว้ใน Zustand)
-
-    // ควรเปลี่ยนเป็น (สมมติว่าคุณเพิ่ม Key ใน i18n แล้ว)
-    toast({
-      title: t("error.noMatchTitle"),
-      description: t("error.noMatchDescription"),
-      variant: "destructive",
-    });
-
-    {/* if (!currentResult) {
-      toast({
-        title: "❌ ไม่พบเมนูที่ตรงกับเงื่อนไข",
-        description: "ลองปรับตัวกรองให้กว้างขึ้น เช่น เปลี่ยนช่วงราคา หรือ สัญชาติอาหาร",
+    // 🌟 แก้ไข: กลับมาเปิดใช้งานการตรวจสอบข้อมูล
+    if (!currentResult) {
+     toast({
+        title: t("error.noMatchTitle"), // 👈 ลบ argument ที่ 2 ออก
+        description: t("error.noMatchDescription"), // 👈 ลบ argument ที่ 2 ออก
         variant: "destructive",
       });
-      return; // หยุดการทำงาน ไม่ต้องหมุนวงล้อ
+      return; 
     }
-      */}
 
     setIsSpinning(true);
     setShowResult(false);
-  }, [spin, toast]);
+  }, [spin, toast, t]);
 
-  // 5. เมื่อวงล้อหมุนเสร็จ (ถูกเรียกโดยคอมโพเนนต์ MagicWheel)
   const handleResult = useCallback(() => {
     setIsSpinning(false);
     setShowResult(true);
@@ -107,7 +91,6 @@ export default function HomePage() {
         <div className="mb-4"><LiveStatsBar /></div>
         <div className="mb-4"><DonatorMarquee donators={DONATORS} /></div>
 
-        {/* แก้ไข Prop ให้ส่ง menus เข้าไปแทน restaurants */}
         <div className="mb-6"><QuickStatsCards menus={menus} /></div>
         <div className="mb-6"><BannerAd position="middle" /></div>
 
@@ -115,7 +98,7 @@ export default function HomePage() {
           <aside className="w-full lg:w-72 lg:sticky lg:top-6 shrink-0 space-y-6">
             <FilterPanel
               filters={filters}
-              onFiltersChange={setFilters} // ส่ง setFilters จาก Zustand เข้าไปได้เลย
+              onFiltersChange={setFilters} 
               matchCount={filteredMenus.length}
             />
 
@@ -127,29 +110,22 @@ export default function HomePage() {
 
           <section className="w-full flex flex-1 flex-col items-center justify-center py-4 lg:py-10 lg:sticky lg:top-6 lg:self-start">
             <MagicWheel
-              menus={filteredMenus} // เปลี่ยนชื่อ prop จาก restaurants เป็น menus
-              targetMenu={resultMenu} // ส่งเป้าหมายที่สุ่มได้ไปให้วงล้อรู้ว่าจะหยุดที่ไหน
-              onSpinComplete={handleResult} // เปลี่ยนชื่อ prop ให้ตรงกับพฤติกรรมจริง
+              disabled={filteredMenus.length === 0} // 👈 ปรับ Prop ไม่ต้องส่ง array ใหญ่อีกต่อไป
+              targetMenu={resultMenu} 
+              onSpinComplete={handleResult} 
               isSpinning={isSpinning}
               onSpinStart={handleSpinStart}
             />
 
-            {filteredMenus.length > 0 && (
-              <p className="mt-6 text-center text-sm text-muted-foreground max-w-xs leading-relaxed">
-                {/*}
-                {t("wheel.helpText")}{" "}
-                <span className="font-semibold text-foreground">
-                  {filteredMenus.length}
-                </span>{" "} */}
-                ลุ้นไปกับเมนูแห่งโชคชะตา
-              </p>
-            )}
+            <p className="mt-6 text-center text-sm font-semibold text-primary max-w-xs leading-relaxed animate-pulse">
+         
+            </p>
           </section>
         </div>
       </div>
 
       <ResultBanner
-        menu={resultMenu} // เปลี่ยนจาก restaurant เป็น menu
+        menu={resultMenu} 
         visible={showResult}
         onClose={handleCloseResult}
       />

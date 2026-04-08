@@ -2,46 +2,57 @@
 "use client";
 
 import { useRef, useEffect, useState, useCallback } from "react";
-import { motion, useAnimation } from "framer-motion";
+import { motion, useAnimation, AnimatePresence } from "framer-motion";
 import { Button } from "@/src/components/ui/button";
+import type { Menu } from "@/src/types";
 import { useI18n } from "@/src/i18n/context";
-import type { Menu } from "@/src/types"; // 👈 เปลี่ยนมาใช้แค่ Menu
+import { DiceIcon } from "@/src/components/icons/dice-icon"; // 🌟 Import DiceIcon
 
-const WHEEL_COLORS = [
-  "#E84855",
-  "#F9A620",
-  "#2EC4B6",
-  "#3185FC",
+// 🌟 1. หมวดหมู่วงล้อหลอกตา (Static Fake Data - ใส่ Emoji กลับมาแล้ว)
+const WHEEL_CATEGORIES = [
+  { id: "rice", label: "🍚 ข้าว" },
+  { id: "noodle", label: "🍜 เส้น" },
+  { id: "grill", label: "🍖 ปิ้งย่าง" },
+  { id: "spicy", label: "🌶 แซ่บ" },
+  { id: "soup", label: "🍲 ต้ม/แกง" },
+  { id: "fast", label: "⚡ จานด่วน" },
+  { id: "heavy", label: "🥓 จัดหนัก" },
+  { id: "light", label: "🥗 เบาๆ" },
+  { id: "buffet", label: "🍲 บุฟเฟ่ต์" },
+  { id: "random", label: "🎲 สุ่ม" },
 ];
 
 interface MagicWheelProps {
-  menus: Menu[];
-  targetMenu?: Menu | null; // เป้าหมายที่ถูกสุ่มมาจาก Zustand
-  onSpinComplete: () => void; // ส่งสัญญาณกลับเมื่อวงล้อหมุนเสร็จ
+  disabled: boolean;
+  targetMenu?: Menu | null;
+  onSpinComplete: () => void;
   isSpinning: boolean;
   onSpinStart: () => void;
 }
 
 export function MagicWheel({
-  menus,
+  disabled,
   targetMenu,
   onSpinComplete,
   isSpinning,
   onSpinStart,
 }: MagicWheelProps) {
-  const { t } = useI18n();
+  const { t } = useI18n(); 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controls = useAnimation();
   const [rotation, setRotation] = useState(0);
   const currentRotationRef = useRef(0);
+  
+  const [hasStarted, setHasStarted] = useState(false);
+  const [showLocalReveal, setShowLocalReveal] = useState(false);
+  const [isCooldown, setIsCooldown] = useState(false);
 
-  const segmentCount = menus.length;
-  const segmentAngle = segmentCount > 0 ? 360 / segmentCount : 360;
+  const segmentCount = WHEEL_CATEGORIES.length;
+  const segmentAngle = 360 / segmentCount;
 
   const drawWheel = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -54,24 +65,13 @@ export function MagicWheel({
 
     const centerX = displaySize / 2;
     const centerY = displaySize / 2;
-    const radius = displaySize / 2 - 8;
+    const radius = displaySize / 2 - 8; 
 
     ctx.clearRect(0, 0, displaySize, displaySize);
 
-    if (segmentCount === 0) {
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-      ctx.fillStyle = "#e5e5e5";
-      ctx.fill();
-      ctx.font = `600 ${displaySize * 0.045}px sans-serif`;
-      ctx.fillStyle = "#888";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(t("wheel.noMatchesText"), centerX, centerY);
-      return;
-    }
-
     const anglePerSegment = (Math.PI * 2) / segmentCount;
+    const sliceEven = "#1e293b"; 
+    const sliceOdd = "#0f172a";  
 
     for (let i = 0; i < segmentCount; i++) {
       const startAngle = i * anglePerSegment;
@@ -81,54 +81,47 @@ export function MagicWheel({
       ctx.moveTo(centerX, centerY);
       ctx.arc(centerX, centerY, radius, startAngle, endAngle);
       ctx.closePath();
-
-      ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+      ctx.fillStyle = i % 2 === 0 ? sliceEven : sliceOdd;
       ctx.fill();
 
-      ctx.strokeStyle = "rgba(255,255,255,0.3)";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(255,255,255,0.03)";
+      ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Text
+      // วาด Text พร้อม Emoji ลงบน Canvas โดยตรง
       ctx.save();
       ctx.translate(centerX, centerY);
       ctx.rotate(startAngle + anglePerSegment / 2);
-
-      ctx.fillStyle = "#ffffff";
-      const fontSize = Math.max(
-        10,
-        Math.min(16, (radius * 0.9) / (segmentCount * 0.35))
-      );
-      ctx.font = `600 ${fontSize}px sans-serif`;
+      ctx.fillStyle = "#e2e8f0"; 
+      ctx.font = `500 ${radius * 0.11}px sans-serif`; 
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
-
-      const text = menus[i].name;
-      const maxWidth = radius * 0.7;
-      let displayText = text;
-      if (ctx.measureText(text).width > maxWidth) {
-        while (
-          ctx.measureText(displayText + "...").width > maxWidth &&
-          displayText.length > 0
-        ) {
-          displayText = displayText.slice(0, -1);
-        }
-        displayText += "...";
-      }
-
-      ctx.fillText(displayText, radius * 0.88, 0);
+      ctx.fillText(WHEEL_CATEGORIES[i].label, radius * 0.82, 0);
       ctx.restore();
     }
 
-    // Center circle
+    const gradient = ctx.createLinearGradient(0, 0, displaySize, displaySize);
+    gradient.addColorStop(0, "#c084fc"); 
+    gradient.addColorStop(1, "#ec4899"); 
     ctx.beginPath();
-    ctx.arc(centerX, centerY, radius * 0.12, 0, Math.PI * 2);
-    ctx.fillStyle = "#1a1a2e";
-    ctx.fill();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 3;
+    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = gradient;
+    ctx.lineWidth = 4;
     ctx.stroke();
-  }, [menus, segmentCount, t]);
+
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius * 0.18, 0, Math.PI * 2);
+    ctx.fillStyle = "#020617"; 
+    ctx.fill();
+    ctx.strokeStyle = "rgba(192, 132, 252, 0.4)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius * 0.1, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    ctx.fill();
+  }, [segmentCount]);
 
   useEffect(() => {
     drawWheel();
@@ -137,90 +130,183 @@ export function MagicWheel({
     return () => window.removeEventListener("resize", handleResize);
   }, [drawWheel]);
 
-  // 🌟 จุดที่มีการเปลี่ยนแปลง: ย้ายลอจิกการหมุนมาไว้ใน useEffect 
-  // เพื่อให้มันหมุน "หลังจาก" ที่ Zustand สุ่มเป้าหมายมาให้เสร็จแล้ว
   useEffect(() => {
     const spinWheel = async () => {
-      if (!isSpinning || !targetMenu || segmentCount === 0) return;
+      if (!isSpinning || !targetMenu) return;
 
-      // หาตำแหน่งของเมนูที่ Zustand สุ่มมาได้
-      const winnerIndex = menus.findIndex((m) => m.id === targetMenu.id);
-      if (winnerIndex === -1) {
-        onSpinComplete(); // ถ้าหาไม่เจอให้จบการหมุน
-        return;
-      }
+      let winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "random"); 
+      const name = targetMenu.name.toLowerCase();
+      const cat = targetMenu.category?.toLowerCase() || "";
+      
+      if (targetMenu.isBuffet) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "buffet");
+      else if (targetMenu.isSpicy) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "spicy");
+      else if (name.includes("เส้น") || name.includes("ก๋วยเตี๋ยว") || cat.includes("noodle")) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "noodle");
+      else if (name.includes("ข้าว") || cat.includes("rice")) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "rice");
+      else if (name.includes("ย่าง") || cat.includes("grill")) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "grill");
+      else if (name.includes("ต้ม") || cat.includes("soup")) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "soup");
+      else if (targetMenu.isFast) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "fast");
 
       const winnerCenterAngle = winnerIndex * segmentAngle + segmentAngle / 2;
-      
       let targetAngle = 270 - winnerCenterAngle;
       while (targetAngle < 0) targetAngle += 360;
       
-      const fullSpins = 5 + Math.floor(Math.random() * 3);
+      const fullSpins = 4 + Math.floor(Math.random() * 2);
       const currentNormalized = currentRotationRef.current % 360;
       
       let additionalRotation = targetAngle - currentNormalized;
       while (additionalRotation < 0) additionalRotation += 360;
       
-      const totalRotation = currentRotationRef.current + fullSpins * 360 + additionalRotation;
+      const totalRotation = currentRotationRef.current + (fullSpins * 360) + additionalRotation;
 
       await controls.start({
         rotate: totalRotation,
         transition: {
-          duration: 4 + Math.random() * 2,
-          ease: [0.2, 0.85, 0.3, 1],
+          duration: 4.2, 
+          ease: [0.15, 0.85, 0.3, 1], 
         },
       });
 
       currentRotationRef.current = totalRotation;
       setRotation(totalRotation);
       
-      // เมื่ออนิเมชั่นจบ ให้ส่งสัญญาณบอกหน้าหลัก
-      onSpinComplete();
+      setTimeout(() => {
+        setShowLocalReveal(true);
+        setTimeout(() => {
+          onSpinComplete();
+        }, 700); 
+      }, 300); 
     };
 
     spinWheel();
-  }, [isSpinning, targetMenu]); // ดักจับการเปลี่ยนแปลงของ isSpinning และ targetMenu
+  }, [isSpinning, targetMenu, segmentAngle, controls, onSpinComplete]);
+
+  const handleStartClick = () => {
+    if (isSpinning || disabled || isCooldown) return;
+    setIsCooldown(true);
+    setShowLocalReveal(false);
+    if (!hasStarted) setHasStarted(true);
+    onSpinStart();
+    setTimeout(() => setIsCooldown(false), 1000);
+  };
 
   return (
-    <div className="flex flex-col items-center gap-6">
-      <div className="relative">
-        {/* Pointer */}
-        <div className="absolute -top-3 left-1/2 z-10 -translate-x-1/2">
-          <div
-            className="h-0 w-0"
-            style={{
-              borderLeft: "14px solid transparent",
-              borderRight: "14px solid transparent",
-              borderTop: "28px solid #1a1a2e",
-              filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.3))",
-            }}
-          />
+    <div className="flex flex-col items-center gap-8 w-full max-w-[360px] mx-auto relative">
+      <div className="relative w-full aspect-square flex justify-center items-center rounded-full">
+        
+        {/* Glowing Neon Pointer */}
+        <div className="absolute -top-4 left-1/2 z-30 -translate-x-1/2 flex flex-col items-center drop-shadow-[0_0_12px_rgba(192,132,252,0.8)]">
+          <div className="w-2.5 h-2.5 rounded-full bg-white mb-0.5 shadow-[0_0_10px_#fff]" />
+          <svg width="20" height="24" viewBox="0 0 20 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 24L0 0H20L10 24Z" fill="url(#pointer-grad)"/>
+            <defs>
+              <linearGradient id="pointer-grad" x1="10" y1="0" x2="10" y2="24" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#f472b6" /> 
+                <stop offset="1" stopColor="#a855f7" /> 
+              </linearGradient>
+            </defs>
+          </svg>
         </div>
 
-        {/* Wheel */}
+        <div className="absolute inset-0 rounded-full pointer-events-none shadow-[inset_0_0_30px_rgba(0,0,0,0.7)] z-20" />
+
+        {/* ตัววงล้อหลัก */}
         <motion.div
           animate={controls}
           style={{ rotate: rotation }}
-          className="relative"
+          className={`relative w-full h-full transition-all duration-700 ease-out 
+            ${showLocalReveal ? 'scale-95 blur-[3px] opacity-40' : 'scale-100 blur-0 opacity-100'}
+          `}
         >
           <canvas
             ref={canvasRef}
-            className="h-[280px] w-[280px] sm:h-[340px] sm:w-[340px] md:h-[400px] md:w-[400px] rounded-full"
+            className="absolute inset-0 w-full h-full rounded-full bg-slate-900"
             style={{
-              boxShadow:
-                "0 0 0 6px #1a1a2e, 0 0 0 10px rgba(232,72,85,0.3), 0 8px 32px rgba(0,0,0,0.25)",
+              boxShadow: "0 0 0 8px #0f172a, 0 20px 40px rgba(0,0,0,0.5)",
             }}
           />
         </motion.div>
+
+        {/* Pre-Spin UI */}
+        <AnimatePresence>
+          {!hasStarted && (
+            <motion.div 
+              initial={{ opacity: 1 }}
+              exit={{ opacity: 0, scale: 1.1 }}
+              transition={{ duration: 0.5 }}
+              className="absolute inset-0 z-40 flex items-center justify-center rounded-full bg-slate-900/60 backdrop-blur-[2px] cursor-pointer"
+              onClick={disabled ? undefined : handleStartClick}
+            >
+              <motion.div
+                animate={{ opacity: [0.7, 1, 0.7], scale: [0.97, 1.03, 0.97] }}
+                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                className="flex flex-col items-center gap-4"
+              >
+                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center shadow-[0_0_40px_rgba(236,72,153,0.3)] border border-pink-500/30">
+                  {/* 🌟 แสดงลูกเต๋า SVG Icon พร้อมแสงเงาแทน Emoji */}
+                  <motion.div
+                    animate={{ rotate: [0, 10, -10, 0] }}
+                    transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                    className="drop-shadow-[0_0_12px_rgba(255,255,255,0.4)] flex items-center justify-center"
+                  >
+                    <DiceIcon className="w-10 h-10 opacity-90" />
+                  </motion.div>
+                </div>
+                <span className="font-bold text-lg text-white tracking-wider drop-shadow-md">
+                  {t("wheel.preSpinText")}
+                </span>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Dramatic Reveal Overlay */}
+        <AnimatePresence>
+          {showLocalReveal && targetMenu && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ type: "spring", bounce: 0.5, duration: 0.6 }}
+              className="absolute inset-0 z-40 flex flex-col items-center justify-center pointer-events-none px-6"
+            >
+              <motion.span 
+                initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }}
+                className="text-xs font-bold text-pink-300 tracking-[0.2em] uppercase mb-2 drop-shadow-lg"
+              >
+                {t("wheel.revealPrefix",)}
+              </motion.span>
+              <motion.span 
+                initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }}
+                className="text-3xl sm:text-4xl font-extrabold text-white text-center leading-tight drop-shadow-[0_0_20px_rgba(192,132,252,0.9)]"
+              >
+                {targetMenu.name}
+              </motion.span>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
+      {/* Premium Action Button */}
       <Button
-        onClick={onSpinStart} // 👈 ปุ่มทำหน้าที่แค่ร้องขอการเริ่มหมุน
-        disabled={isSpinning || segmentCount === 0}
+        onClick={handleStartClick}
+        disabled={isSpinning || disabled}
         size="lg"
-        className="bg-primary text-primary-foreground hover:bg-primary/90 px-10 py-6 text-lg font-semibold shadow-lg transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
+        className="relative w-full h-16 rounded-2xl overflow-hidden group transition-transform active:scale-[0.98] disabled:opacity-60 disabled:hover:scale-100 disabled:cursor-not-allowed border-0"
       >
-        {isSpinning ? t("wheel.spinning") : segmentCount === 0 ? t("wheel.noMatches") : t("wheel.spin")}
+        <div className="absolute inset-0 bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-[length:200%_auto] animate-gradient" />
+        <div className="absolute inset-0 opacity-0 group-hover:opacity-20 transition-opacity bg-gradient-to-b from-white to-transparent" />
+        
+        <span className="relative z-10 text-xl font-bold text-white tracking-wide drop-shadow-sm flex items-center justify-center gap-2">
+          {isSpinning ? (
+            <>{t("wheel.spinning")}<span className="animate-pulse">...</span></>
+          ) : disabled ? (
+            <>{t("wheel.noMatches")}</>
+          ) : (
+            <>
+              {t("wheel.spin")}
+            </>
+          )}
+        </span>
       </Button>
     </div>
   );

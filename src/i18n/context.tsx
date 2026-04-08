@@ -93,6 +93,8 @@ const enTranslations: Record<string, string> = {
   "wheel.noMatchesText": "No matches",
   "wheel.helpText": "Tap SPIN to let fate decide your next meal from",
   "wheel.matchingRestaurants": "matching restaurants",
+  "wheel.preSpinText": "Tap to spin for today's menu",
+  "wheel.revealPrefix": "Today you got",
 
   // Result banner
   "result.yourPick": "Your pick is",
@@ -198,11 +200,13 @@ const thTranslations: Record<string, string> = {
 
   // Wheel
   "wheel.spin": "หมุน!",
-  "wheel.spinning": "กำลังหมุน...",
+  "wheel.spinning": "กำลังหมุน",
   "wheel.noMatches": "ไม่พบผลลัพธ์",
   "wheel.noMatchesText": "ไม่พบเมนู",
   "wheel.helpText": "ลุ้นไปกับ",
   "wheel.matchingRestaurants": "ร้านอาหารที่ตรงกัน",
+  "wheel.preSpinText": "กดเพื่อสุ่มเมนูวันนี้",
+  "wheel.revealPrefix": "วันนี้คุณได้",
 
   // Result banner
   "result.yourPick": "ปิ๊งป่อง!",
