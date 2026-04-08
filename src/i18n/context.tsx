@@ -201,7 +201,7 @@ const thTranslations: Record<string, string> = {
   "wheel.spinning": "กำลังหมุน...",
   "wheel.noMatches": "ไม่พบผลลัพธ์",
   "wheel.noMatchesText": "ไม่พบเมนู",
-  "wheel.helpText": "แตะ หมุน เพื่อให้โชคชะตาเลือกมื้ออาหารจาก",
+  "wheel.helpText": "ลุ้นไปกับ",
   "wheel.matchingRestaurants": "ร้านอาหารที่ตรงกัน",
 
   // Result banner

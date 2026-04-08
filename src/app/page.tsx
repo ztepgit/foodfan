@@ -136,11 +136,12 @@ export default function HomePage() {
 
             {filteredMenus.length > 0 && (
               <p className="mt-6 text-center text-sm text-muted-foreground max-w-xs leading-relaxed">
+                {/*}
                 {t("wheel.helpText")}{" "}
                 <span className="font-semibold text-foreground">
                   {filteredMenus.length}
-                </span>{" "}
-                เมนูที่ตรงกับเงื่อนไข
+                </span>{" "} */}
+                ลุ้นไปกับเมนูแห่งโชคชะตา
               </p>
             )}
           </section>
