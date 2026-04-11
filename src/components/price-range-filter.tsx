@@ -4,34 +4,40 @@
 import { Slider } from "@/src/components/ui/slider";
 import { Label } from "@/src/components/ui/label";
 import { useI18n } from "@/src/i18n/context";
-import { useCurrency } from "@/src/hooks/use-currency"; // 👈 1. นำเข้า useCurrency
+import { useCurrency } from "@/src/hooks/use-currency"; 
 import type { FilterState } from "@/src/types";
 
-// เปลี่ยนจาก PriceRange เป็นโครงสร้างเดียวกับใน FilterState เพื่อให้ตรงกัน
 interface PriceRangeFilterProps {
   value: FilterState['priceRange'];
   onChange: (value: FilterState['priceRange']) => void;
+  matchCount: number; // 👈 1. เพิ่ม prop matchCount
 }
 
-export function PriceRangeFilter({ value, onChange }: PriceRangeFilterProps) {
+export function PriceRangeFilter({ value, onChange, matchCount }: PriceRangeFilterProps) {
   const { t } = useI18n();
-  const { formatPrice } = useCurrency(); // 👈 2. เรียกใช้งาน Hook
+  const { formatPrice } = useCurrency(); 
 
   return (
     <div className="flex flex-col gap-3">
-      <Label className="text-sm font-semibold text-foreground tracking-wide">
-        {t("filter.priceRange")}
-      </Label>
-      <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
+      {/* 🌟 2. ปรับ Layout จัดให้อยู่บรรทัดเดียวกัน และเพิ่ม Badge ตัวเลข */}
+      <div className="flex items-center justify-between">
+        <Label className="text-sm font-semibold text-foreground tracking-wide">
+          {t("filter.priceRange")}
+        </Label>
+        <span className="text-xs bg-primary/15 text-primary px-2.5 py-0.5 rounded-full font-semibold transition-all">
+          {matchCount} เมนู
+        </span>
+      </div>
+      
+      <div className="flex items-center justify-between text-xs font-mono text-muted-foreground mt-1">
         <span className="rounded-md bg-muted px-2 py-1">
-          {/* 👇 3. ใช้ formatPrice แทนการใส่ $ ตรงๆ */}
           {formatPrice(value.min)}
         </span>
         <span className="rounded-md bg-muted px-2 py-1">
-          {/* 👇 3. ใช้ formatPrice แทนการใส่ $ ตรงๆ */}
           {formatPrice(value.max)}
         </span>
       </div>
+      
       <Slider
         min={0}
         max={2000}
@@ -40,10 +46,10 @@ export function PriceRangeFilter({ value, onChange }: PriceRangeFilterProps) {
         onValueChange={(vals: number[]) =>
           onChange({ min: vals[0], max: vals[1] })
         }
-        className="w-full"
+        className="w-full my-1"
       />
+      
       <div className="flex items-center justify-between text-xs text-muted-foreground">
-        {/* 👇 4. แปลงเลข 0 และ 2000 ด้านล่าง Slider ด้วย */}
         <span>{formatPrice(0)}</span>
         <span>{formatPrice(2000)}</span>
       </div>

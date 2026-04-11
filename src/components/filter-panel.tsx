@@ -46,6 +46,7 @@ export function FilterPanel({
         <PriceRangeFilter
           value={filters.priceRange}
           onChange={(val) => onFiltersChange({ priceRange: val })}
+          matchCount={matchCount}
         />
 
         <BuffetFilter

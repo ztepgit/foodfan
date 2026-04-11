@@ -1,111 +1,130 @@
+// src/store/useMenuStore.ts
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import type { Menu, FilterState } from '@/src/types';
 
 interface MenuStore {
-    menus: Menu[];
-    filters: FilterState;
-    resultMenu: Menu | null;
-    lastResults: string[]; // เก็บ ID ของ 3 เมนูล่าสุด
-    setMenus: (menus: Menu[]) => void;
-    setFilters: (filters: Partial<FilterState>) => void;
-    spin: () => void;
-    setResult: (menu: Menu | null) => void;
-    addMenu: (menu: Menu) => void;
+  menus: Menu[];
+  filters: FilterState;
+  resultMenu: Menu | null;
+  lastResults: string[]; // เก็บ ID ของ 3 เมนูล่าสุด
+  setMenus: (menus: Menu[]) => void;
+  setFilters: (filters: Partial<FilterState>) => void;
+  spin: () => void;
+  setResult: (menu: Menu | null) => void;
+  addMenu: (menu: Menu) => void;
 }
+
+// แยกตัวแปร Default Filters ออกมาเพื่อให้โค้ดอ่านง่ายและจัดการง่าย
+const defaultFilters: FilterState = {
+  nation: 'all',
+  category: 'all',
+  priceRange: { min: 40, max: 200 }, // 🌟 แก้ไข: เปลี่ยนค่า Default กลับมาเป็น 40-200 
+  spicy: 'all',
+  speed: 'all',
+  budget: 'custom',
+  type: 'all',
+  buffet: 'all',
+};
 
 // ใช้ currying function create<MenuStore>()(immer(...)) เพื่อให้ TypeScript อ่าน Type ได้ถูกต้อง
 export const useMenuStore = create<MenuStore>()(
-    immer((set, get) => ({
-        menus: [],
-        filters: {
-            nation: 'all', category: 'all', priceRange: { min: 0, max: 2000 },
-            spicy: 'all', speed: 'all', budget: 'custom', type: 'all', buffet: 'all'
-        },
-        resultMenu: null,
-        lastResults: [],
+  immer((set, get) => ({
+    menus: [],
+    filters: defaultFilters,
+    resultMenu: null,
+    lastResults: [],
 
-        // Immer อนุญาตให้เรากำหนดค่า (mutate) ใส่ state ได้โดยตรง
-        setMenus: (menus) => set((state) => {
-            state.menus = menus;
-        }),
+    // Immer อนุญาตให้เรากำหนดค่า (mutate) ใส่ state ได้โดยตรง
+    setMenus: (menus) => set((state) => {
+      state.menus = menus;
+    }),
 
-        // ในการสร้าง Store ให้เพิ่มฟังก์ชันนี้เข้าไป:
-        addMenu: (menu) => set((state) => {
-            // เช็คก่อนว่ามีเมนูนี้ใน store หรือยัง (ป้องกัน Realtime เด้งซ้ำกับ Polling)
-            const isExist = state.menus.some(m => m.id === menu.id);
-            if (!isExist) {
-                state.menus.push(menu); // Immer ทำให้เรา push ตรงๆ ได้เลย!
-            }
-        }),
+    addMenu: (menu) => set((state) => {
+      // เช็คก่อนว่ามีเมนูนี้ใน store หรือยัง (ป้องกัน Realtime เด้งซ้ำกับ Polling)
+      const isExist = state.menus.some(m => m.id === menu.id);
+      if (!isExist) {
+        state.menus.push(menu); // Immer ทำให้เรา push ตรงๆ ได้เลย!
+      }
+    }),
 
-        setFilters: (newFilters) => set((state) => {
-            // ใช้ Object.assign เพื่ออัปเดตเฉพาะฟิลเตอร์ที่ส่งเข้ามาทับของเดิม
-            Object.assign(state.filters, newFilters);
-        }),
+    setFilters: (newFilters) => set((state) => {
+      // ใช้ Object.assign เพื่ออัปเดตเฉพาะฟิลเตอร์ที่ส่งเข้ามาทับของเดิม
+      Object.assign(state.filters, newFilters);
+      state.resultMenu = null; // เคลียร์ผลลัพธ์เก่าทิ้งเมื่อผู้ใช้เปลี่ยน Filter
+    }),
 
-        setResult: (menu) => set((state) => {
-            state.resultMenu = menu;
-        }),
+    setResult: (menu) => set((state) => {
+      state.resultMenu = menu;
+    }),
 
-        spin: () => {
-            const { menus, filters, lastResults } = get();
+    spin: () => {
+      const { menus, filters, lastResults } = get();
 
-            // 1. Apply Strict Filters
-            let pool = menus.filter((m) => {
-                if (filters.nation !== 'all' && m.nation !== filters.nation) return false;
-                if (filters.buffet === 'buffet' && !m.isBuffet) return false;
-                if (filters.buffet === 'non-buffet' && m.isBuffet) return false;
-                if (filters.spicy === 'spicy' && !m.isSpicy) return false;
-                if (filters.spicy === 'not_spicy' && m.isSpicy) return false;
-                if (filters.speed === 'fast' && !m.isFast) return false;
-                if (filters.speed === 'slow' && m.isFast) return false;
-                if (filters.type === 'single_dish' && !m.isSingleDish) return false;
-                if (filters.type === 'shared' && m.isSingleDish) return false;
-                if (m.priceMax < filters.priceRange.min || m.priceMin > filters.priceRange.max) return false;
-                return true;
-            });
+      // 1. Apply Strict Filters
+      let pool = menus.filter((m) => {
+        if (filters.nation !== 'all' && m.nation !== filters.nation) return false;
+        if (filters.buffet === 'buffet' && !m.isBuffet) return false;
+        if (filters.buffet === 'non-buffet' && m.isBuffet) return false;
+        if (filters.spicy === 'spicy' && !m.isSpicy) return false;
+        if (filters.spicy === 'not_spicy' && m.isSpicy) return false;
+        if (filters.speed === 'fast' && !m.isFast) return false;
+        if (filters.speed === 'slow' && m.isFast) return false;
+        if (filters.type === 'single_dish' && !m.isSingleDish) return false;
+        if (filters.type === 'shared' && m.isSingleDish) return false;
+        
+        // กรองราคา (ดักจับกรณีที่ข้อมูล price_min/max จากฐานข้อมูลเป็น null/undefined)
+        const priceMin = m.priceMin ?? 0;
+        const priceMax = m.priceMax ?? 0;
+        if (priceMax < filters.priceRange.min || priceMin > filters.priceRange.max) return false;
+        
+        return true;
+      });
 
-            // 2. Avoid Last 3 Results (Anti-Fatigue Logic)
-            pool = pool.filter(m => !lastResults.includes(m.id));
+      // 2. Avoid Last 3 Results (Anti-Fatigue Logic)
+      // กรองเมนูที่เพิ่งได้ออกไป แต่ถ้ากรองแล้วไม่เหลืออะไรเลย ก็ต้องยอมให้สุ่มซ้ำได้ ไม่งั้นจะขึ้น Error
+      const poolWithoutHistory = pool.filter(m => !lastResults.includes(m.id));
+      if (poolWithoutHistory.length > 0) {
+         pool = poolWithoutHistory; 
+      }
 
-            if (pool.length === 0) {
-                set((state) => { state.resultMenu = null; });
-                // ฝั่ง UI (หน้า page.tsx) ค่อยเอาไปเช็คต่อว่า ถ้ากดสุ่มแล้วผลลัพธ์เป็น null ให้แสดง Toast แจ้งเตือนว่า "ไม่พบเมนูที่ตรงกับเงื่อนไข"
-                return;
-            }
+      // ถ้าหลังจากกรองทุกอย่างแล้วไม่เจอเมนูเลย ให้เคลียร์ค่า result เป็น null
+      if (pool.length === 0) {
+        set((state) => { state.resultMenu = null; });
+        return;
+      }
 
-            // 3. Weighted Random Logic
-            const currentHour = new Date().getHours();
-            const isLunchTime = currentHour >= 11 && currentHour <= 13;
+      // 3. Weighted Random Logic
+      const currentHour = new Date().getHours();
+      const isLunchTime = currentHour >= 11 && currentHour <= 13;
 
-            let weightedPool: Menu[] = [];
-            pool.forEach(menu => {
-                let weight = 1; // Base weight
+      let weightedPool: Menu[] = [];
+      pool.forEach(menu => {
+        let weight = 1; // Base weight
 
-                // Lunch time -> Boost fast meals (x3 chance)
-                if (isLunchTime && menu.isFast) weight += 2;
+        // Lunch time -> Boost fast meals (x3 chance)
+        if (isLunchTime && menu.isFast) weight += 2;
 
-                // เพิ่มลง Pool ตามน้ำหนัก
-                for (let i = 0; i < weight; i++) {
-                    weightedPool.push(menu);
-                }
-            });
-
-            // Random pick
-            const randomIndex = Math.floor(Math.random() * weightedPool.length);
-            const selected = weightedPool[randomIndex];
-
-            // Update state
-            set((state) => {
-                state.resultMenu = selected;
-
-                // Immer ทำให้เราใช้ Array Methods (unshift, pop) ได้เลย ไม่ต้อง clone array ใหม่
-                state.lastResults.unshift(selected.id);
-                if (state.lastResults.length > 3) {
-                    state.lastResults.pop();
-                }
-            });
+        // เพิ่มลง Pool ตามน้ำหนัก
+        for (let i = 0; i < weight; i++) {
+          weightedPool.push(menu);
         }
-    }))
+      });
+
+      // Random pick
+      const randomIndex = Math.floor(Math.random() * weightedPool.length);
+      const selected = weightedPool[randomIndex];
+
+      // Update state
+      set((state) => {
+        state.resultMenu = selected;
+
+        // Immer ทำให้เราใช้ Array Methods ได้เลย
+        state.lastResults.unshift(selected.id);
+        if (state.lastResults.length > 3) {
+          state.lastResults.pop();
+        }
+      });
+    }
+  }))
 );
