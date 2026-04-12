@@ -49,6 +49,7 @@
     "embla-carousel-react": "8.5.1",
     "flag-icons": "^7.5.0",
     "framer-motion": "^11.18.0",
+    "html-to-image": "^1.11.13",
     "immer": "^11.1.4",
     "input-otp": "1.4.1",
     "lucide-react": "^0.544.0",
