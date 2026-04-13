@@ -24,24 +24,12 @@ export async function GET(request: Request) {
       }
     )
 
-    // 1. แลก Code เป็น Session
-    const { data: { session }, error: authError } = await supabase.auth.exchangeCodeForSession(code)
-
-    if (!authError && session) {
-      // 2. 🌟 ตรวจสอบว่า User คนนี้มีชื่อ (name) ในตาราง public.users หรือยัง
-      const { data: userProfile } = await supabase
-        .from('users')
-        .select('name')
-        .eq('id', session.user.id)
-        .single()
-
-      // 3. ถ้ายังไม่มีชื่อ ให้ส่งไปหน้าตั้งค่าโปรไฟล์
-      if (!userProfile?.name) {
-        return NextResponse.redirect(new URL('/profile/setup', request.url))
-      }
-    }
+    // 🌟 1. แลก Code เป็น Session และบันทึก Cookie 
+    // เมื่อสำเร็จแล้ว เราจะไม่เช็คโปรไฟล์ตรงนี้ เพื่อให้ User เข้าหน้าแรกได้ทันที
+    await supabase.auth.exchangeCodeForSession(code)
   }
 
-  // ถ้ามีชื่อแล้ว หรือเกิดข้อผิดพลาด ให้กลับไปหน้าแรก
+  // 🌟 2. Redirect ไปหน้าแรก (Home) เสมอ เพื่อลด Friction
+  // ระบบจะไปเตือนเรื่องตั้งค่าโปรไฟล์อีกครั้งในหน้า /donate เมื่อ User พร้อมจะจ่ายเงิน
   return NextResponse.redirect(new URL('/', request.url))
 }
