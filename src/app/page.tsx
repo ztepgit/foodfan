@@ -2,6 +2,8 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { createBrowserClient } from "@supabase/ssr"; // 🌟 Import Browser Client
 import { Header } from "@/src/components/header";
 import { FilterPanel } from "@/src/components/filter-panel";
 import { MagicWheel } from "@/src/components/magic-wheel";
@@ -21,12 +23,22 @@ import { useI18n } from "@/src/i18n/context";
 import { useToast } from "@/hooks/use-toast"; 
 import { useMenuStore } from "@/src/store/useMenuStore"; 
 import { useMenuData } from "@/src/hooks/useMenuData";
+import { Button } from "@/src/components/ui/button"; // 🌟 Import Button
+import { Heart, LogIn } from "lucide-react"; // 🌟 Import Icons
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/src/components/ui/dialog"; // 🌟 Import Dialog
 
 const TOP_THREE = getTopSpenders(3);
 
 export default function HomePage() {
   const { t } = useI18n();
   const { toast } = useToast();
+  const router = useRouter(); // 🌟 ใช้งาน Router สำหรับ Redirect
 
   useMenuData();
 
@@ -38,6 +50,16 @@ export default function HomePage() {
 
   const [isSpinning, setIsSpinning] = useState(false);
   const [showResult, setShowResult] = useState(false);
+  
+  // 🌟 State สำหรับระบบ Login Check
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(false);
+
+  // สร้าง Supabase Client สำหรับฝั่ง Browser
+  const supabase = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
 
   const filteredMenus = useMemo(() => {
     return menus.filter((m) => {
@@ -60,11 +82,10 @@ export default function HomePage() {
 
     const currentResult = useMenuStore.getState().resultMenu;
 
-    // 🌟 แก้ไข: กลับมาเปิดใช้งานการตรวจสอบข้อมูล
     if (!currentResult) {
      toast({
-        title: t("error.noMatchTitle"), // 👈 ลบ argument ที่ 2 ออก
-        description: t("error.noMatchDescription"), // 👈 ลบ argument ที่ 2 ออก
+        title: t("error.noMatchTitle"), 
+        description: t("error.noMatchDescription"), 
         variant: "destructive",
       });
       return; 
@@ -82,6 +103,38 @@ export default function HomePage() {
   const handleCloseResult = useCallback(() => {
     setShowResult(false);
   }, []);
+
+  // 🌟 ฟังก์ชันจัดการปุ่ม "โดเนทขึ้นจอ"
+  const handleDonateClick = async () => {
+    setIsCheckingAuth(true);
+    
+    // 1. เช็คว่ามี Session ในบราวเซอร์หรือไม่
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      // กรณียังไม่ Login ให้เปิด Modal
+      setIsCheckingAuth(false);
+      setShowLoginModal(true);
+      return;
+    }
+
+    // 2. ถ้า Login แล้ว ให้เช็คว่าตั้งชื่อโปรไฟล์หรือยังในตาราง users
+    const { data: profile } = await supabase
+      .from('users')
+      .select('name')
+      .eq('id', user.id)
+      .single();
+
+    setIsCheckingAuth(false);
+
+    if (!profile?.name) {
+      // กรณี Login แล้วแต่ยังไม่ได้ตั้งชื่อ
+      router.push('/profile/setup');
+    } else {
+      // กรณี Login แล้วและตั้งชื่อแล้ว พาไปหน้าโดเนทได้เลย
+      router.push('/donate');
+    }
+  };
 
   return (
     <main className="min-h-screen bg-background">
@@ -102,6 +155,16 @@ export default function HomePage() {
               matchCount={filteredMenus.length}
             />
 
+            {/* 🌟 ปุ่ม โดเนทขึ้นจอ */}
+            <Button 
+              onClick={handleDonateClick}
+              disabled={isCheckingAuth}
+              className="w-full h-14 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold text-lg shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 rounded-xl"
+            >
+              <Heart className="w-5 h-5 fill-white animate-pulse" />
+              {isCheckingAuth ? "กำลังตรวจสอบ..." : "โดเนทขึ้นจอ!"}
+            </Button>
+
             <TopSpendersPodium topThree={TOP_THREE} />
             <SpinHistoryFeed maxItems={5} />
             <NativeAdCard variant="sidebar" />
@@ -110,7 +173,7 @@ export default function HomePage() {
 
           <section className="w-full flex flex-1 flex-col items-center justify-center py-4 lg:py-10 lg:sticky lg:top-6 lg:self-start">
             <MagicWheel
-              disabled={filteredMenus.length === 0} // 👈 ปรับ Prop ไม่ต้องส่ง array ใหญ่อีกต่อไป
+              disabled={filteredMenus.length === 0} 
               targetMenu={resultMenu} 
               onSpinComplete={handleResult} 
               isSpinning={isSpinning}
@@ -129,6 +192,36 @@ export default function HomePage() {
         visible={showResult}
         onClose={handleCloseResult}
       />
+
+      {/* 🌟 Modal แจ้งเตือนให้เข้าสู่ระบบ */}
+      <Dialog open={showLoginModal} onOpenChange={setShowLoginModal}>
+        <DialogContent className="sm:max-w-md text-center">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold flex items-center justify-center gap-2">
+              <Heart className="w-6 h-6 text-red-500 fill-red-500" /> สนับสนุนนักพัฒนา
+            </DialogTitle>
+            <DialogDescription className="text-base pt-2">
+              กรุณาเข้าสู่ระบบก่อนโดเนท เพื่อบันทึกรายชื่อของคุณขึ้นบน
+              <span className="font-bold text-orange-500 ml-1">Hall of Fame</span>!
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3 mt-4">
+            <Button 
+              onClick={() => router.push('/login')} 
+              className="w-full h-12 text-base font-semibold"
+            >
+              <LogIn className="w-5 h-5 mr-2" /> ไปหน้าเข้าสู่ระบบ
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowLoginModal(false)}
+              className="w-full h-12 text-base"
+            >
+              ไว้คราวหลัง
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <FunFactToast />
       <StickyFooterAd />

@@ -66,7 +66,7 @@ export default function DonatePage() {
         />
       </div>
     )
-  }
+  } 
 
   // 🌟 หน้าจอโดเนทแบบปกติ (ก่อนกดปุ่มยืนยัน)
   return (
