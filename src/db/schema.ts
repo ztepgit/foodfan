@@ -8,6 +8,7 @@ export const users = pgTable("users", {
   name: text("name"),
   avatarUrl: text("avatar_url"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(), // 🌟 เพิ่มบรรทัดนี้ให้ตรงกับ SQL Trigger
 });
 
 export const menus = pgTable("menus", {
@@ -27,5 +28,13 @@ export const menus = pgTable("menus", {
 export const spinLogs = pgTable("spin_logs", {
   id: uuid("id").primaryKey().defaultRandom(),
   menuId: uuid("menu_id").references(() => menus.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// 🌟 เพิ่มตาราง donators สำหรับระบบสนับสนุนนักพัฒนา
+export const donators = pgTable("donators", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  amount: integer("amount").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
