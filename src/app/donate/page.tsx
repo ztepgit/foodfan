@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast"
 import { QrCode, Upload, Loader2, Heart, ArrowLeft, CheckCircle2, Edit3 } from "lucide-react"
 import { verifyAndSaveDonation } from "@/src/app/actions/donations"
 import { CelebrationBanner } from "@/src/components/celebration-banner"
-import { Skeleton } from "@/src/components/ui/skeleton" // 🌟 Import Skeleton สำหรับ Loading UI
+import { Skeleton } from "@/src/components/ui/skeleton"
 
 interface DonationResult {
   name: string;
@@ -24,7 +24,7 @@ interface DonationResult {
 export default function DonatePage() {
   const [step, setStep] = useState<'preview' | 'payment'>('preview')
   const [userProfile, setUserProfile] = useState<{ name: string; avatar_url: string } | null>(null)
-  const [isLoadingProfile, setIsLoadingProfile] = useState(true) // 🌟 เพิ่มสถานะ Loading ของ Profile
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true)
   const [amount, setAmount] = useState<string>("50")
   const [isVerifying, setIsVerifying] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
@@ -38,38 +38,68 @@ export default function DonatePage() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
 
+  // 🌟 STEP 1: แก้ไข useEffect ให้รับมือกับ Auth Timing ได้เสถียรขึ้น
   useEffect(() => {
+    let isMounted = true;
+
     const fetchProfile = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser()
-        
-        if (!user) {
-          // 🌟 ดักเคส: ถ้าพยายามเข้าหน้า Donate โดยไม่ได้ Login ให้เตะกลับไปหน้าแรก
-          toast({ title: "กรุณาเข้าสู่ระบบก่อน", variant: "destructive" })
-          router.push('/')
+        // 🔥 ใช้ getSession (เสถียรกว่า getUser สำหรับหน้าที่มี Redirect บ่อยๆ)
+        const { data: { session } } = await supabase.auth.getSession()
+
+        // ❗ ถ้ายังไม่มี session อย่ารีบเตะออก รอแป๊บนึงเผื่อระบบกำลังเขียน Cookie
+        if (!session?.user) {
+          setTimeout(async () => {
+            const { data: { session: retrySession } } = await supabase.auth.getSession()
+
+            if (!retrySession?.user && isMounted) {
+              toast({
+                title: "กรุณาเข้าสู่ระบบก่อน",
+                variant: "destructive"
+              })
+              router.push('/')
+            } else if (retrySession?.user && isMounted) {
+              // ถ้ารอบ 2 เจอ User ค่อยเรียกฟังก์ชันโหลดข้อมูลจริง
+              loadUserData(retrySession.user.id)
+            }
+          }, 500)
           return
         }
 
-        const { data, error } = await supabase
-          .from('users')
-          .select('name, avatar_url')
-          .eq('id', user.id)
-          .single()
+        // ถ้าเปิดมาเจอ Session เลยก็โหลดข้อมูลทันที
+        loadUserData(session.user.id)
 
-        if (error) {
-           console.error("Error fetching profile:", error)
-           toast({ title: "โหลดข้อมูลโปรไฟล์ไม่สำเร็จ", variant: "destructive" })
-        } else if (data) {
-           setUserProfile(data)
-        }
       } catch (error) {
         console.error("Unexpected error:", error)
-      } finally {
-        setIsLoadingProfile(false) // 🌟 โหลดเสร็จแล้ว (ไม่ว่าจะได้ข้อมูลหรือ Error)
+        if (isMounted) setIsLoadingProfile(false)
       }
     }
 
+    // ฟังก์ชันย่อยสำหรับดึงข้อมูลตาราง Users
+    const loadUserData = async (userId: string) => {
+      const { data, error } = await supabase
+        .from('users')
+        .select('name, avatar_url')
+        .eq('id', userId)
+        .single()
+
+      if (error) {
+        console.error("Error fetching profile:", error)
+        toast({
+          title: "โหลดข้อมูลโปรไฟล์ไม่สำเร็จ",
+          variant: "destructive"
+        })
+      } else if (isMounted) {
+        setUserProfile(data)
+      }
+      if (isMounted) setIsLoadingProfile(false)
+    }
+
     fetchProfile()
+
+    return () => {
+      isMounted = false
+    }
   }, [supabase, router, toast])
 
   const handleMockVerify = async () => {
@@ -128,7 +158,6 @@ export default function DonatePage() {
               </CardHeader>
               <CardContent className="flex flex-col items-center py-6 space-y-4">
                 <div className="relative">
-                  {/* 🌟 ใช้ Skeleton โชว์ระหว่างดึงข้อมูลรูปภาพ */}
                   {isLoadingProfile ? (
                     <Skeleton className="w-32 h-32 rounded-full" />
                   ) : (
@@ -140,7 +169,7 @@ export default function DonatePage() {
                       />
                     </div>
                   )}
-                  {!isLoadingProfile && (
+                  {!isLoadingProfile && userProfile && (
                     <div className="absolute -bottom-1 -right-1 bg-green-500 text-white p-1.5 rounded-full border-2 border-white shadow-sm">
                       <CheckCircle2 className="w-5 h-5" />
                     </div>
@@ -148,12 +177,16 @@ export default function DonatePage() {
                 </div>
                 <div className="text-center">
                   <p className="text-sm text-muted-foreground uppercase tracking-widest font-semibold">Display Name</p>
-                   {/* 🌟 ใช้ Skeleton โชว์ระหว่างดึงข้อมูลชื่อ */}
+                  {/* 🌟 STEP 2: แก้ไขการแสดงชื่อ ไม่ให้โชว์ Anonymous หลอกตา */}
                   {isLoadingProfile ? (
                      <Skeleton className="h-8 w-40 mt-1 mx-auto" />
+                  ) : userProfile?.name ? (
+                     <h3 className="text-2xl font-extrabold text-foreground mt-1">
+                       {userProfile.name}
+                     </h3>
                   ) : (
-                    <h3 className="text-2xl font-extrabold text-foreground mt-1">
-                      {userProfile?.name || "Anonymous"}
+                    <h3 className="text-2xl font-bold text-muted-foreground mt-1 italic">
+                      ยังไม่ได้ตั้งชื่อ
                     </h3>
                   )}
                 </div>
@@ -162,10 +195,11 @@ export default function DonatePage() {
                 </div>
               </CardContent>
               <CardFooter className="flex flex-col gap-3">
+                {/* 🌟 STEP 3: ป้องกันไม่ให้ไปต่อ ถ้าไม่มีข้อมูลโปรไฟล์จริง */}
                 <Button 
-                  className="w-full h-14 bg-orange-500 hover:bg-orange-600 text-white font-bold text-lg shadow-lg"
+                  className="w-full h-14 bg-orange-500 hover:bg-orange-600 text-white font-bold text-lg shadow-lg disabled:opacity-50"
                   onClick={() => setStep('payment')}
-                  disabled={isLoadingProfile} // 🌟 ห้ามกดปุ่มจนกว่าข้อมูลจะมา
+                  disabled={isLoadingProfile || !userProfile?.name} 
                 >
                   ใช้โปรไฟล์นี้ และไปหน้าชำระเงิน
                 </Button>
@@ -182,7 +216,7 @@ export default function DonatePage() {
           </motion.div>
         )}
 
-        {/* ... STEP 2 (Payment) คงเดิม ไม่ได้แตะต้อง ... */}
+        {/* --- STEP 2 (Payment) โค้ดส่วนล่างคงเดิม --- */}
         {step === 'payment' && (
           <motion.div 
             key="payment"
@@ -191,7 +225,7 @@ export default function DonatePage() {
             exit={{ opacity: 0, x: -20 }}
             className="w-full max-w-md"
           >
-             {/* ... (โค้ดส่วน Payment เดิมทั้งหมด) ... */}
+             {/* ... โค้ดเดิม ... */}
             <Card className="border-border/60 shadow-2xl overflow-hidden">
               <div className="h-2 w-full bg-gradient-to-r from-orange-400 via-red-500 to-yellow-500" />
               <CardHeader className="relative">

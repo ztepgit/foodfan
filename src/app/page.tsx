@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr"; // 🌟 Import Browser Client
+import { createBrowserClient } from "@supabase/ssr";
 import { Header } from "@/src/components/header";
 import { FilterPanel } from "@/src/components/filter-panel";
 import { MagicWheel } from "@/src/components/magic-wheel";
@@ -23,22 +23,22 @@ import { useI18n } from "@/src/i18n/context";
 import { useToast } from "@/hooks/use-toast"; 
 import { useMenuStore } from "@/src/store/useMenuStore"; 
 import { useMenuData } from "@/src/hooks/useMenuData";
-import { Button } from "@/src/components/ui/button"; // 🌟 Import Button
-import { Heart, LogIn } from "lucide-react"; // 🌟 Import Icons
+import { Button } from "@/src/components/ui/button";
+import { Heart, LogIn } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/src/components/ui/dialog"; // 🌟 Import Dialog
+} from "@/src/components/ui/dialog";
 
 const TOP_THREE = getTopSpenders(3);
 
 export default function HomePage() {
   const { t } = useI18n();
   const { toast } = useToast();
-  const router = useRouter(); // 🌟 ใช้งาน Router สำหรับ Redirect
+  const router = useRouter();
 
   useMenuData();
 
@@ -51,11 +51,9 @@ export default function HomePage() {
   const [isSpinning, setIsSpinning] = useState(false);
   const [showResult, setShowResult] = useState(false);
   
-  // 🌟 State สำหรับระบบ Login Check
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(false);
 
-  // สร้าง Supabase Client สำหรับฝั่ง Browser
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -104,21 +102,29 @@ export default function HomePage() {
     setShowResult(false);
   }, []);
 
-  // 🌟 ฟังก์ชันจัดการปุ่ม "โดเนทขึ้นจอ"
+  // 🌟 ฟังก์ชันจัดการปุ่ม "โดเนทขึ้นจอ" ฉบับแก้บัค Auth Delay
   const handleDonateClick = async () => {
     setIsCheckingAuth(true);
     
-    // 1. เช็คว่ามี Session ในบราวเซอร์หรือไม่
-    const { data: { user } } = await supabase.auth.getUser();
+    // 🔥 1. ใช้ getSession แทน getUser
+    let { data: { session } } = await supabase.auth.getSession();
 
-    if (!user) {
-      // กรณียังไม่ Login ให้เปิด Modal
+    // 🔥 2. ถ้าไม่ได้ session ให้รอ 300ms แล้ว retry (กัน hydration/cookie delay)
+    if (!session?.user) {
+      await new Promise(res => setTimeout(res, 300));
+      const retry = await supabase.auth.getSession();
+      session = retry.data.session;
+    }
+
+    // 🔥 3. ถ้ายังไม่ได้อีก แปลว่ายังไม่ได้ล็อกอินจริงๆ
+    if (!session?.user) {
       setIsCheckingAuth(false);
       setShowLoginModal(true);
       return;
     }
 
-    // 2. ถ้า Login แล้ว ให้เช็คว่าตั้งชื่อโปรไฟล์หรือยังในตาราง users
+    // 🔥 4. กรณีมี session (ไม่ว่าจะจากรอบแรกหรือตอน retry) ดึงข้อมูลมาเช็ค
+    const user = session.user;
     const { data: profile } = await supabase
       .from('users')
       .select('name')
@@ -128,10 +134,8 @@ export default function HomePage() {
     setIsCheckingAuth(false);
 
     if (!profile?.name) {
-      // กรณี Login แล้วแต่ยังไม่ได้ตั้งชื่อ
       router.push('/profile/setup');
     } else {
-      // กรณี Login แล้วและตั้งชื่อแล้ว พาไปหน้าโดเนทได้เลย
       router.push('/donate');
     }
   };
@@ -155,7 +159,6 @@ export default function HomePage() {
               matchCount={filteredMenus.length}
             />
 
-            {/* 🌟 ปุ่ม โดเนทขึ้นจอ */}
             <Button 
               onClick={handleDonateClick}
               disabled={isCheckingAuth}
@@ -193,7 +196,6 @@ export default function HomePage() {
         onClose={handleCloseResult}
       />
 
-      {/* 🌟 Modal แจ้งเตือนให้เข้าสู่ระบบ */}
       <Dialog open={showLoginModal} onOpenChange={setShowLoginModal}>
         <DialogContent className="sm:max-w-md text-center">
           <DialogHeader>
@@ -207,7 +209,7 @@ export default function HomePage() {
           </DialogHeader>
           <div className="flex flex-col gap-3 mt-4">
             <Button 
-              onClick={() => router.push('/login?next=/donate')} // 🌟 เพิ่ม ?next=/donate
+              onClick={() => router.push('/login?next=/donate')} 
               className="w-full h-12 text-base font-semibold"
             >
               <LogIn className="w-5 h-5 mr-2" /> ไปหน้าเข้าสู่ระบบ
