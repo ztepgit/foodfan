@@ -52,7 +52,8 @@ export function LoginPage() {
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        // 🌟 แนบ next ไปกับ Callback URL ด้วย
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${next}`,
       },
     })
 
