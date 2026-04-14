@@ -10,9 +10,10 @@ import { Button } from "@/src/components/ui/button"
 import { Input } from "@/src/components/ui/input"
 import { Label } from "@/src/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
-import { QrCode, Upload, Loader2, Heart, ArrowLeft, UserCircle, CheckCircle2, Edit3 } from "lucide-react"
+import { QrCode, Upload, Loader2, Heart, ArrowLeft, CheckCircle2, Edit3 } from "lucide-react"
 import { verifyAndSaveDonation } from "@/src/app/actions/donations"
 import { CelebrationBanner } from "@/src/components/celebration-banner"
+import { Skeleton } from "@/src/components/ui/skeleton" // 🌟 Import Skeleton สำหรับ Loading UI
 
 interface DonationResult {
   name: string;
@@ -21,9 +22,9 @@ interface DonationResult {
 }
 
 export default function DonatePage() {
-  // 🌟 เพิ่มสถานะ Step: preview | payment
   const [step, setStep] = useState<'preview' | 'payment'>('preview')
   const [userProfile, setUserProfile] = useState<{ name: string; avatar_url: string } | null>(null)
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true) // 🌟 เพิ่มสถานะ Loading ของ Profile
   const [amount, setAmount] = useState<string>("50")
   const [isVerifying, setIsVerifying] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
@@ -32,7 +33,6 @@ export default function DonatePage() {
   const { toast } = useToast()
   const router = useRouter()
 
-  // สร้าง Supabase Client สำหรับดึงข้อมูลโปรไฟล์ปัจจุบัน
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -40,18 +40,37 @@ export default function DonatePage() {
 
   useEffect(() => {
     const fetchProfile = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        const { data } = await supabase
+      try {
+        const { data: { user } } = await supabase.auth.getUser()
+        
+        if (!user) {
+          // 🌟 ดักเคส: ถ้าพยายามเข้าหน้า Donate โดยไม่ได้ Login ให้เตะกลับไปหน้าแรก
+          toast({ title: "กรุณาเข้าสู่ระบบก่อน", variant: "destructive" })
+          router.push('/')
+          return
+        }
+
+        const { data, error } = await supabase
           .from('users')
           .select('name, avatar_url')
           .eq('id', user.id)
           .single()
-        setUserProfile(data)
+
+        if (error) {
+           console.error("Error fetching profile:", error)
+           toast({ title: "โหลดข้อมูลโปรไฟล์ไม่สำเร็จ", variant: "destructive" })
+        } else if (data) {
+           setUserProfile(data)
+        }
+      } catch (error) {
+        console.error("Unexpected error:", error)
+      } finally {
+        setIsLoadingProfile(false) // 🌟 โหลดเสร็จแล้ว (ไม่ว่าจะได้ข้อมูลหรือ Error)
       }
     }
+
     fetchProfile()
-  }, [supabase])
+  }, [supabase, router, toast])
 
   const handleMockVerify = async () => {
     if (!amount || isNaN(Number(amount))) {
@@ -76,7 +95,6 @@ export default function DonatePage() {
     }
   }
 
-  // 1. 🌟 แสดง Celebration Banner เมื่อสำเร็จ
   if (isSuccess && donationResult) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
@@ -94,7 +112,6 @@ export default function DonatePage() {
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
       <AnimatePresence mode="wait">
         
-        {/* 🌟 STEP 1: PREVIEW PROFILE */}
         {step === 'preview' && (
           <motion.div 
             key="preview"
@@ -111,20 +128,34 @@ export default function DonatePage() {
               </CardHeader>
               <CardContent className="flex flex-col items-center py-6 space-y-4">
                 <div className="relative">
-                  <div className="w-32 h-32 rounded-full border-4 border-orange-500/20 p-1 shadow-inner">
-                    <img 
-                      src={userProfile?.avatar_url || "/placeholder-user.jpg"} 
-                      alt="Current Avatar" 
-                      className="w-full h-full rounded-full object-cover shadow-lg"
-                    />
-                  </div>
-                  <div className="absolute -bottom-1 -right-1 bg-green-500 text-white p-1.5 rounded-full border-2 border-white shadow-sm">
-                    <CheckCircle2 className="w-5 h-5" />
-                  </div>
+                  {/* 🌟 ใช้ Skeleton โชว์ระหว่างดึงข้อมูลรูปภาพ */}
+                  {isLoadingProfile ? (
+                    <Skeleton className="w-32 h-32 rounded-full" />
+                  ) : (
+                    <div className="w-32 h-32 rounded-full border-4 border-orange-500/20 p-1 shadow-inner">
+                      <img 
+                        src={userProfile?.avatar_url || "/placeholder-user.jpg"} 
+                        alt="Current Avatar" 
+                        className="w-full h-full rounded-full object-cover shadow-lg"
+                      />
+                    </div>
+                  )}
+                  {!isLoadingProfile && (
+                    <div className="absolute -bottom-1 -right-1 bg-green-500 text-white p-1.5 rounded-full border-2 border-white shadow-sm">
+                      <CheckCircle2 className="w-5 h-5" />
+                    </div>
+                  )}
                 </div>
                 <div className="text-center">
                   <p className="text-sm text-muted-foreground uppercase tracking-widest font-semibold">Display Name</p>
-                  <h3 className="text-2xl font-extrabold text-foreground mt-1">{userProfile?.name || "กำลังโหลด..."}</h3>
+                   {/* 🌟 ใช้ Skeleton โชว์ระหว่างดึงข้อมูลชื่อ */}
+                  {isLoadingProfile ? (
+                     <Skeleton className="h-8 w-40 mt-1 mx-auto" />
+                  ) : (
+                    <h3 className="text-2xl font-extrabold text-foreground mt-1">
+                      {userProfile?.name || "Anonymous"}
+                    </h3>
+                  )}
                 </div>
                 <div className="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-xl border border-orange-100 dark:border-orange-900/30 text-sm text-orange-800 dark:text-orange-200 text-center">
                   ชื่อและรูปภาพนี้จะโชว์ให้ทุกคนเห็นบนเว็บไซต์หลังจากคุณโดเนทสำเร็จ
@@ -134,6 +165,7 @@ export default function DonatePage() {
                 <Button 
                   className="w-full h-14 bg-orange-500 hover:bg-orange-600 text-white font-bold text-lg shadow-lg"
                   onClick={() => setStep('payment')}
+                  disabled={isLoadingProfile} // 🌟 ห้ามกดปุ่มจนกว่าข้อมูลจะมา
                 >
                   ใช้โปรไฟล์นี้ และไปหน้าชำระเงิน
                 </Button>
@@ -141,6 +173,7 @@ export default function DonatePage() {
                   variant="outline" 
                   className="w-full h-12"
                   onClick={() => router.push('/profile/setup')}
+                  disabled={isLoadingProfile}
                 >
                   <Edit3 className="w-4 h-4 mr-2" /> แก้ไขชื่อ/รูปภาพก่อน
                 </Button>
@@ -149,7 +182,7 @@ export default function DonatePage() {
           </motion.div>
         )}
 
-        {/* 🌟 STEP 2: PAYMENT & QR CODE */}
+        {/* ... STEP 2 (Payment) คงเดิม ไม่ได้แตะต้อง ... */}
         {step === 'payment' && (
           <motion.div 
             key="payment"
@@ -158,6 +191,7 @@ export default function DonatePage() {
             exit={{ opacity: 0, x: -20 }}
             className="w-full max-w-md"
           >
+             {/* ... (โค้ดส่วน Payment เดิมทั้งหมด) ... */}
             <Card className="border-border/60 shadow-2xl overflow-hidden">
               <div className="h-2 w-full bg-gradient-to-r from-orange-400 via-red-500 to-yellow-500" />
               <CardHeader className="relative">
