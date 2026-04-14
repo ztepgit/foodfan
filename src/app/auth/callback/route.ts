@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server'
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
+  const next = requestUrl.searchParams.get('next') ?? '/' // 🌟 รับค่า next
   
   if (code) {
     const cookieStore = await cookies()
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
     await supabase.auth.exchangeCodeForSession(code)
   }
 
-  // 🌟 2. Redirect ไปหน้าแรก (Home) เสมอ เพื่อลด Friction
-  // ระบบจะไปเตือนเรื่องตั้งค่าโปรไฟล์อีกครั้งในหน้า /donate เมื่อ User พร้อมจะจ่ายเงิน
-  return NextResponse.redirect(new URL('/', request.url))
+
+  // 🌟 2.Redirect ไปที่ค่า next (เช่น /donate) แทนที่จะเป็น /
+  return NextResponse.redirect(new URL(next, request.url))
 }

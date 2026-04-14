@@ -207,7 +207,7 @@ export default function HomePage() {
           </DialogHeader>
           <div className="flex flex-col gap-3 mt-4">
             <Button 
-              onClick={() => router.push('/login')} 
+              onClick={() => router.push('/login?next=/donate')} // 🌟 เพิ่ม ?next=/donate
               className="w-full h-12 text-base font-semibold"
             >
               <LogIn className="w-5 h-5 mr-2" /> ไปหน้าเข้าสู่ระบบ

@@ -8,12 +8,16 @@ import { Label } from "@/src/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { Mail, Loader2, Utensils } from "lucide-react" 
 import { supabase } from "@/lib/supabase"
+import { useSearchParams } from "next/navigation" // 🌟 เพิ่ม import
 
 export function LoginPage() {
+  const searchParams = useSearchParams()
+  const next = searchParams.get('next') || '/' // 🌟 ดึงค่าเป้าหมาย
   const [email, setEmail] = useState("")
   const [isMagicLinkLoading, setIsMagicLinkLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const { toast } = useToast()
+
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -66,7 +70,8 @@ export function LoginPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        // 🌟 ส่ง next ติดไปใน callback URL
+        redirectTo: `${window.location.origin}/auth/callback?next=${next}`,
       },
     })
 
