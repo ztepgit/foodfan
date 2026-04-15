@@ -186,7 +186,7 @@ export default function DonatePage() {
                 <Button
                   variant="outline"
                   className="w-full h-12"
-                  onClick={() => router.push('/profile/setup')}
+                  onClick={() => router.push('/profile/setup?next=/donate')}
                   disabled={isLoadingProfile || isAuthLoading}
                 >
                   <Edit3 className="w-4 h-4 mr-2" /> แก้ไขชื่อ/รูปภาพก่อน

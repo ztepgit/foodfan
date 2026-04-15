@@ -1,8 +1,8 @@
-// src/app/profile/setup/page.tsx
+// src/app/profile/setup/page.tsx 
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation" // 🌟 เพิ่ม useSearchParams
 import { motion } from "framer-motion"
 import { updateProfile } from "@/src/app/actions/profile"
 import { Button } from "@/src/components/ui/button"
@@ -28,7 +28,11 @@ export default function ProfileSetupPage() {
   const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATARS[0])
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
+  
   const router = useRouter()
+  // 🌟 ดึงค่าพารามิเตอร์ next จาก URL
+  const searchParams = useSearchParams()
+  const nextRoute = searchParams.get('next')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -45,9 +49,20 @@ export default function ProfileSetupPage() {
     const result = await updateProfile(formData)
 
     if (result.success) {
-      toast({ title: "🎉 ยินดีต้อนรับ!", description: "ตั้งค่าโปรไฟล์ของคุณสำเร็จแล้ว" })
-      router.push("/") // พาไปหน้าแรกหลังทำเสร็จ
-      router.refresh()
+      toast({ title: "🎉 สำเร็จ!", description: "ตั้งค่าโปรไฟล์ของคุณสำเร็จแล้ว" })
+      
+      // 🌟 ใช้ Smart Redirect: ถ้ามีค่า next ให้ไปตามค่านั้น ถ้าไม่มีให้ไปหน้าแรก
+      if (nextRoute) {
+        router.push(nextRoute)
+      } else {
+        router.push("/") 
+      }
+      
+      // ให้รีเฟรชหน้าเว็บหลัง Redirect เรียบร้อยแล้ว เพื่ออัปเดต Auth Context
+      setTimeout(() => {
+         router.refresh()
+      }, 100)
+
     } else {
       toast({ 
         title: "❌ เกิดข้อผิดพลาด", 
@@ -71,7 +86,10 @@ export default function ProfileSetupPage() {
           <CardHeader className="space-y-1 text-center">
             <CardTitle className="text-3xl font-extrabold tracking-tight">ตั้งค่าโปรไฟล์</CardTitle>
             <CardDescription className="text-base">
-              อีกขั้นตอนเดียว! บอกให้เพื่อนๆ รู้ว่าคุณคือใคร
+              {/* เปลี่ยนข้อความให้เข้ากับสถานการณ์ */}
+              {nextRoute === '/donate' 
+                 ? "เตรียมความพร้อมก่อนนำชื่อขึ้นจอ Hall of Fame!"
+                 : "อีกขั้นตอนเดียว! บอกให้เพื่อนๆ รู้ว่าคุณคือใคร"}
             </CardDescription>
           </CardHeader>
 
@@ -137,7 +155,8 @@ export default function ProfileSetupPage() {
                     กำลังบันทึก...
                   </>
                 ) : (
-                  "เริ่มออกเดินทางหาของอร่อย!"
+                  // เปลี่ยนปุ่มให้เข้ากับสถานการณ์
+                  nextRoute === '/donate' ? "บันทึกข้อมูลแล้วไปเปย์กันเลย!" : "เริ่มออกเดินทางหาของอร่อย!"
                 )}
               </Button>
             </CardFooter>

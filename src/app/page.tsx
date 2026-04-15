@@ -55,11 +55,8 @@ export default function HomePage() {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(false);
 
-  // 🌟 STEP 1: ดึง Auth State จาก Provider โดยตรง
-  // เราไม่จำเป็นต้องเขียน useEffect subscribe ในหน้านี้แล้ว
   const { user, isLoading: isAuthLoading } = useAuth(); 
 
-  // ใช้ Supabase เฉพาะตอนดึง Profile ในฟังก์ชัน click
   const supabase = useMemo(() => createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -108,12 +105,9 @@ export default function HomePage() {
     setShowResult(false);
   }, []);
 
-  // 🌟 STEP 2: Logic ปุ่มโดเนท ที่คลีนและอ่านง่าย
   const handleDonateClick = async () => {
-    // 🔥 กันกดตอน Auth Provider ยังโหลดไม่เสร็จ
     if (isAuthLoading) return;
 
-    // 🔥 ยังไม่ login → เปิด modal
     if (!user) {
       setShowLoginModal(true);
       return;
@@ -122,7 +116,6 @@ export default function HomePage() {
     setIsCheckingAuth(true);
 
     try {
-      // 🔥 เช็ค profile name จาก Database
       const { data: profile, error } = await supabase
         .from('users')
         .select('name')
@@ -136,9 +129,9 @@ export default function HomePage() {
         return;
       }
 
-      // 🔥 route ตามสถานะ profile
       if (!profile?.name) {
-        router.push('/profile/setup');
+        // 🌟 แก้ไขจุดที่ 1: ส่ง parameter ?next=/donate ตามไปด้วย
+        router.push('/profile/setup?next=/donate');
       } else {
         router.push('/donate');
       }
@@ -171,7 +164,7 @@ export default function HomePage() {
 
             <Button
               onClick={handleDonateClick}
-              disabled={isAuthLoading || isCheckingAuth} // 🌟 ผูก Loading State ให้ปุ่ม
+              disabled={isAuthLoading || isCheckingAuth} 
               className="w-full h-14 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold text-lg shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 rounded-xl disabled:opacity-70"
             >
               <Heart className="w-5 h-5 fill-white animate-pulse" />
