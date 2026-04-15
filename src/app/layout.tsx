@@ -4,6 +4,7 @@ import { I18nProvider } from "@/src/i18n/context";
 import "./globals.css";
 import { QueryProvider } from "@/src/components/query-provider";
 import "flag-icons/css/flag-icons.min.css";
+import { AuthProvider } from "@/src/providers/auth-provider"
 
 
 
@@ -48,11 +49,13 @@ export default function RootLayout({
       <body
         suppressHydrationWarning
         className={`${fredoka.variable} ${spaceGrotesk.variable} ${notoSansThai.variable} ${notoSansThai.className} antialiased`}
-      > <QueryProvider>
-          <I18nProvider defaultLanguage="th">
-            {children}
-          </I18nProvider>
-        </QueryProvider>
+      > <AuthProvider>
+          <QueryProvider>
+            <I18nProvider defaultLanguage="th">
+              {children}
+            </I18nProvider>
+          </QueryProvider>
+        </AuthProvider>
 
       </body>
     </html>
