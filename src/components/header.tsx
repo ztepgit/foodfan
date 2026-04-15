@@ -47,7 +47,7 @@ export function Header({ donators }: HeaderProps) {
         >
           <Link href="/login">
             <LogIn className="h-4 w-4" />
-            <span className="hidden sm:inline">{t("nav.signIn")}</span>
+            <span className="hidden sm:inline">{t("nav.signIn")}</span> // i18n th-ปุ่มเข้าสู่ระบบ,en-Sign In
           </Link>
         </Button>
       </nav>
