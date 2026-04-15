@@ -60,6 +60,7 @@ const enTranslations: Record<string, string> = {
   "app.subtitle": "Spin to discover your next meal",
   "nav.hallOfFame": "Hall of Fame",
   "nav.signIn": "Sign In",
+  "nav.signOut": "Sign Out",
 
   // Filters
   "filter.title": "Filters",
@@ -172,6 +173,7 @@ const thTranslations: Record<string, string> = {
   "app.subtitle": "หมุนเพื่อค้นหามื้ออาหารถัดไป",
   "nav.hallOfFame": "หอเกียรติยศ",
   "nav.signIn": "เข้าสู่ระบบ",
+  "nav.signOut": "ออกจากระบบ",
 
   // Filters
   "filter.title": "ตัวกรอง",
