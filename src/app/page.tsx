@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr";
+// ❌ ลบ import createBrowserClient ออก
 import { Header } from "@/src/components/header";
 import { FilterPanel } from "@/src/components/filter-panel";
 import { MagicWheel } from "@/src/components/magic-wheel";
@@ -32,7 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/src/components/ui/dialog";
-import { useAuth } from "@/src/providers/auth-provider"; // 🌟 Import Auth Provider
+import { useAuth } from "@/src/providers/auth-provider"; 
 
 const TOP_THREE = getTopSpenders(3);
 
@@ -55,12 +55,10 @@ export default function HomePage() {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(false);
 
-  const { user, isLoading: isAuthLoading } = useAuth(); 
+  // 🌟 ดึงเอา supabase ออกมาจาก useAuth() ด้วยเลย
+  const { user, isLoading: isAuthLoading, supabase } = useAuth(); 
 
-  const supabase = useMemo(() => createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  ), []);
+  // ❌ ลบ useMemo(() => createBrowserClient(...)) ออกไปทั้งหมด
 
   const filteredMenus = useMemo(() => {
     return menus.filter((m) => {
@@ -116,6 +114,7 @@ export default function HomePage() {
     setIsCheckingAuth(true);
 
     try {
+      // 🌟 ใช้ supabase จาก AuthProvider ที่ซิงค์ข้อมูลพร้อมแล้ว 100%
       const { data: profile, error } = await supabase
         .from('users')
         .select('name')
@@ -130,7 +129,6 @@ export default function HomePage() {
       }
 
       if (!profile?.name) {
-        // 🌟 แก้ไขจุดที่ 1: ส่ง parameter ?next=/donate ตามไปด้วย
         router.push('/profile/setup?next=/donate');
       } else {
         router.push('/donate');
