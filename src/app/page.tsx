@@ -23,14 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useMenuStore } from "@/src/store/useMenuStore";
 import { useMenuData } from "@/src/hooks/useMenuData";
 import { Button } from "@/src/components/ui/button";
-import { Heart, LogIn } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/src/components/ui/dialog";
+import { Heart } from "lucide-react";
 import { useAuth } from "@/src/providers/auth-provider"; 
 
 const TOP_THREE = getTopSpenders(3);
@@ -50,8 +43,6 @@ export default function HomePage() {
 
   const [isSpinning, setIsSpinning] = useState(false);
   const [showResult, setShowResult] = useState(false);
-
-  const [showLoginModal, setShowLoginModal] = useState(false);
 
   const { user, isLoading: isAuthLoading } = useAuth(); 
 
@@ -98,13 +89,16 @@ export default function HomePage() {
     setShowResult(false);
   }, []);
 
-  const handleDonateClick = async () => {
+  const handleDonateClick = () => {
     if (isAuthLoading) return;
+    
+    // 🌟 ตามเอกสาร System Flow: ถ้ายังไม่ล็อกอิน -> ไปหน้า Login พร้อม next
     if (!user) {
-      setShowLoginModal(true);
+      router.push('/login?next=/donate');
       return;
     }
-    // ✅ ปล่อยให้ middleware จัดการทั้งหมด
+    
+    // ✅ ถ้าล็อกอินแล้ว middleware จะจัดการ profile check ให้
     router.push('/donate');
   };
 
