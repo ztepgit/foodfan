@@ -14,7 +14,7 @@ import { QrCode, Upload, Loader2, Heart, ArrowLeft, CheckCircle2, Edit3 } from "
 import { verifyAndSaveDonation } from "@/src/app/actions/donations"
 import { CelebrationBanner } from "@/src/components/celebration-banner"
 import { Skeleton } from "@/src/components/ui/skeleton"
-import { useAuth } from "@/src/providers/auth-provider" // 🌟 Import useAuth
+import { useAuth } from "@/src/providers/auth-provider"
 
 interface DonationResult {
   name: string;
@@ -34,35 +34,29 @@ export default function DonatePage() {
   const { toast } = useToast()
   const router = useRouter()
   
-  // 🌟 1. ดึง Auth State จาก Provider
   const { user, isLoading: isAuthLoading } = useAuth()
 
-  // ใช้ Supabase Client สำหรับดึงตาราง users
   const supabase = useMemo(() => createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   ), [])
 
-  // 🌟 2. Effect นี้จะทำหน้าที่ 2 อย่าง: "เฝ้ายาม" และ "ดึงโปรไฟล์"
   useEffect(() => {
-    // ถ้าระบบ Auth ยังโหลดไม่เสร็จ ให้รอไปก่อน
     if (isAuthLoading) return;
 
-    // ถ้าโหลด Auth เสร็จแล้ว แต่ไม่มี User (แอบเข้าหน้านี้ตรงๆ) ให้เตะกลับ
-    if (!user) {
-      toast({ title: "กรุณาเข้าสู่ระบบก่อน", variant: "destructive" });
-      router.replace('/');
-      return;
-    }
-
-    // ถ้ามี User ให้ไปดึงข้อมูล Profile มาโชว์
     let isMounted = true;
 
     const fetchProfileData = async () => {
+      // 🌟 แก้ไข: ดักจับกรณีที่ user ยังเป็น null เพื่อหลบ TypeScript Error
+      if (!user) {
+        if (isMounted) setIsLoadingProfile(false);
+        return;
+      }
+
       const { data, error } = await supabase
         .from('users')
         .select('name, avatar_url')
-        .eq('id', user.id)
+        .eq('id', user.id) // ตอนนี้ TypeSafe แล้วเพราะผ่าน if (!user) มาแล้ว
         .single()
 
       if (!isMounted) return;
@@ -82,7 +76,7 @@ export default function DonatePage() {
     return () => {
       isMounted = false;
     }
-  }, [user, isAuthLoading, supabase, router, toast])
+  }, [user, isAuthLoading, supabase, toast])
 
   const handleMockVerify = async () => {
     if (!amount || isNaN(Number(amount))) {
