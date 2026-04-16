@@ -47,7 +47,6 @@ export default function DonatePage() {
     let isMounted = true;
 
     const fetchProfileData = async () => {
-      // 🌟 ดึง ID ออกมาเก็บไว้ในตัวแปรก่อน เพื่อปลดล็อก TypeScript Error
       const userId = user?.id; 
 
       if (!userId) {
@@ -58,7 +57,7 @@ export default function DonatePage() {
       const { data, error } = await supabase
         .from('users')
         .select('name, avatar_url')
-        .eq('id', userId) // 🌟 ใช้ userId ที่การันตีว่าไม่เป็น null แน่นอน
+        .eq('id', userId) 
         .single()
 
       if (!isMounted) return;
@@ -69,12 +68,8 @@ export default function DonatePage() {
       } else {
         setUserProfile(data)
         
-        // 🌟 🔥 GUARD ตัวใหม่: ถ้าโหลด Profile เสร็จแล้วพบว่า "ยังไม่ได้ตั้งชื่อ" ให้ถีบไปหน้า Setup!
-        // สิ่งนี้สำคัญมาก เพื่อไม่ให้คนลักไก่พิมพ์ URL เข้ามาตรงๆ
-        if (!data?.name) {
-           router.replace("/profile/setup?next=/donate");
-           return; 
-        }
+        // ❌ ลบ GUARD ตัวเก่าทิ้งไปเลย (if (!data?.name) { router.replace(...) })
+        // เพราะ Middleware เช็คให้ก่อนถึงหน้านี้แล้ว 100%
       }
 
       setIsLoadingProfile(false)

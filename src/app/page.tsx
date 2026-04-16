@@ -3,7 +3,6 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-// ❌ ลบ import createBrowserClient ออก
 import { Header } from "@/src/components/header";
 import { FilterPanel } from "@/src/components/filter-panel";
 import { MagicWheel } from "@/src/components/magic-wheel";
@@ -53,12 +52,8 @@ export default function HomePage() {
   const [showResult, setShowResult] = useState(false);
 
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const [isCheckingAuth, setIsCheckingAuth] = useState(false);
 
-  // 🌟 ดึงเอา supabase ออกมาจาก useAuth() ด้วยเลย
-  const { user, isLoading: isAuthLoading, supabase } = useAuth(); 
-
-  // ❌ ลบ useMemo(() => createBrowserClient(...)) ออกไปทั้งหมด
+  const { user, isLoading: isAuthLoading } = useAuth(); 
 
   const filteredMenus = useMemo(() => {
     return menus.filter((m) => {
@@ -105,40 +100,12 @@ export default function HomePage() {
 
   const handleDonateClick = async () => {
     if (isAuthLoading) return;
-
     if (!user) {
       setShowLoginModal(true);
       return;
     }
-
-    setIsCheckingAuth(true);
-
-    try {
-      // 🌟 ใช้ supabase จาก AuthProvider ที่ซิงค์ข้อมูลพร้อมแล้ว 100%
-      const { data: profile, error } = await supabase
-        .from('users')
-        .select('name')
-        .eq('id', user.id)
-        .single();
-
-      if (error) {
-        console.error("Error checking profile:", error);
-        toast({ title: "เกิดข้อผิดพลาดในการตรวจสอบผู้ใช้", variant: "destructive" });
-        setIsCheckingAuth(false);
-        return;
-      }
-
-      if (!profile?.name) {
-        router.push('/profile/setup?next=/donate');
-      } else {
-        router.push('/donate');
-      }
-
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsCheckingAuth(false);
-    }
+    // ✅ ปล่อยให้ middleware จัดการทั้งหมด
+    router.push('/donate');
   };
 
   return (
@@ -162,11 +129,11 @@ export default function HomePage() {
 
             <Button
               onClick={handleDonateClick}
-              disabled={isAuthLoading || isCheckingAuth} 
+            
               className="w-full h-14 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold text-lg shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 rounded-xl disabled:opacity-70"
             >
               <Heart className="w-5 h-5 fill-white animate-pulse" />
-              {isAuthLoading ? "กำลังเตรียมระบบ..." : isCheckingAuth ? "กำลังตรวจสอบ..." : "โดเนทขึ้นจอ!"}
+              {isAuthLoading ? "กำลังเตรียมระบบ..." : "โดเนทขึ้นจอ!"}
             </Button>
 
             <TopSpendersPodium topThree={TOP_THREE} />
@@ -197,35 +164,7 @@ export default function HomePage() {
         onClose={handleCloseResult}
       />
 
-      <Dialog open={showLoginModal} onOpenChange={setShowLoginModal}>
-        <DialogContent className="sm:max-w-md text-center">
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-bold flex items-center justify-center gap-2">
-              <Heart className="w-6 h-6 text-red-500 fill-red-500" /> สนับสนุนนักพัฒนา
-            </DialogTitle>
-            <DialogDescription className="text-base pt-2">
-              กรุณาเข้าสู่ระบบก่อนโดเนท เพื่อบันทึกรายชื่อของคุณขึ้นบน
-              <span className="font-bold text-orange-500 ml-1">Hall of Fame</span>!
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 mt-4">
-            <Button
-              onClick={() => router.push('/login?next=/donate')}
-              className="w-full h-12 text-base font-semibold"
-            >
-              <LogIn className="w-5 h-5 mr-2" /> ไปหน้าเข้าสู่ระบบ
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setShowLoginModal(false)}
-              className="w-full h-12 text-base"
-            >
-              ไว้คราวหลัง
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
+      
       <FunFactToast />
       <StickyFooterAd />
     </main>

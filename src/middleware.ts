@@ -31,7 +31,7 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  // 🔥 สำคัญ: ต้องเรียก getUser() เสมอใน Middleware เพื่อให้ Supabase อัปเดต Session
+  
   const { data: { user } } = await supabase.auth.getUser()
 
   const url = request.nextUrl

@@ -34,6 +34,8 @@ export default function ProfileSetupPage() {
   const searchParams = useSearchParams()
   const nextRoute = searchParams.get('next')
 
+  // src/app/profile/setup/page.tsx (เฉพาะส่วน handleSubmit)
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) {
@@ -51,8 +53,8 @@ export default function ProfileSetupPage() {
     if (result.success) {
       toast({ title: "🎉 สำเร็จ!", description: "ตั้งค่าโปรไฟล์ของคุณสำเร็จแล้ว" })
       
-      // 🌟 ใช้ replace แทน push เพื่อไม่ให้ผู้ใช้กด Back กลับมาหน้านี้ได้อีก
-      // และลบ router.refresh() ออกเพื่อป้องกัน Race condition กับ Middleware
+      // 🌟 ใช้ replace ส่งกลับไปหน้า Donate ทันที ไร้รอยต่อ
+      // ❌ ลบ setTimeout และ router.refresh() ทิ้งทั้งหมด
       router.replace(nextRoute || "/") 
       
     } else {
