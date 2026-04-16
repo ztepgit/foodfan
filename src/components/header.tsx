@@ -1,16 +1,15 @@
 // src/components/header.tsx
 "use client";
 
-import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr";
-import { UtensilsCrossed, LogIn, LogOut } from "lucide-react"; // 🌟 นำเข้า LogOut
+import { UtensilsCrossed, LogIn, LogOut } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { HallOfFameSheet } from "@/src/components/hall-of-fame-sheet";
 import { LanguageSwitcher } from "@/src/components/language-switcher";
 import { useI18n } from "@/src/i18n/context";
 import type { Donator } from "@/src/types";
 import Link from "next/link";
+import { useAuth } from "@/src/providers/auth-provider"; // 🌟 นำเข้า useAuth
 
 interface HeaderProps {
   donators: Donator[];
@@ -20,42 +19,13 @@ export function Header({ donators }: HeaderProps) {
   const { t } = useI18n();
   const router = useRouter();
   
-  // 🌟 State สำหรับเก็บข้อมูลผู้ใช้และสถานะการโหลด
-  const [user, setUser] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  // สร้าง Supabase Client
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
-  useEffect(() => {
-    // โหลดสถานะตอนเปิดหน้าเว็บครั้งแรก
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setUser(session?.user || null);
-      setIsLoading(false);
-    };
-
-    checkSession();
-
-    // 🌟 ดักจับเหตุการณ์เมื่อมีการ Login / Logout ให้ปุ่มเปลี่ยนทันที
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUser(session?.user || null);
-      }
-    );
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [supabase]);
+  // 🌟 ดึง State และ Function จาก Provider โดยตรง (ไม่ต้องใช้ useState/useEffect แล้ว)
+  const { user, isLoading, signOut } = useAuth();
 
   // 🌟 ฟังก์ชันออกจากระบบ
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.refresh(); // รีเฟรชหน้าเว็บเพื่อเคลียร์ข้อมูลอื่นๆ
+    await signOut();  // 🌟 เรียกใช้ signOut จาก Provider (UI จะเปลี่ยนทันที)
+    router.refresh(); // รีเฟรชหน้าเว็บเพื่อให้ Server Component เคลียร์ข้อมูลด้วย
   };
 
   return (
