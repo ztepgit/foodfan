@@ -2,7 +2,7 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation" // 🌟 เพิ่ม useSearchParams
+import { useRouter, useSearchParams } from "next/navigation" 
 import { motion } from "framer-motion"
 import { updateProfile } from "@/src/app/actions/profile"
 import { Button } from "@/src/components/ui/button"
@@ -51,18 +51,10 @@ export default function ProfileSetupPage() {
     if (result.success) {
       toast({ title: "🎉 สำเร็จ!", description: "ตั้งค่าโปรไฟล์ของคุณสำเร็จแล้ว" })
       
-      // 🌟 ใช้ Smart Redirect: ถ้ามีค่า next ให้ไปตามค่านั้น ถ้าไม่มีให้ไปหน้าแรก
-      if (nextRoute) {
-        router.push(nextRoute)
-      } else {
-        router.push("/") 
-      }
+      // 🌟 ใช้ replace แทน push เพื่อไม่ให้ผู้ใช้กด Back กลับมาหน้านี้ได้อีก
+      // และลบ router.refresh() ออกเพื่อป้องกัน Race condition กับ Middleware
+      router.replace(nextRoute || "/") 
       
-      // ให้รีเฟรชหน้าเว็บหลัง Redirect เรียบร้อยแล้ว เพื่ออัปเดต Auth Context
-      setTimeout(() => {
-         router.refresh()
-      }, 100)
-
     } else {
       toast({ 
         title: "❌ เกิดข้อผิดพลาด", 

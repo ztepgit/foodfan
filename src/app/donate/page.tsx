@@ -47,8 +47,10 @@ export default function DonatePage() {
     let isMounted = true;
 
     const fetchProfileData = async () => {
-      // 🌟 แก้ไข: ดักจับกรณีที่ user ยังเป็น null เพื่อหลบ TypeScript Error
-      if (!user) {
+      // 🌟 ดึง ID ออกมาเก็บไว้ในตัวแปรก่อน เพื่อปลดล็อก TypeScript Error
+      const userId = user?.id; 
+
+      if (!userId) {
         if (isMounted) setIsLoadingProfile(false);
         return;
       }
@@ -56,7 +58,7 @@ export default function DonatePage() {
       const { data, error } = await supabase
         .from('users')
         .select('name, avatar_url')
-        .eq('id', user.id) // ตอนนี้ TypeSafe แล้วเพราะผ่าน if (!user) มาแล้ว
+        .eq('id', userId) // 🌟 ใช้ userId ที่การันตีว่าไม่เป็น null แน่นอน
         .single()
 
       if (!isMounted) return;
@@ -66,6 +68,13 @@ export default function DonatePage() {
         toast({ title: "โหลดข้อมูลโปรไฟล์ไม่สำเร็จ", variant: "destructive" })
       } else {
         setUserProfile(data)
+        
+        // 🌟 🔥 GUARD ตัวใหม่: ถ้าโหลด Profile เสร็จแล้วพบว่า "ยังไม่ได้ตั้งชื่อ" ให้ถีบไปหน้า Setup!
+        // สิ่งนี้สำคัญมาก เพื่อไม่ให้คนลักไก่พิมพ์ URL เข้ามาตรงๆ
+        if (!data?.name) {
+           router.replace("/profile/setup?next=/donate");
+           return; 
+        }
       }
 
       setIsLoadingProfile(false)
@@ -76,7 +85,7 @@ export default function DonatePage() {
     return () => {
       isMounted = false;
     }
-  }, [user, isAuthLoading, supabase, toast])
+  }, [user, isAuthLoading, supabase, toast, router])
 
   const handleMockVerify = async () => {
     if (!amount || isNaN(Number(amount))) {

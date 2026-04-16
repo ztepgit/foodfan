@@ -1,7 +1,6 @@
 // src/components/header.tsx
 "use client";
 
-import { useRouter } from "next/navigation";
 import { UtensilsCrossed, LogIn, LogOut } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { HallOfFameSheet } from "@/src/components/hall-of-fame-sheet";
@@ -9,7 +8,7 @@ import { LanguageSwitcher } from "@/src/components/language-switcher";
 import { useI18n } from "@/src/i18n/context";
 import type { Donator } from "@/src/types";
 import Link from "next/link";
-import { useAuth } from "@/src/providers/auth-provider"; // 🌟 นำเข้า useAuth
+import { useAuth } from "@/src/providers/auth-provider";
 
 interface HeaderProps {
   donators: Donator[];
@@ -17,15 +16,13 @@ interface HeaderProps {
 
 export function Header({ donators }: HeaderProps) {
   const { t } = useI18n();
-  const router = useRouter();
   
-  // 🌟 ดึง State และ Function จาก Provider โดยตรง (ไม่ต้องใช้ useState/useEffect แล้ว)
+  // 🌟 ดึง State และ Function จาก Provider โดยตรง
   const { user, isLoading, signOut } = useAuth();
 
-  // 🌟 ฟังก์ชันออกจากระบบ
+  // 🌟 ฟังก์ชันออกจากระบบ (ลบ router.refresh() ออกเพราะ useAuth อัปเดต UI ทันที)
   const handleLogout = async () => {
-    await signOut();  // 🌟 เรียกใช้ signOut จาก Provider (UI จะเปลี่ยนทันที)
-    router.refresh(); // รีเฟรชหน้าเว็บเพื่อให้ Server Component เคลียร์ข้อมูลด้วย
+    await signOut(); 
   };
 
   return (
@@ -50,12 +47,10 @@ export function Header({ donators }: HeaderProps) {
         <LanguageSwitcher />
         <HallOfFameSheet donators={donators} />
         
-        {/* 🌟 เช็คเงื่อนไขเพื่อสลับปุ่ม Login / Logout */}
+        {/* 🌟 ใช้งาน Skeleton ป้องกัน Layout Shift */}
         {isLoading ? (
-          // ระหว่างรอโหลด ให้แสดงโครงสี่เหลี่ยมจางๆ เพื่อไม่ให้ UI กระตุก
-          <div className="h-9 w-[100px] animate-pulse rounded-md bg-muted"></div>
+          <div className="h-9 w-[100px] animate-pulse rounded-md bg-muted" />
         ) : user ? (
-          // 🔴 ปุ่มสำหรับคน Login แล้ว (ออกจากระบบ)
           <Button
             variant="outline"
             size="sm"
@@ -66,7 +61,6 @@ export function Header({ donators }: HeaderProps) {
             <span className="hidden sm:inline">{t("nav.signOut")}</span>
           </Button>
         ) : (
-          // 🟢 ปุ่มสำหรับคนที่ยังไม่ Login (เข้าสู่ระบบ)
           <Button
             variant="outline"
             size="sm"
