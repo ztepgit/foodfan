@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import type { User, SupabaseClient } from "@supabase/supabase-js"
+import { useRouter } from "next/navigation" // 🌟 1. นำเข้า useRouter
 
 type AuthContextType = {
   user: User | null
@@ -15,6 +16,8 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | null>(null)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter() // 🌟 2. เรียกใช้ router
+
   const supabase = useMemo(() => {
     return createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -30,7 +33,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const init = async () => {
       try {
-        // ⚡ 1. เร็วสุด: อ่าน session จาก local/cookie ก่อนเลย
         const { data: { session } } = await supabase.auth.getSession()
 
         if (!mounted) return
@@ -38,10 +40,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (session?.user) {
           setUser(session.user)
           setIsLoading(false)
-          return // 🔥 สำคัญ: ถ้ามีใน local แล้ว จบงานทันที ไม่ต้องยิง Server ซ้ำซ้อน
+          return 
         }
 
-        // 🔒 2. Fallback: ถ้า Local ไม่มี (หรือหมดอายุ) ลองถาม Server ดูอีกรอบให้ชัวร์
         const { data: { user }, error } = await supabase.auth.getUser()
 
         if (!mounted) return
@@ -55,19 +56,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.error("Unexpected Auth Error:", error)
         if (mounted) setUser(null)
       } finally {
-        // ✅ ปลดล็อก UI เสมอ ไม่ว่าจะสำเร็จหรือเกิด Error (กันหน้าค้างที่ Skeleton)
         if (mounted) setIsLoading(false)
       }
     }
 
     init()
 
-    // 🔄 3. Listener ตัวนี้จะคอยเฝ้าระวังแบบ Realtime (เช่น ตอน Token Refresh หรือสลับ Tab)
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      (event, session) => {
         if (!mounted) return
         setUser(session?.user ?? null)
-        setIsLoading(false) // 🔥 เพิ่มตรงนี้: ถ้า Listener ทำงานก่อน init() จะได้ปลดล็อก UI ทันที
+        setIsLoading(false)
+
+        // 🌟 3. หัวใจสำคัญ: ซิงค์สถานะกับ Server เพื่อไม่ให้ Middleware ทำงานผิดพลาด
+        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+          router.refresh()
+        }
       }
     )
 
@@ -75,13 +79,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       mounted = false
       listener.subscription.unsubscribe()
     }
-  }, [supabase])
+  }, [supabase, router])
 
   const signOut = async () => {
-    setIsLoading(true) // โชว์สถานะโหลดนิดนึงตอนกำลังออกจากระบบ
+    setIsLoading(true) 
     await supabase.auth.signOut()
     setUser(null)
-    setIsLoading(false) // UI อัปเดตเป็นปุ่ม "เข้าสู่ระบบ" ทันที
+    setIsLoading(false) 
   }
 
   return (

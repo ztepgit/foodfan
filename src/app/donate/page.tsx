@@ -41,7 +41,7 @@ export default function DonatePage() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   ), [])
 
-  useEffect(() => {
+useEffect(() => {
     if (isAuthLoading) return;
 
     let isMounted = true;
@@ -57,7 +57,7 @@ export default function DonatePage() {
       const { data, error } = await supabase
         .from('users')
         .select('name, avatar_url')
-        .eq('id', userId) 
+        .eq('id', userId)
         .single()
 
       if (!isMounted) return;
@@ -67,9 +67,8 @@ export default function DonatePage() {
         toast({ title: "โหลดข้อมูลโปรไฟล์ไม่สำเร็จ", variant: "destructive" })
       } else {
         setUserProfile(data)
-        
-        // ❌ ลบ GUARD ตัวเก่าทิ้งไปเลย (if (!data?.name) { router.replace(...) })
-        // เพราะ Middleware เช็คให้ก่อนถึงหน้านี้แล้ว 100%
+        // ❌ เอา IF (!data?.name) router.replace(...) ออกไปเลยครับ
+        // ให้ไว้ใจ Middleware ว่ากรองมาให้แล้ว 100%
       }
 
       setIsLoadingProfile(false)
@@ -80,7 +79,7 @@ export default function DonatePage() {
     return () => {
       isMounted = false;
     }
-  }, [user, isAuthLoading, supabase, toast, router])
+  }, [user, isAuthLoading, supabase, toast])
 
   const handleMockVerify = async () => {
     if (!amount || isNaN(Number(amount))) {
