@@ -6,7 +6,12 @@ import { NextResponse } from 'next/server'
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
-  const next = requestUrl.searchParams.get('next') ?? '/' // 🌟 รับค่า next
+  let next = requestUrl.searchParams.get('next') ?? '/' // 🌟 รับค่า next
+
+  // 🛡️ ป้องกัน Open Redirect Vulnerability (บังคับให้เป็น Relative Path ในเว็บเราเท่านั้น)
+  if (!next.startsWith('/') || next.startsWith('//')) {
+    next = '/'
+  }
   
   if (code) {
     const cookieStore = await cookies()
@@ -26,11 +31,19 @@ export async function GET(request: Request) {
     )
 
     // 🌟 1. แลก Code เป็น Session และบันทึก Cookie 
-    // เมื่อสำเร็จแล้ว เราจะไม่เช็คโปรไฟล์ตรงนี้ เพื่อให้ User เข้าหน้าแรกได้ทันที
-    await supabase.auth.exchangeCodeForSession(code)
+    const { error } = await supabase.auth.exchangeCodeForSession(code)
+
+    // 🚨 2. จัดการ Error กรณีลิงก์หมดอายุ หรือกดซ้ำ
+    if (error) {
+      console.error("Auth Callback Error:", error.message)
+      // เด้งกลับไปหน้า login พร้อมพารามิเตอร์ให้ toast ฝั่ง Client ทำงาน (หน้า Login ของคุณทำรอไว้แล้ว)
+      const errorUrl = new URL('/login', request.url)
+      errorUrl.searchParams.set('error', 'true')
+      errorUrl.searchParams.set('error_description', error.message)
+      return NextResponse.redirect(errorUrl)
+    }
   }
 
-
-  // 🌟 2.Redirect ไปที่ค่า next (เช่น /donate) แทนที่จะเป็น /
+  // 🌟 3. Redirect ไปที่ค่า next (เช่น /donate) ได้อย่างปลอดภัย
   return NextResponse.redirect(new URL(next, request.url))
 }

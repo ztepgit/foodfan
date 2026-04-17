@@ -4,7 +4,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import type { User, SupabaseClient } from "@supabase/supabase-js"
-import { useRouter } from "next/navigation" // 🌟 1. นำเข้า useRouter
+import { useRouter } from "next/navigation" // 🌟 เพิ่ม useRouter
 
 type AuthContextType = {
   user: User | null
@@ -16,7 +16,7 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | null>(null)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const router = useRouter() // 🌟 2. เรียกใช้ router
+  const router = useRouter() // 🌟 เตรียม Router ไว้ใช้ตอน SignOut
 
   const supabase = useMemo(() => {
     return createBrowserClient(
@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (session?.user) {
           setUser(session.user)
           setIsLoading(false)
-          return 
+          return
         }
 
         const { data: { user }, error } = await supabase.auth.getUser()
@@ -62,15 +62,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     init()
 
+    // 🌟 พระเอกของเราคือตัวนี้: onAuthStateChange
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (event, session) => {
+      async (event, session) => {
         if (!mounted) return
+        
+        // อัปเดต State ทันทีที่เกิด Event (Login/Logout/Refresh)
         setUser(session?.user ?? null)
         setIsLoading(false)
 
-        // 🌟 3. หัวใจสำคัญ: ซิงค์สถานะกับ Server เพื่อไม่ให้ Middleware ทำงานผิดพลาด
-        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
-          router.refresh()
+        // 🌟 เพิ่มความชัวร์: ถ้าเป็น Event SIGN_IN ให้สั่ง Refresh เบาๆ แบบแบ็คกราวด์
+        // เพื่อให้ Server Components ทั้งแอปดึง Cookie ใหม่ไปใช้
+        if (event === 'SIGNED_IN') {
+           router.refresh();
         }
       }
     )
@@ -86,6 +90,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut()
     setUser(null)
     setIsLoading(false) 
+    
+    // 🌟 บังคับ Refresh และพากลับหน้าแรก เพื่อเคลียร์ทุกอย่างให้สะอาดหมดจด เหมือนใน esyq!
+    router.push('/')
+    router.refresh()
   }
 
   return (

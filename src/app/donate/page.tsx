@@ -1,10 +1,9 @@
 // src/app/donate/page.tsx
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import { createBrowserClient } from "@supabase/ssr"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/src/components/ui/card"
 import { Button } from "@/src/components/ui/button"
 import { Input } from "@/src/components/ui/input"
@@ -34,14 +33,13 @@ export default function DonatePage() {
   const { toast } = useToast()
   const router = useRouter()
   
-  const { user, isLoading: isAuthLoading } = useAuth()
+  // 🌟 ดึง supabase ออกมาจาก useAuth เพื่อให้ใช้ Connection/Session ตัวเดียวกันทั้งแอป!
+  const { user, isLoading: isAuthLoading, supabase } = useAuth()
 
-  const supabase = useMemo(() => createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  ), [])
+  // ❌ ลบ useMemo(() => createBrowserClient(...)) ออกไป
 
-useEffect(() => {
+  useEffect(() => {
+    // ถ้าระบบยังโหลด Session อยู่ อย่าเพิ่งทำอะไร
     if (isAuthLoading) return;
 
     let isMounted = true;
@@ -54,6 +52,7 @@ useEffect(() => {
         return;
       }
 
+      // ดึงแค่ข้อมูลมาโชว์ที่หน้าจอ
       const { data, error } = await supabase
         .from('users')
         .select('name, avatar_url')
@@ -67,8 +66,8 @@ useEffect(() => {
         toast({ title: "โหลดข้อมูลโปรไฟล์ไม่สำเร็จ", variant: "destructive" })
       } else {
         setUserProfile(data)
-        // ❌ เอา IF (!data?.name) router.replace(...) ออกไปเลยครับ
-        // ให้ไว้ใจ Middleware ว่ากรองมาให้แล้ว 100%
+        // ✅ ปล่อยให้ Middleware จัดการเรื่องเตะกลับไปหน้า Setup ถ้ายังไม่มีชื่อ 
+        // หน้าที่ของ Client คือแค่ "แสดงผลข้อมูลที่มี" เท่านั้น
       }
 
       setIsLoadingProfile(false)

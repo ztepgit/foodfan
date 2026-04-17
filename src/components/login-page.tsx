@@ -1,3 +1,4 @@
+// src/components/login-page.tsx
 "use client"
 
 import { useState, useEffect } from "react"
@@ -6,36 +7,38 @@ import { Input } from "@/src/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Label } from "@/src/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
-import { Mail, Loader2, Utensils } from "lucide-react" 
-import { supabase } from "@/lib/supabase"
-import { useSearchParams } from "next/navigation" // 🌟 เพิ่ม import
+import { Mail, Loader2, Utensils } from "lucide-react"
+import { useSearchParams } from "next/navigation"
+import { useAuth } from "@/src/providers/auth-provider" // 🌟 เปลี่ยนมาใช้ Provider แทนการอิมพอร์ตตรงๆ
 
 export function LoginPage() {
   const searchParams = useSearchParams()
-  const next = searchParams.get('next') || '/' // 🌟 ดึงค่าเป้าหมาย
+  const next = searchParams.get('next') || '/'
   const [email, setEmail] = useState("")
   const [isMagicLinkLoading, setIsMagicLinkLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const { toast } = useToast()
 
+  // 🌟 ดึง supabase มาจาก AuthProvider เพื่อให้ State Sync กันทั้งแอป
+  const { supabase } = useAuth()
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
       const error = urlParams.get('error');
       const errorDescription = urlParams.get('error_description');
-      
+
       if (error) {
         setTimeout(() => {
-          toast({ 
-            title: "❌ เข้าสู่ระบบไม่สำเร็จ", 
-            description: errorDescription 
-              ? decodeURIComponent(errorDescription.replace(/\+/g, ' ')) 
-              : "ลิงก์อาจหมดอายุ หรือเกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง", 
-            variant: "destructive" 
+          toast({
+            title: "❌ เข้าสู่ระบบไม่สำเร็จ",
+            description: errorDescription
+              ? decodeURIComponent(errorDescription.replace(/\+/g, ' '))
+              : "ลิงก์อาจหมดอายุ หรือเกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
+            variant: "destructive"
           });
         }, 100);
-        
+
         window.history.replaceState(null, '', window.location.pathname);
       }
     }
@@ -52,7 +55,6 @@ export function LoginPage() {
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        // 🌟 แนบ next ไปกับ Callback URL ด้วย
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${next}`,
       },
     })
@@ -61,7 +63,7 @@ export function LoginPage() {
       toast({ title: "❌ เกิดข้อผิดพลาด", description: error.message, variant: "destructive" })
     } else {
       toast({ title: "✅ ส่งอีเมลสำเร็จ", description: "กรุณาตรวจสอบกล่องจดหมายของคุณเพื่อเข้าสู่ระบบ" })
-      setEmail("") 
+      setEmail("")
     }
     setIsMagicLinkLoading(false)
   }
@@ -71,7 +73,6 @@ export function LoginPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        // 🌟 ส่ง next ติดไปใน callback URL
         redirectTo: `${window.location.origin}/auth/callback?next=${next}`,
       },
     })
@@ -88,7 +89,7 @@ export function LoginPage() {
       <Card className="w-full max-w-md shadow-xl border-border/60 overflow-hidden bg-card">
         {/* แถบสีด้านบนปรับเป็นโทนสีอาหาร (ส้ม-แดง-เหลือง) */}
         <div className="h-1.5 w-full bg-gradient-to-r from-orange-400 via-red-500 to-yellow-500"></div>
-        
+
         <CardHeader className="space-y-2 text-center pb-6 pt-8">
           <CardTitle className="text-2xl font-extrabold tracking-tight text-foreground flex items-center justify-center gap-2">
             <Utensils className="h-6 w-6 text-orange-500" />
@@ -101,7 +102,7 @@ export function LoginPage() {
         <CardContent className="space-y-6 px-6 sm:px-8 pb-8">
 
           {/* 🌟 ส่วนที่ 1: ปุ่ม Google Login */}
-          <Button 
+          <Button
             type="button"
             className="w-full h-12 text-white text-base font-medium shadow-md transition-transform hover:-translate-y-0.5"
             style={{ backgroundColor: '#4285F4' }} // สีน้ำเงิน Google ยังคงไว้
@@ -139,18 +140,18 @@ export function LoginPage() {
           <form onSubmit={handleMagicLink} className="space-y-4">
             <div className="space-y-2 text-left">
               <Label htmlFor="email" className="text-foreground font-medium">ระบุอีเมลของคุณ</Label>
-              <Input 
-                id="email" 
-                type="email" 
-                placeholder="name@example.com" 
+              <Input
+                id="email"
+                type="email"
+                placeholder="name@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="h-12 bg-background border-input focus-visible:ring-ring"
                 disabled={isMagicLinkLoading || isGoogleLoading}
               />
             </div>
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               variant="outline"
               className="w-full h-12 border-input text-foreground hover:bg-accent hover:text-accent-foreground shadow-sm font-medium"
               disabled={isMagicLinkLoading || isGoogleLoading}
