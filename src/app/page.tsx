@@ -23,8 +23,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useMenuStore } from "@/src/store/useMenuStore";
 import { useMenuData } from "@/src/hooks/useMenuData";
 import { Button } from "@/src/components/ui/button";
-import { Heart } from "lucide-react";
-import { useAuth } from "@/src/providers/auth-provider"; 
+import { Heart, Loader2 } from "lucide-react";
+import { useAuth } from "@/src/providers/auth-provider";
 
 const TOP_THREE = getTopSpenders(3);
 
@@ -44,7 +44,8 @@ export default function HomePage() {
   const [isSpinning, setIsSpinning] = useState(false);
   const [showResult, setShowResult] = useState(false);
 
-  const { user, isLoading: isAuthLoading } = useAuth(); 
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const [isNavigating, setIsNavigating] = useState(false); // 🌟 เพิ่ม State บอกว่ากำลังเปลี่ยนหน้า
 
   const filteredMenus = useMemo(() => {
     return menus.filter((m) => {
@@ -90,16 +91,17 @@ export default function HomePage() {
   }, []);
 
   const handleDonateClick = () => {
+    // ถ้าระบบยังเช็ค Auth ไม่เสร็จ ให้หยุดรอก่อน (ป้องกันการตัดสินใจพลาด)
     if (isAuthLoading) return;
     
-    // 🌟 ตามเอกสาร System Flow: ถ้ายังไม่ล็อกอิน -> ไปหน้า Login พร้อม next
+    setIsNavigating(true); // ป้องกันผู้ใช้กดปุ่มซ้ำรัวๆ
+
+    // 🌟 ให้ Middleware เป็นคนตัดสินใจทุกอย่าง เราแค่ดันไปหน้าเป้าหมาย
     if (!user) {
       router.push('/login?next=/donate');
-      return;
+    } else {
+      router.push('/donate');
     }
-    
-    // ✅ ถ้าล็อกอินแล้ว middleware จะจัดการ profile check ให้
-    router.push('/donate');
   };
 
   return (
@@ -123,11 +125,16 @@ export default function HomePage() {
 
             <Button
               onClick={handleDonateClick}
-            
+              disabled={isAuthLoading || isNavigating} // 🌟 ล็อกปุ่มตอนโหลด Auth หรือตอนกำลังเปลี่ยนหน้า
+
               className="w-full h-14 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold text-lg shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 rounded-xl disabled:opacity-70"
             >
-              <Heart className="w-5 h-5 fill-white animate-pulse" />
-              {isAuthLoading ? "กำลังเตรียมระบบ..." : "โดเนทขึ้นจอ!"}
+              {isAuthLoading || isNavigating ? (
+                <Loader2 className="w-5 h-5 animate-spin" /> // 🌟 โชว์วงล้อหมุนตอนกำลังคิด
+              ) : (
+                <Heart className="w-5 h-5 fill-white animate-pulse" />
+              )}
+              {isAuthLoading ? "กำลังเช็คสถานะ..." : isNavigating ? "กำลังพาท่านไป..." : "โดเนทขึ้นจอ!"}
             </Button>
 
             <TopSpendersPodium topThree={TOP_THREE} />
@@ -158,7 +165,7 @@ export default function HomePage() {
         onClose={handleCloseResult}
       />
 
-      
+
       <FunFactToast />
       <StickyFooterAd />
     </main>

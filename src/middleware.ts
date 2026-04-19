@@ -29,16 +29,16 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   const url = request.nextUrl
   
-  const currentNext = url.searchParams.get("next")
-  const targetPath = currentNext || url.pathname
-
+  // 🌟 ดึงค่าพารามิเตอร์ next (ถ้ามี)
+  const nextParam = url.searchParams.get("next")
+  
   // =========================
-  // 🔐 PROTECTED: /login (แก้ปัญหาล็อกอินแล้วค้างอยู่หน้าเดิม)
+  // 🔐 PROTECTED: /login
   // =========================
   if (url.pathname.startsWith("/login")) {
     if (user) {
-      // ถ้าล็อกอินแล้ว ให้เด้งไปหน้าที่ตั้งใจไว้ หรือหน้าแรกทันที
-      const redirectUrl = new URL(targetPath !== "/login" ? targetPath : "/", request.url)
+      // 🌟 ถ้าล็อกอินอยู่แล้ว ดันไปหน้าเป้าหมาย (หรือหน้าแรกถ้าไม่มี)
+      const redirectUrl = new URL(nextParam || "/", request.url)
       return NextResponse.redirect(redirectUrl)
     }
     return supabaseResponse
@@ -49,11 +49,13 @@ export async function middleware(request: NextRequest) {
   // =========================
   if (url.pathname.startsWith("/donate")) {
     if (!user) {
+      // 🌟 ถ้ายังไม่ล็อกอิน เตะไปหน้า Login แล้วแปะป้ายว่า "เดี๋ยวกลับมา /donate นะ"
       const redirectUrl = new URL("/login", request.url)
-      redirectUrl.searchParams.set("next", targetPath)
+      redirectUrl.searchParams.set("next", "/donate")
       return NextResponse.redirect(redirectUrl)
     }
 
+    // ล็อกอินแล้ว -> เช็คชื่อ
     const { data: profile } = await supabase
       .from("users")
       .select("name")
@@ -61,8 +63,9 @@ export async function middleware(request: NextRequest) {
       .single()
 
     if (!profile?.name) {
+      // 🌟 ถ้าไม่มีชื่อ เตะไปหน้า Setup แล้วแปะป้ายว่า "เสร็จแล้วไป /donate นะ"
       const redirectUrl = new URL("/profile/setup", request.url)
-      redirectUrl.searchParams.set("next", targetPath)
+      redirectUrl.searchParams.set("next", "/donate")
       return NextResponse.redirect(redirectUrl)
     }
   }
@@ -72,9 +75,9 @@ export async function middleware(request: NextRequest) {
   // =========================
   if (url.pathname.startsWith("/profile/setup")) {
     if (!user) {
-      const redirectUrl = new URL("/login", request.url)
-      redirectUrl.searchParams.set("next", targetPath)
-      return NextResponse.redirect(redirectUrl)
+      // 🌟 ถ้าทะลึ่งเข้าหน้านี้แต่ไม่ได้ล็อกอิน ให้เด้งไปหน้าแรก
+      // (เพราะเราให้ login ก่อนค่อยมา setup อยู่แล้ว)
+      return NextResponse.redirect(new URL("/", request.url))
     }
   }
 
