@@ -110,7 +110,7 @@ export default function HomePage() {
         <Header donators={DONATORS} />
 
         <div className="mb-4"><LiveStatsBar /></div>
-        <div className="mb-4"><DonatorMarquee donators={DONATORS} /></div>
+        <div className="mb-4"><DonatorMarquee /></div>
 
         <div className="mb-6"><QuickStatsCards menus={menus} /></div>
         <div className="mb-6"><BannerAd position="middle" /></div>
