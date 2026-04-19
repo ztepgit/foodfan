@@ -37,7 +37,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (!mounted) return
 
-        if (session?.user) {
+        // 🌟 เพิ่มการเช็คว่า user มี id จริงๆ (ไม่ใช่แค่ object เปล่าๆ)
+        if (session?.user?.id) {
           setUser(session.user)
           setIsLoading(false)
           return
@@ -51,7 +52,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           console.warn("Auth Init Warning:", error.message)
         }
 
-        setUser(user ?? null)
+        // 🌟 เช็คว่า user มี id จริงๆ
+        setUser(user?.id ? user : null)
       } catch (error) {
         console.error("Unexpected Auth Error:", error)
         if (mounted) setUser(null)
@@ -66,15 +68,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (!mounted) return
-        
-        // อัปเดต State ทันทีที่เกิด Event (Login/Logout/Refresh)
-        setUser(session?.user ?? null)
+
+        // 🌟 พระเอกอยู่ตรงนี้: เช็คให้ชัวร์ว่า session.user มี ID จริงๆ 
+        // ถ้าเป็น Object ว่างๆ ไม่มี ID จะถูกปรับให้เป็น null ทันที!
+        const validUser = session?.user?.id ? session.user : null;
+
+        setUser(validUser)
         setIsLoading(false)
 
-        // 🌟 เพิ่มความชัวร์: ถ้าเป็น Event SIGN_IN ให้สั่ง Refresh เบาๆ แบบแบ็คกราวด์
-        // เพื่อให้ Server Components ทั้งแอปดึง Cookie ใหม่ไปใช้
         if (event === 'SIGNED_IN') {
-           router.refresh();
+          router.refresh();
         }
       }
     )
@@ -86,11 +89,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase, router])
 
   const signOut = async () => {
-    setIsLoading(true) 
+    setIsLoading(true)
     await supabase.auth.signOut()
     setUser(null)
-    setIsLoading(false) 
-    
+    setIsLoading(false)
+
     // 🌟 บังคับ Refresh และพากลับหน้าแรก เพื่อเคลียร์ทุกอย่างให้สะอาดหมดจด เหมือนใน esyq!
     router.push('/')
     router.refresh()
