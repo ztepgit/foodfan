@@ -7,12 +7,12 @@ import { useDonationQueue } from "@/src/store/donation-queue";
 import { useAuth } from "@/src/providers/auth-provider"; // ดึง supabase client จาก AuthProvider
 
 export function useDonationsRealtime() {
-  const { supabase } = useAuth();
+  const { supabase, user } = useAuth(); // 🌟 ดึง user มาด้วยเพื่อเช็ค isSelf
   const setInitial = useDonationQueue((s) => s.setInitial);
   const addDonation = useDonationQueue((s) => s.addDonation);
 
   // 1. INITIAL FETCH: ดึง 30 คนล่าสุด
-  useQuery({
+  const { isLoading, data: queryData } = useQuery({
     queryKey: ["latest-donations"],
     queryFn: async () => {
       // ดึงจากตาราง donations โดยดึงชื่อคนโดเนทมาด้วย
@@ -40,11 +40,19 @@ export function useDonationsRealtime() {
         name: d.users?.name || "ผู้สนับสนุนใจดี",
         amount: d.amount,
         createdAt: d.created_at,
+        isSelf: false // ค่า Initial ไม่ต้อง Highlight (หลีกเลี่ยงกระพริบตอนโหลดหน้าแรก)
       }));
     },
     staleTime: 1000 * 30, // 30 วินาที
     refetchOnWindowFocus: false,
-  }).data && setInitial(useQuery({ queryKey: ["latest-donations"] }).data as any); // Set ค่าตั้งต้นเมื่อโหลดเสร็จ
+  });
+
+  // ใช้ useEffect ฝังค่า Initial อย่างปลอดภัย (ไม่กวน render phase)
+  useEffect(() => {
+    if (queryData) {
+      setInitial(queryData as any);
+    }
+  }, [queryData, setInitial]);
 
   // 2. REALTIME LAYER: ดักฟังคนโดเนทใหม่
   useEffect(() => {
@@ -67,11 +75,15 @@ export function useDonationsRealtime() {
             .eq('id', payload.new.user_id)
             .single();
 
+          const donorName = userData?.name || "ผู้สนับสนุนใจดี";
+
           const newDonation = {
             id: payload.new.id,
-            name: userData?.name || "ผู้สนับสนุนใจดี",
+            name: donorName,
             amount: payload.new.amount,
             createdAt: payload.new.created_at,
+            // 🌟 เช็คว่า User ID ที่เพิ่งจ่ายตัง ตรงกับ User ที่ล็อกอินในเครื่องนี้ไหม
+            isSelf: payload.new.user_id === user?.id 
           };
 
           // โยนเข้า Zustand Store ทันที
@@ -83,5 +95,7 @@ export function useDonationsRealtime() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [supabase, addDonation]);
+  }, [supabase, addDonation, user?.id]);
+
+  return { isLoading }; // 🌟 ส่ง isLoading ออกไปให้ Component ใช้
 }
