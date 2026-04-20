@@ -11,12 +11,12 @@ export function useDonationsRealtime() {
   const setInitial = useDonationQueue((s) => s.setInitial);
   const addDonation = useDonationQueue((s) => s.addDonation);
 
-  // 1. INITIAL FETCH: ดึง 30 คนล่าสุด
+  // 1. INITIAL FETCH
   const { isLoading, data: queryData } = useQuery({
-    queryKey: ["latest-donations"],
+    queryKey: ["latest-donators"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('donations')
+        .from("donators")
         .select(`
           id,
           amount,
@@ -27,79 +27,87 @@ export function useDonationsRealtime() {
             avatar_url
           )
         `)
-        .eq('status', 'verified')
-        .order('created_at', { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(30);
 
       if (error) throw error;
 
-      return data.map((d: any) => ({
+      return (data || []).map((d: any) => ({
         id: d.id,
         name: d.users?.name || "ผู้สนับสนุนใจดี",
         amount: d.amount,
         createdAt: d.created_at,
-        isSelf: false
+        isSelf: false,
       }));
     },
     staleTime: 1000 * 30,
     refetchOnWindowFocus: false,
   });
 
+  // 🔥 กัน overwrite realtime (merge ให้ถูกต้องโดยไม่ส่ง Function เข้า setInitial)
   useEffect(() => {
-    if (queryData) {
-      setInitial(queryData as any);
-    }
+    if (!queryData) return;
+
+    // 🌟 ดึงค่าล่าสุดจาก Store โดยตรงเพื่อเอามา Merge
+    const currentQueue = useDonationQueue.getState().queue;
+    const map = new Map(currentQueue.map((d) => [d.id, d]));
+    
+    queryData.forEach((d: any) => {
+      if (!map.has(d.id)) {
+        map.set(d.id, d);
+      }
+    });
+
+    // แปลงกลับเป็น Array แล้วเรียงลำดับใหม่ให้แน่ใจว่าอันใหม่สุดอยู่บนเสมอ
+    const mergedArray = Array.from(map.values()).sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+
+    setInitial(mergedArray);
   }, [queryData, setInitial]);
 
-  // 2. REALTIME LAYER: ดักฟังคนโดเนทใหม่
+  // 2. REALTIME
   useEffect(() => {
     const channel = supabase
-      .channel('public:donations')
+      .channel("public:donators")
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: '*', // ดักฟังทุก Event
-          schema: 'public',
-          table: 'donations',
+          event: "INSERT", // 🔥 เอาเฉพาะ insert กัน event ซ้ำ
+          schema: "public",
+          table: "donators",
         },
         async (payload) => {
-          // 🚨 สายสืบที่ 1: ดักดูว่ามี Event เด้งเข้ามาไหม (ถ้าไม่เด้ง แปลว่าลืมเปิด Replication ใน Supabase)
-          console.log("🔥 REALTIME PAYLOAD RECEIVED:", payload);
+          console.log("🔥 REALTIME PAYLOAD:", payload);
+
+          if (!payload.new) return;
 
           const row = payload.new as any;
-          if (!row || row.status !== 'verified') {
-            console.log("⚠️ Ignored: Not verified or empty row");
-            return;
-          }
 
-          // 🚨 สายสืบที่ 2: ดักจับ RLS Error เผื่อว่าระบบบล็อกไม่ให้ดึงชื่อ
+          // 🔥 ใช้ maybeSingle กัน error ถ้า user ไม่มี
           const { data: userData, error: userError } = await supabase
-            .from('users')
-            .select('name, avatar_url')
-            .eq('id', row.user_id)
-            .single();
+            .from("users")
+            .select("name, avatar_url")
+            .eq("id", row.user_id)
+            .maybeSingle();
 
           if (userError) {
-            console.error("❌ RLS Blocked User Fetch:", userError);
+            console.error("❌ USER FETCH ERROR:", userError);
           }
-
-          const donorName = userData?.name || "ผู้สนับสนุนใจดี";
 
           const newDonation = {
             id: row.id,
-            name: donorName,
+            name: userData?.name || "ผู้สนับสนุนใจดี",
             amount: row.amount,
-            createdAt: row.created_at,
-            isSelf: row.user_id === user?.id
+            createdAt: row.created_at || new Date().toISOString(),
+            isSelf: row.user_id === user?.id,
           };
 
-          // 🚨 สายสืบที่ 3: เช็คว่าดันเข้า Zustand สำเร็จ
-          console.log("✅ ADDING TO ZUSTAND:", newDonation);
+          console.log("✅ ADDING:", newDonation);
           addDonation(newDonation);
         }
       )
       .subscribe((status) => {
-        // 🚨 สายสืบที่ 4: เช็คสถานะการเชื่อมต่อ (ต้องขึ้น SUBSCRIBED)
         console.log("📡 REALTIME STATUS:", status);
       });
 
