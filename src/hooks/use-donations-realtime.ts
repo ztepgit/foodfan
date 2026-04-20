@@ -51,32 +51,37 @@ export function useDonationsRealtime() {
     }
   }, [queryData, setInitial]);
 
-  // 2. REALTIME LAYER: ดักฟังคนโดเนทใหม่ (รองรับทั้งระบบจ่ายเงินช้าและเร็ว)
+  // 2. REALTIME LAYER: ดักฟังคนโดเนทใหม่
   useEffect(() => {
     const channel = supabase
       .channel('public:donations')
       .on(
         'postgres_changes',
         {
-          // 🌟 1. ดักฟังทุก Event (INSERT, UPDATE) 
-          event: '*',
+          event: '*', // ดักฟังทุก Event
           schema: 'public',
           table: 'donations',
-          // 🌟 2. ลบ filter ออก เพื่อให้ดักฟังได้แม้ตอนแรกจะเป็น pending
         },
         async (payload) => {
-          // ดึงแถวข้อมูลใหม่มาเช็ค
+          // 🚨 สายสืบที่ 1: ดักดูว่ามี Event เด้งเข้ามาไหม (ถ้าไม่เด้ง แปลว่าลืมเปิด Replication ใน Supabase)
+          console.log("🔥 REALTIME PAYLOAD RECEIVED:", payload);
+
           const row = payload.new as any;
+          if (!row || row.status !== 'verified') {
+            console.log("⚠️ Ignored: Not verified or empty row");
+            return;
+          }
 
-          // 🌟 3. กรองฝั่ง Client: เอาเฉพาะที่ถูกลบไปแล้วมีข้อมูล หรือสถานะเพิ่งเปลี่ยนเป็น verified
-          if (!row || row.status !== 'verified') return;
-
-          // ไปดึงชื่อคนโดเนทมา (ใช้ Single เพื่อความเร็ว)
-          const { data: userData } = await supabase
+          // 🚨 สายสืบที่ 2: ดักจับ RLS Error เผื่อว่าระบบบล็อกไม่ให้ดึงชื่อ
+          const { data: userData, error: userError } = await supabase
             .from('users')
             .select('name, avatar_url')
             .eq('id', row.user_id)
             .single();
+
+          if (userError) {
+            console.error("❌ RLS Blocked User Fetch:", userError);
+          }
 
           const donorName = userData?.name || "ผู้สนับสนุนใจดี";
 
@@ -88,12 +93,15 @@ export function useDonationsRealtime() {
             isSelf: row.user_id === user?.id
           };
 
-          // โยนเข้า Zustand Store ทันที 
-          // (ไม่ต้องห่วงเรื่องข้อมูลซ้ำเพราะใน store มี if (state.queue.find) กันไว้แล้ว)
+          // 🚨 สายสืบที่ 3: เช็คว่าดันเข้า Zustand สำเร็จ
+          console.log("✅ ADDING TO ZUSTAND:", newDonation);
           addDonation(newDonation);
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        // 🚨 สายสืบที่ 4: เช็คสถานะการเชื่อมต่อ (ต้องขึ้น SUBSCRIBED)
+        console.log("📡 REALTIME STATUS:", status);
+      });
 
     return () => {
       supabase.removeChannel(channel);
