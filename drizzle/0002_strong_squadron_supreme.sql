@@ -1,0 +1,1 @@
+ALTER TABLE "donators" ADD COLUMN "name" text;

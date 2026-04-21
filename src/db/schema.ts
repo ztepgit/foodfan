@@ -1,5 +1,5 @@
 // src/db/schema.ts
-import { pgTable, text, integer, boolean, timestamp, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, boolean, timestamp, uuid, decimal } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   // ใช้ ID แบบ UUID เพื่อให้ตรงกับ auth.users ของ Supabase
@@ -31,10 +31,28 @@ export const spinLogs = pgTable("spin_logs", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// 🌟 เพิ่มตาราง donators สำหรับระบบสนับสนุนนักพัฒนา
+export const payments = pgTable("payments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: 'set null' }),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  slipUrl: text("slip_url"),
+  // สถานะ: pending, verified, rejected
+  status: text("status").default("pending").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  verifiedAt: timestamp("verified_at"),
+  // เผื่อเก็บ Reference ID จากธนาคารในอนาคต
+  bankRef: text("bank_ref"),
+});
+
+// 🌟 แก้ไขตาราง donators ให้เชื่อมกับ users และ payments (เพื่อความถูกต้องของข้อมูลและ Realtime)
 export const donators = pgTable("donators", {
   id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  amount: integer("amount").notNull(),
+  // เชื่อมกับคนจ่าย เพื่อให้ Query ไปดึงชื่อและรูปมาได้
+  userId: uuid("user_id").references(() => users.id, { onDelete: 'set null' }),
+  name: text("name"),
+  // avatarUrl: text("avatar_url"),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  // เชื่อมกับตาราง payments เพื่อให้รู้ว่าสลิปไหนอนุมัติ
+  paymentId: uuid("payment_id").references(() => payments.id, { onDelete: 'set null' }), 
 });
