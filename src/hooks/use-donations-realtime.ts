@@ -15,18 +15,10 @@ export function useDonationsRealtime() {
   const { isLoading, data: queryData } = useQuery({
     queryKey: ["latest-donators"],
     queryFn: async () => {
+      // 🌟 1. ไม่ต้อง JOIN กับ users แล้ว! ดึงฟิลด์ name, avatar_url จาก donators ได้เลย
       const { data, error } = await supabase
         .from("donators")
-        .select(`
-          id,
-          amount,
-          created_at,
-          user_id,
-          users (
-            name,
-            avatar_url
-          )
-        `)
+        .select("id, amount, created_at, user_id, name, avatar_url")
         .order("created_at", { ascending: false })
         .limit(30);
 
@@ -34,7 +26,8 @@ export function useDonationsRealtime() {
 
       return (data || []).map((d: any) => ({
         id: d.id,
-        name: d.users?.name || "ผู้สนับสนุนใจดี",
+        name: d.name || "ผู้สนับสนุนใจดี", // 🌟 ใช้ d.name ตรงๆ
+        avatarUrl: d.avatar_url, // 🌟 ดึงรูปมาด้วย
         amount: d.amount,
         createdAt: d.created_at,
         isSelf: false,
@@ -77,27 +70,18 @@ export function useDonationsRealtime() {
           schema: "public",
           table: "donators",
         },
-        async (payload) => {
+        (payload) => { // 🌟 2. เปลี่ยนเป็น Sync function ธรรมดา (ลบ async ออก)
           console.log("🔥 REALTIME PAYLOAD:", payload);
 
           if (!payload.new) return;
 
           const row = payload.new as any;
 
-          // 🔥 ใช้ maybeSingle กัน error ถ้า user ไม่มี
-          const { data: userData, error: userError } = await supabase
-            .from("users")
-            .select("name, avatar_url")
-            .eq("id", row.user_id)
-            .maybeSingle();
-
-          if (userError) {
-            console.error("❌ USER FETCH ERROR:", userError);
-          }
-
+          // 🌟 3. ลบการ fetch users ออกให้หมด! เพราะชื่อและรูปมันเด้งมาพร้อม payload.new แล้ว!
           const newDonation = {
             id: row.id,
-            name: userData?.name || "ผู้สนับสนุนใจดี",
+            name: row.name || "ผู้สนับสนุนใจดี", // 🌟 ใช้ row.name
+            avatarUrl: row.avatar_url, // 🌟 ใช้ row.avatar_url
             amount: row.amount,
             createdAt: row.created_at || new Date().toISOString(),
             isSelf: row.user_id === user?.id,

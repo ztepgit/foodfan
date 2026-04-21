@@ -9,8 +9,7 @@ import { revalidatePath } from "next/cache"
 export async function verifyAndSaveDonation(amount: number) {
   try {
     const cookieStore = await cookies()
-    
-    
+
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -34,7 +33,7 @@ export async function verifyAndSaveDonation(amount: number) {
       return { success: false, error: "กรุณาเข้าสู่ระบบก่อนดำเนินการ" }
     }
 
-    // ดึงชื่อและรูปภาพจากโปรไฟล์จริงมาเตรียมไว้โชว์ในแบนเนอร์ขอบคุณ
+    // ดึงชื่อและรูปภาพจากโปรไฟล์จริงมาเตรียมไว้โชว์ในแบนเนอร์ขอบคุณ และทำ Snapshot
     const { data: profile } = await supabase
       .from('users')
       .select('name, avatar_url')
@@ -67,18 +66,20 @@ export async function verifyAndSaveDonation(amount: number) {
     // ==========================================
     // ✅ Step 3: อัปเดต Payment เป็น Verified และเพิ่มลง Donators
     // ==========================================
-    
+
     // 3.1 อัปเดตสถานะบิล
     await supabase
       .from('payments')
       .update({ status: 'verified', verified_at: new Date().toISOString() })
       .eq('id', paymentRecord.id);
 
-    // 3.2 🌟 เอาชื่อขึ้นป้ายไฟ! (Insert ลงตาราง donators ตาม Schema ใหม่)
+    // 3.2 🌟 เอาชื่อขึ้นป้ายไฟ! (Insert ลงตาราง donators แบบ EVENT SNAPSHOT)
     const { error: donatorError } = await supabase
       .from('donators')
       .insert({
         user_id: user.id,
+        name: profile?.name || "ผู้สนับสนุนใจดี", // 🌟 ฝังชื่อ Snapshot ตอนบริจาคลงไปเลย
+        avatar_url: profile?.avatar_url,         // 🌟 ฝังรูป Snapshot ลงไปด้วย
         amount: amount,
         payment_id: paymentRecord.id, // ผูกไว้เผื่อเช็คย้อนหลัง
         created_at: new Date().toISOString()
@@ -86,11 +87,11 @@ export async function verifyAndSaveDonation(amount: number) {
 
     if (donatorError) throw donatorError;
 
-   
+    // รีเฟรช Cache หน้าแรก
     revalidatePath('/');
 
-    return { 
-      success: true, 
+    return {
+      success: true,
       donorName: profile?.name || "ผู้สนับสนุนใจดี",
       donorAvatar: profile?.avatar_url
     }
