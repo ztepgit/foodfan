@@ -2,6 +2,7 @@
 "use server"
 
 import { createServerClient } from '@supabase/ssr'
+import { createClient } from '@supabase/supabase-js' // 🌟 นำเข้าตัวนี้มาเพื่อทำ Admin Client
 import { cookies } from 'next/headers'
 import { revalidatePath } from "next/cache"
 
@@ -10,6 +11,7 @@ export async function verifyAndSaveDonation(amount: number) {
   try {
     const cookieStore = await cookies()
 
+    // 🌟 Client สำหรับ User (ติดเงื่อนไข RLS)
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -27,22 +29,29 @@ export async function verifyAndSaveDonation(amount: number) {
       }
     )
 
+    // 🌟 Admin Client สำหรับเจาะทะลุ RLS (ใช้เฉพาะใน Server เท่านั้น)
+    const supabaseAdmin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY! // ⚠️ ต้องแน่ใจว่ามีค่านี้ใน .env.local
+    )
+
     // 1. เช็คสิทธิ์ผู้ใช้ (ป้องกันคนไม่ได้ล็อกอินยิง API เข้ามา)
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
       return { success: false, error: "กรุณาเข้าสู่ระบบก่อนดำเนินการ" }
     }
 
-    // ดึงชื่อและรูปภาพจากโปรไฟล์จริงมาเตรียมไว้โชว์ในแบนเนอร์ขอบคุณ และทำ Snapshot
+    // ดึงชื่อและรูปภาพจากโปรไฟล์จริง (ใช้ Client ธรรมดาได้เพราะเราตั้งให้อ่านได้)
     const { data: profile } = await supabase
       .from('users')
       .select('name, avatar_url')
       .eq('id', user.id)
-      .single()
+      .maybeSingle() // 🌟 ใช้ maybeSingle เผื่อหาไม่เจอจะได้ไม่พัง
 
     // ==========================================
     // 📝 Step 1: สร้าง Payment Request (สถานะ Pending)
     // ==========================================
+    // User ทั่วไปสามารถ Insert ลง payments ได้ (ตาม RLS ที่เราเขียนไว้)
     const { data: paymentRecord, error: paymentError } = await supabase
       .from('payments')
       .insert({
@@ -57,7 +66,7 @@ export async function verifyAndSaveDonation(amount: number) {
     if (paymentError) throw paymentError;
 
     // ==========================================
-    // 🔍 Step 2: จำลองการ Verify (หน่วงเวลา 1.5 วิ เหมือนเช็คสลิปจริง)
+    // 🔍 Step 2: จำลองการ Verify (หน่วงเวลา 1.5 วิ)
     // ==========================================
     await new Promise(resolve => setTimeout(resolve, 1500));
 
@@ -67,21 +76,23 @@ export async function verifyAndSaveDonation(amount: number) {
     // ✅ Step 3: อัปเดต Payment เป็น Verified และเพิ่มลง Donators
     // ==========================================
 
-    // 3.1 อัปเดตสถานะบิล
-    await supabase
+    // 3.1 อัปเดตสถานะบิล (🌟 ต้องใช้ Admin Client เจาะ RLS)
+    const { error: updateError } = await supabaseAdmin
       .from('payments')
       .update({ status: 'verified', verified_at: new Date().toISOString() })
       .eq('id', paymentRecord.id);
 
-    // 3.2 🌟 เอาชื่อขึ้นป้ายไฟ! (Insert ลงตาราง donators แบบ EVENT SNAPSHOT)
-    const { error: donatorError } = await supabase
+    if (updateError) throw updateError;
+
+    // 3.2 🌟 เอาชื่อขึ้นป้ายไฟ! (🌟 ต้องใช้ Admin Client เจาะ RLS)
+    const { error: donatorError } = await supabaseAdmin
       .from('donators')
       .insert({
         user_id: user.id,
-        name: profile?.name || "ผู้สนับสนุนใจดี", // 🌟 ฝังชื่อ Snapshot ตอนบริจาคลงไปเลย
-        avatar_url: profile?.avatar_url,         // 🌟 ฝังรูป Snapshot ลงไปด้วย
+        name: profile?.name || "ผู้สนับสนุนใจดี",
+        avatar_url: profile?.avatar_url,
         amount: amount,
-        payment_id: paymentRecord.id, // ผูกไว้เผื่อเช็คย้อนหลัง
+        payment_id: paymentRecord.id,
         created_at: new Date().toISOString()
       });
 

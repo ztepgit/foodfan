@@ -49,6 +49,7 @@ export interface Donator {
   amount?: number;
   createdAt: string;
   isSelf?: boolean;
+  avatarUrl?: string | null;
 }
 
 export interface SiteStats {
