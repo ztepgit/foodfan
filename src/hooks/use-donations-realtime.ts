@@ -2,105 +2,85 @@
 "use client";
 
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useDonationQueue } from "@/src/store/donation-queue";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLeaderboardStore } from "@/src/store/donation-queue";
 import { useAuth } from "@/src/providers/auth-provider";
+import { groupDonators } from "@/src/lib/group-donators";
 
 export function useDonationsRealtime() {
   const { supabase, user } = useAuth();
-  const setInitial = useDonationQueue((s) => s.setInitial);
-  const addDonation = useDonationQueue((s) => s.addDonation);
+  const queryClient = useQueryClient();
+  
+  const setLeaderboard = useLeaderboardStore((s) => s.setLeaderboard);
+  const setRecentQueue = useLeaderboardStore((s) => s.setRecentQueue);
+  const addToRecentQueue = useLeaderboardStore((s) => s.addToRecentQueue);
 
-  // 1. INITIAL FETCH
-  const { isLoading, data: queryData } = useQuery({
-    queryKey: ["latest-donators"],
+  // 🌟 1. MASTER FETCH: ดึง Data ดิบล่าสุด 1000 รายการ แล้ว Aggregate
+  const { isLoading } = useQuery({
+    queryKey: ["donation-leaderboard"],
     queryFn: async () => {
-      // 🌟 1. ไม่ต้อง JOIN กับ users แล้ว! ดึงฟิลด์ name, avatar_url จาก donators ได้เลย
-      const { data, error } = await supabase
+      // ดึงดิบสำหรับ Leaderboard
+      const { data: rawLeaderboard, error: lbError } = await supabase
         .from("donators")
         .select("id, amount, created_at, user_id, name, avatar_url")
         .order("created_at", { ascending: false })
-        .limit(30);
+        .limit(1000); 
 
-      if (error) throw error;
+      if (lbError) throw lbError;
 
-      return (data || []).map((d: any) => ({
-        id: d.id,
-        userId: d.user_id, // 🌟 เพิ่ม userId ตรงนี้ เพื่อให้ Hall of Fame เอาไปจัดกลุ่มรวมยอดได้
-        name: d.name || "ผู้สนับสนุนใจดี", // 🌟 ใช้ d.name ตรงๆ
-        avatarUrl: d.avatar_url, // 🌟 ดึงรูปมาด้วย
-        amount: d.amount,
-        createdAt: d.created_at,
-        isSelf: false,
+      // SERVER-LIKE AGGREGATION -> โยนเข้า Store
+      const aggregated = groupDonators(rawLeaderboard || []);
+      setLeaderboard(aggregated);
+
+      // ดึงเฉพาะของใหม่ 30 อันเพื่อทำคิว Marquee
+      const recent = (rawLeaderboard || []).slice(0, 30).map((d) => ({
+         id: d.id,
+         userId: d.user_id,
+         name: d.name || "ผู้สนับสนุนใจดี",
+         avatarUrl: d.avatar_url,
+         amount: Number(d.amount),
+         createdAt: d.created_at,
+         isSelf: false, // Initial fetch no highlight
       }));
+      setRecentQueue(recent);
+
+      return true;
     },
-    staleTime: 1000 * 30,
-    refetchOnWindowFocus: false,
+    staleTime: Infinity, // ไม่ดึงเองจนกว่าจะมี Realtime Trigger
   });
 
-  // 🔥 กัน overwrite realtime (merge ให้ถูกต้องโดยไม่ส่ง Function เข้า setInitial)
-  useEffect(() => {
-    if (!queryData) return;
-
-    // 🌟 ดึงค่าล่าสุดจาก Store โดยตรงเพื่อเอามา Merge
-    const currentQueue = useDonationQueue.getState().queue;
-    const map = new Map(currentQueue.map((d) => [d.id, d]));
-    
-    queryData.forEach((d: any) => {
-      if (!map.has(d.id)) {
-        map.set(d.id, d);
-      }
-    });
-
-    // แปลงกลับเป็น Array แล้วเรียงลำดับใหม่ให้แน่ใจว่าอันใหม่สุดอยู่บนเสมอ
-    const mergedArray = Array.from(map.values()).sort((a, b) => 
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-
-    setInitial(mergedArray);
-  }, [queryData, setInitial]);
-
-  // 2. REALTIME
+  // 🌟 2. REALTIME INVALIDATION
   useEffect(() => {
     const channel = supabase
       .channel("public:donators")
       .on(
         "postgres_changes",
-        {
-          event: "INSERT", // 🔥 เอาเฉพาะ insert กัน event ซ้ำ
-          schema: "public",
-          table: "donators",
-        },
-        (payload) => { // 🌟 2. เปลี่ยนเป็น Sync function ธรรมดา (ลบ async ออก)
-          console.log("🔥 REALTIME PAYLOAD:", payload);
-
-          if (!payload.new) return;
-
+        { event: "INSERT", schema: "public", table: "donators" },
+        (payload) => {
           const row = payload.new as any;
+          
+          // 1. Invalidate Query เพื่อดึงข้อมูลมาจัดอันดับ Leaderboard ใหม่ทั้งหมดทันที (Single Source of Truth)
+          queryClient.invalidateQueries({ queryKey: ["donation-leaderboard"] });
 
-          // 🌟 3. ลบการ fetch users ออกให้หมด! เพราะชื่อและรูปมันเด้งมาพร้อม payload.new แล้ว!
-          const newDonation = {
+          // 2. เติมของลงคิว Marquee แบบมี Highlight ถ้าเป็นตัวเอง
+          const newItem = {
             id: row.id,
-            userId: row.user_id, // 🌟 เพิ่ม userId ตรงนี้ด้วย สำหรับข้อมูลที่เข้ามาใหม่แบบ Realtime
-            name: row.name || "ผู้สนับสนุนใจดี", // 🌟 ใช้ row.name
-            avatarUrl: row.avatar_url, // 🌟 ใช้ row.avatar_url
-            amount: row.amount,
+            userId: row.user_id,
+            name: row.name || "ผู้สนับสนุนใจดี",
+            avatarUrl: row.avatar_url,
+            amount: Number(row.amount),
             createdAt: row.created_at || new Date().toISOString(),
             isSelf: row.user_id === user?.id,
           };
-
-          console.log("✅ ADDING:", newDonation);
-          addDonation(newDonation);
+          addToRecentQueue(newItem);
         }
       )
-      .subscribe((status) => {
-        console.log("📡 REALTIME STATUS:", status);
-      });
+      .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [supabase, addDonation, user?.id]);
+  }, [supabase, queryClient, addToRecentQueue, user?.id]);
 
   return { isLoading };
 }

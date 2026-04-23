@@ -1,7 +1,7 @@
 // src/components/hall-of-fame-sheet.tsx
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -16,11 +16,10 @@ import { Badge } from "@/src/components/ui/badge";
 import { Trophy, Search, Crown, Medal, Award } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/src/hooks/use-currency"; 
-import type { Donator } from "@/src/types";
-import { groupDonators } from "@/src/lib/group-donators";
+import type { TopSpender } from "@/src/store/donation-queue";
 
 interface HallOfFameSheetProps {
-  donators: Donator[];
+  donators: TopSpender[];
 }
 
 function getRankIcon(rank: number) {
@@ -54,19 +53,14 @@ function useRankBadge() {
   };
 }
 
-export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
+export function HallOfFameSheet({ donators = [] }: HallOfFameSheetProps) {
   const { t } = useI18n();
   const { formatPrice } = useCurrency(); 
   const getRankBadge = useRankBadge();
   const [searchQuery, setSearchQuery] = useState("");
 
-  // 🌟 ใช้ shared function สำหรับการจัดกลุ่ม รวมยอด และดึงรูปโปรไฟล์ล่าสุด
-  const sortedDonators = useMemo(() => {
-    return groupDonators(donators);
-  }, [donators]);
-
-  const filteredDonators = sortedDonators.filter((d) =>
-    d.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredDonators = donators.filter((d) =>
+    d.name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -99,13 +93,13 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
           <div className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3">
             <div className="text-center">
               <p className="text-lg font-bold text-foreground">
-                {sortedDonators.length} 
+                {donators.length} 
               </p>
               <p className="text-xs text-muted-foreground">{t("hallOfFame.supporters")}</p>
             </div>
             <div className="text-center">
               <p className="text-lg font-bold text-secondary">
-                {formatPrice(sortedDonators.reduce((sum, d) => sum + d.totalAmount, 0))}
+                {formatPrice(donators.reduce((sum, d) => sum + (d.totalAmount || 0), 0))}
               </p>
               <p className="text-xs text-muted-foreground">{t("hallOfFame.total")}</p>
             </div>
@@ -113,9 +107,9 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
 
           <ScrollArea className="h-[calc(100vh-280px)]">
             <div className="space-y-1 pr-4">
-              {filteredDonators.map((donator, index) => {
-                const rank = sortedDonators.findIndex(d => d.userId === donator.userId) + 1;
-                const isTopThree = rank <= 3;
+              {filteredDonators.map((donator) => {
+                const rank = donators.findIndex(d => d.userId === donator.userId) + 1;
+                const isTopThree = rank > 0 && rank <= 3;
 
                 return (
                   <div
@@ -144,8 +138,8 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={donator.avatarUrl} alt={donator.name} className="h-full w-full object-cover" />
                       ) : (
-                        <span className="text-sm font-semibold">
-                          {donator.name.charAt(0).toUpperCase()}
+                        <span className="text-sm font-bold">
+                          {donator.name ? donator.name.charAt(0).toUpperCase() : "?"}
                         </span>
                       )}
                     </div>
@@ -153,7 +147,7 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="truncate font-medium text-foreground">
-                          {donator.name}
+                          {donator.name || "Anonymous"}
                         </p>
                         {getRankIcon(rank)}
                       </div>
@@ -164,7 +158,7 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
                       className={`shrink-0 font-semibold ${isTopThree ? "text-secondary" : "text-muted-foreground"
                         }`}
                     >
-                      {formatPrice(donator.totalAmount)}
+                      {formatPrice(donator.totalAmount || 0)}
                     </p>
                   </div>
                 );

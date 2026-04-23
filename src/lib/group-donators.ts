@@ -1,70 +1,71 @@
 // src/lib/group-donators.ts
-import type { Donator } from "@/src/types";
+import type { TopSpender } from "@/src/store/donation-queue";
 
-export interface GroupedDonator {
-  userId: string;
-  name: string;
-  totalAmount: number;
-  avatarUrl?: string | null;
-  lastDonatedAt: string;
-}
+export function groupDonators(rawDonators: any[]): TopSpender[] {
+  if (!rawDonators || !Array.isArray(rawDonators)) return [];
 
-export function groupDonators(donators: Donator[]): GroupedDonator[] {
-  if (!donators || !Array.isArray(donators)) return [];
+  const grouped = rawDonators.reduce((acc: Record<string, TopSpender>, donator) => {
+    // 1. MUST use user_id (Ignore if invalid)
+    const userId = donator.user_id || donator.userId;
+    if (!userId) return acc;
 
-  const grouped = donators.reduce((acc: Record<string, GroupedDonator>, donator) => {
-    // 1. Stable Grouping Key (Fallback to normalized name if no userId)
+    // 2. Safe Parsing
+    const currentAmount = Number(donator.amount) || 0;
     const normalizedName = donator.name?.trim() || "Anonymous";
-    const key = donator.userId || normalizedName.toLowerCase();
     
-    // 2. Safe amount parsing
-    const currentAmount = typeof donator.amount === 'number' 
-      ? donator.amount 
-      : parseFloat(donator.amount as unknown as string) || 0;
+    // Fallback timestamp logic
+    const currentTimestamp = donator.created_at || donator.createdAt;
+    const currentDate = new Date(currentTimestamp);
+    const validDateStr = isNaN(currentDate.getTime()) 
+      ? new Date(0).toISOString() 
+      : currentTimestamp;
 
-    const current = acc[key];
+    const current = acc[userId];
 
     if (!current) {
-      acc[key] = {
-        userId: donator.userId || key, // Always have a valid ID for React keys
+      acc[userId] = {
+        id: userId,
+        userId: userId,
         name: normalizedName,
         totalAmount: currentAmount,
-        avatarUrl: donator.avatarUrl,
-        lastDonatedAt: donator.createdAt || new Date().toISOString(),
+        avatarUrl: donator.avatar_url || donator.avatarUrl,
+        lastDonatedAt: validDateStr,
       };
       return acc;
     }
 
-    // 3. Accumulate total
+    // 3. Accumulate sum
     current.totalAmount += currentAmount;
 
-    // 4. Update to latest profile data safely
-    const newDate = new Date(donator.createdAt || 0).getTime();
-    const oldDate = new Date(current.lastDonatedAt).getTime();
-    const isNewer = newDate >= oldDate;
+    // 4. Update Profile Info based strictly on latest valid timestamp
+    const newTime = new Date(validDateStr).getTime();
+    const oldTime = new Date(current.lastDonatedAt).getTime();
 
-    if (isNewer) {
-      current.lastDonatedAt = donator.createdAt;
-      
-      // Update name only if it's explicitly provided and valid
-      if (donator.name && donator.name.trim() !== "") {
-         current.name = donator.name.trim();
+    // Deterministic Tie-Breaker (If timestamps match, rely on lexical order of user_id)
+    if (newTime > oldTime || (newTime === oldTime && userId > current.userId)) {
+      current.lastDonatedAt = validDateStr;
+
+      if (normalizedName !== "Anonymous") {
+        current.name = normalizedName;
       }
 
-      // Update avatar ONLY if the new one exists (prevent overriding with null)
-      if (donator.avatarUrl && donator.avatarUrl !== "") {
-        current.avatarUrl = donator.avatarUrl;
-      }
-    } else {
-      // Even if the record is older, if current avatar is null but this old one has it, keep the old one
-      if (!current.avatarUrl && donator.avatarUrl) {
-         current.avatarUrl = donator.avatarUrl;
+      const incomingAvatar = donator.avatar_url || donator.avatarUrl;
+      if (incomingAvatar) {
+        current.avatarUrl = incomingAvatar;
       }
     }
 
     return acc;
   }, {});
 
-  // 5. Sort descending by totalAmount
-  return Object.values(grouped).sort((a, b) => b.totalAmount - a.totalAmount);
+  // 5. Final Sorting (Desc totalAmount -> Desc Timestamp -> Asc userId)
+  return Object.values(grouped).sort((a, b) => {
+    if (b.totalAmount !== a.totalAmount) return b.totalAmount - a.totalAmount;
+    
+    const timeA = new Date(a.lastDonatedAt).getTime();
+    const timeB = new Date(b.lastDonatedAt).getTime();
+    if (timeB !== timeA) return timeB - timeA;
+
+    return a.userId.localeCompare(b.userId);
+  });
 }

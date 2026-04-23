@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { Heart, Loader2, Sparkles } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/src/hooks/use-currency";
-import { useDonationQueue } from "@/src/store/donation-queue";
+import { useLeaderboardStore } from "@/src/store/donation-queue"; // 🌟 ใช้ Store ใหม่
 import { useDonationsRealtime } from "@/src/hooks/use-donations-realtime";
 import { cn } from "@/lib/utils";
 
@@ -24,10 +24,10 @@ export function DonatorMarquee() {
 
   const { isLoading } = useDonationsRealtime();
 
-  const queue = useDonationQueue((s) => s.queue);
-  const clearHighlights = useDonationQueue((s) => s.clearHighlights);
+  // 🌟 ดึง recentQueue แทน queue ธรรมดา
+  const queue = useLeaderboardStore((s) => s.recentQueue);
+  const clearHighlights = useLeaderboardStore((s) => s.clearHighlights);
 
-  // 🌟 State เก็บความกว้างของหน้าจอเพื่อคำนวณการวิ่ง (Responsive)
   const [containerWidth, setContainerWidth] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -36,7 +36,6 @@ export function DonatorMarquee() {
       setContainerWidth(containerRef.current.offsetWidth);
     }
     
-    // อัปเดตความกว้างเมื่อมีการย่อขยายหน้าจอ
     const handleResize = () => {
       if (containerRef.current) setContainerWidth(containerRef.current.offsetWidth);
     };
@@ -59,10 +58,8 @@ export function DonatorMarquee() {
     visible = EMPTY_ITEMS as any;
   }
 
-  // 🌟 สร้างคิวที่ยาวพอที่จะล้นจอแน่นอน (ทำซ้ำ 3-4 ชุด)
   const items = [...visible, ...visible, ...visible, ...visible]; 
   
-  // 🌟 คำนวณความเร็ว (ยิ่งคนเยอะ ยิ่งวิ่งนานขึ้นนิดนึง)
   const duration = Math.max(visible.length * 3, 15);
 
   return (
@@ -85,14 +82,12 @@ export function DonatorMarquee() {
         </div>
       )}
 
-      {/* 🌟 ปรับปรุงการคำนวณ Animate ให้เนียนขึ้น */}
       <motion.div
-        className="flex items-center gap-6 pl-40 w-max" // เพิ่ม w-max เพื่อไม่ให้โดนบีบ
+        className="flex items-center gap-6 pl-40 w-max" 
         animate={
           containerWidth > 0 
-            // เลื่อนไปทางซ้ายเท่ากับความกว้างของ 1 ชุด (เพื่อความต่อเนื่อง)
-            ? { x: [0, -((containerWidth * visible.length) / 3)] } // ปรับสูตรการเลื่อน
-            : { x: [0, -1000] } // ค่าเริ่มต้นระหว่างรอวัดความกว้าง
+            ? { x: [0, -((containerWidth * visible.length) / 3)] } 
+            : { x: [0, -1000] } 
         }
         transition={{
           x: { duration: duration, repeat: Infinity, ease: "linear" },
@@ -111,7 +106,6 @@ export function DonatorMarquee() {
                 : "bg-card border-border/40 z-10"
             )}
           >
-            {/* Absolute Attention Layer for isSelf */}
             {donator.isSelf && (
               <div className="absolute inset-0 -z-10 rounded-full bg-orange-400/40 animate-ping opacity-75" />
             )}
@@ -129,7 +123,8 @@ export function DonatorMarquee() {
                 />
               ) : (
                 <span className={cn("text-xs font-semibold", donator.isSelf ? "text-orange-700" : "text-primary")}>
-                  {donator.name.charAt(0).toUpperCase()}
+                  {/* 🌟 ป้องกัน error กรณี name เป็น undefined/null */}
+                  {donator.name ? donator.name.charAt(0).toUpperCase() : "?"}
                 </span>
               )}
             </div>
@@ -139,14 +134,15 @@ export function DonatorMarquee() {
               donator.isSelf ? "text-white font-extrabold tracking-wide drop-shadow-md" : "text-foreground font-medium"
             )}>
               {donator.isSelf && <Sparkles className="h-4 w-4 text-yellow-200 animate-pulse drop-shadow-lg" />}
-              {donator.name}
+              {donator.name || "Anonymous"}
             </span>
             
-            {donator.amount && (
+            {donator.amount !== undefined && (
               <span className={cn(
                 "text-xs", 
                 donator.isSelf ? "text-yellow-100 bg-black/20 px-2 py-0.5 rounded-full font-bold backdrop-blur-sm" : "text-muted-foreground"
               )}>
+                {/* 🌟 ใช้ formatPrice แทนการเรนเดอร์ตัวเลขดิบๆ */}
                 {formatPrice(donator.amount)}
               </span>
             )}

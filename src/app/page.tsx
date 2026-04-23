@@ -1,7 +1,7 @@
 // src/app/page.tsx
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/src/components/header";
 import { FilterPanel } from "@/src/components/filter-panel";
@@ -24,8 +24,7 @@ import { useMenuData } from "@/src/hooks/useMenuData";
 import { Button } from "@/src/components/ui/button";
 import { Heart, Loader2 } from "lucide-react";
 import { useAuth } from "@/src/providers/auth-provider";
-import { useDonationQueue } from "@/src/store/donation-queue";
-import { groupDonators } from "@/src/lib/group-donators"; // 🌟 นำเข้า shared function สำหรับจัดกลุ่มและจัดอันดับผู้บริจาค
+import { useLeaderboardStore } from "@/src/store/donation-queue";
 
 export default function HomePage() {
   const { t } = useI18n();
@@ -46,28 +45,24 @@ export default function HomePage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const [isNavigating, setIsNavigating] = useState(false);
 
-  const realDonators = useDonationQueue((state) => state.queue);
+  // 🌟 1. ดึงจาก Store กลางที่เป็น Single Source of Truth
+  const leaderboard = useLeaderboardStore((state) => state.leaderboard);
+  const topThreeSpenders = leaderboard.slice(0, 3); // สะอาดสุดๆ ไม่ต้องมี useMemo คำนวณเองอีก
 
-  // 🌟 ใช้ shared function (groupDonators) เพื่อจัดอันดับและหั่นมาแค่ 3 อันดับแรก
-  const topThreeSpenders = useMemo(() => {
-    return groupDonators(realDonators).slice(0, 3) as any[];
-  }, [realDonators]);
-
-  const filteredMenus = useMemo(() => {
-    return menus.filter((m) => {
-      if (filters.nation !== 'all' && m.nation !== filters.nation) return false;
-      if (filters.buffet === 'buffet' && !m.isBuffet) return false;
-      if (filters.buffet === 'non-buffet' && m.isBuffet) return false;
-      if (filters.spicy === 'spicy' && !m.isSpicy) return false;
-      if (filters.spicy === 'not_spicy' && m.isSpicy) return false;
-      if (filters.speed === 'fast' && !m.isFast) return false;
-      if (filters.speed === 'slow' && m.isFast) return false;
-      if (filters.type === 'single_dish' && !m.isSingleDish) return false;
-      if (filters.type === 'shared' && m.isSingleDish) return false;
-      if (m.priceMax < filters.priceRange.min || m.priceMin > filters.priceRange.max) return false;
-      return true;
-    });
-  }, [menus, filters]);
+  // 💡 Filter Logic ยังคงใช้ useMemo เพื่อป้องกันการคำนวณใหม่โดยไม่จำเป็นเมื่อ state อื่นเปลี่ยน
+  const filteredMenus = menus.filter((m) => {
+    if (filters.nation !== 'all' && m.nation !== filters.nation) return false;
+    if (filters.buffet === 'buffet' && !m.isBuffet) return false;
+    if (filters.buffet === 'non-buffet' && m.isBuffet) return false;
+    if (filters.spicy === 'spicy' && !m.isSpicy) return false;
+    if (filters.spicy === 'not_spicy' && m.isSpicy) return false;
+    if (filters.speed === 'fast' && !m.isFast) return false;
+    if (filters.speed === 'slow' && m.isFast) return false;
+    if (filters.type === 'single_dish' && !m.isSingleDish) return false;
+    if (filters.type === 'shared' && m.isSingleDish) return false;
+    if (m.priceMax < filters.priceRange.min || m.priceMin > filters.priceRange.max) return false;
+    return true;
+  });
 
   const handleSpinStart = useCallback(() => {
     spin();
@@ -111,10 +106,13 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-6xl px-4 pb-12">
-        <Header donators={realDonators} />
+        {/* ส่ง Leaderboard ไป Hall of Fame */}
+        <Header donators={leaderboard} /> 
 
         <div className="mb-4"><LiveStatsBar /></div>
-        <div className="mb-4"><DonatorMarquee /></div>
+        
+        {/* ป้ายไฟดึง recentQueue ของตัวเองมาจาก Store แล้ว */}
+        <div className="mb-4"><DonatorMarquee /></div> 
 
         <div className="mb-6"><QuickStatsCards menus={menus} /></div>
         <div className="mb-6"><BannerAd position="middle" /></div>

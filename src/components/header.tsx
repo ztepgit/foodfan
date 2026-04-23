@@ -6,21 +6,19 @@ import { Button } from "@/src/components/ui/button";
 import { HallOfFameSheet } from "@/src/components/hall-of-fame-sheet";
 import { LanguageSwitcher } from "@/src/components/language-switcher";
 import { useI18n } from "@/src/i18n/context";
-import type { Donator } from "@/src/types";
 import Link from "next/link";
 import { useAuth } from "@/src/providers/auth-provider";
+import type { TopSpender } from "@/src/store/donation-queue"; // 🌟 เปลี่ยน Type ตรงนี้
 
 interface HeaderProps {
-  donators: Donator[];
+  donators: TopSpender[]; // 🌟 รับค่าเป็น TopSpender[]
 }
 
 export function Header({ donators }: HeaderProps) {
   const { t } = useI18n();
   
-  // 🌟 ดึง State และ Function จาก Provider โดยตรง
   const { user, isLoading, signOut } = useAuth();
 
-  // 🌟 ฟังก์ชันออกจากระบบ (ลบ router.refresh() ออกเพราะ useAuth อัปเดต UI ทันที)
   const handleLogout = async () => {
     await signOut(); 
   };
@@ -47,7 +45,6 @@ export function Header({ donators }: HeaderProps) {
         <LanguageSwitcher />
         <HallOfFameSheet donators={donators} />
         
-        {/* 🌟 ใช้งาน Skeleton ป้องกัน Layout Shift */}
         {isLoading ? (
           <div className="h-9 w-[100px] animate-pulse rounded-md bg-muted" />
         ) : user ? (

@@ -1,48 +1,57 @@
 // src/store/donation-queue.ts
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { Donator } from "@/src/types";
 
-interface DonationState {
-  queue: Donator[];
-  addDonation: (d: Donator) => void;
-  setInitial: (list: Donator[]) => void;
-  clearHighlights: () => void; // 🌟 ประกาศฟังก์ชันล้าง Highlight
+// Unified Data Model (Server Truth)
+export interface TopSpender {
+  id: string; // The user_id
+  userId: string;
+  name: string;
+  totalAmount: number;
+  avatarUrl?: string | null;
+  lastDonatedAt: string;
 }
 
-const MAX_QUEUE = 50;
+interface LeaderboardState {
+  leaderboard: TopSpender[];
+  recentQueue: any[]; // สำหรับ Marquee ที่ยังต้องการรายการล่าสุดทีละรายการ
+  isLoading: boolean;
+  
+  // Actions
+  setLeaderboard: (data: TopSpender[]) => void;
+  setRecentQueue: (data: any[]) => void;
+  addToRecentQueue: (item: any) => void; // สำหรับโชว์ป้ายไฟวิ่ง (Marquee)
+  clearHighlights: () => void;
+}
 
-export const useDonationQueue = create<DonationState>()(
+export const useLeaderboardStore = create<LeaderboardState>()(
   immer((set) => ({
-    queue: [],
+    leaderboard: [],
+    recentQueue: [],
+    isLoading: true,
 
-    setInitial: (list) =>
+    setLeaderboard: (data) =>
       set((state) => {
-        state.queue = list;
+        state.leaderboard = data;
+        state.isLoading = false;
       }),
 
-    addDonation: (d) =>
+    setRecentQueue: (data) =>
       set((state) => {
-        // ป้องกันข้อมูลซ้ำ
-        if (state.queue.find((x) => x.id === d.id)) return;
-
-        // ดันของใหม่เข้าคิวเป็นอันดับแรกสุดเสมอ
-        state.queue.unshift(d);
-
-        // ตัดคิวไม่ให้เกิน 50 คน ป้องกัน Memory/DOM Overflow
-        if (state.queue.length > MAX_QUEUE) {
-          state.queue = state.queue.slice(0, MAX_QUEUE);
-        }
+        state.recentQueue = data;
       }),
 
-    // 🌟 เพิ่มการทำงานของฟังก์ชัน clearHighlights ตรงนี้!
+    addToRecentQueue: (item) =>
+      set((state) => {
+        // จำกัดแค่ 30 รายการล่าสุดสำหรับ Marquee
+        state.recentQueue.unshift(item);
+        if (state.recentQueue.length > 30) state.recentQueue.pop();
+      }),
+
     clearHighlights: () =>
       set((state) => {
-        state.queue.forEach((d) => {
-          // ถ้าใครมี isSelf = true ให้ปรับเป็น false ให้หมด
-          if (d.isSelf) {
-            d.isSelf = false;
-          }
+        state.recentQueue.forEach((d) => {
+          d.isSelf = false;
         });
       }),
   }))
