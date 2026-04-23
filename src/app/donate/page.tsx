@@ -29,14 +29,15 @@ export default function DonatePage() {
   const [isVerifying, setIsVerifying] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [donationResult, setDonationResult] = useState<DonationResult | null>(null)
+  
+  // 🌟 เพิ่ม State สำหรับตรวจสอบว่ากำลังระบุจำนวนเงินเองหรือไม่
+  const [isCustomAmount, setIsCustomAmount] = useState(false)
 
   const { toast } = useToast()
   const router = useRouter()
   
   // 🌟 ดึง supabase ออกมาจาก useAuth เพื่อให้ใช้ Connection/Session ตัวเดียวกันทั้งแอป!
   const { user, isLoading: isAuthLoading, supabase } = useAuth()
-
-  // ❌ ลบ useMemo(() => createBrowserClient(...)) ออกไป
 
   useEffect(() => {
     // ถ้าระบบยังโหลด Session อยู่ อย่าเพิ่งทำอะไร
@@ -66,8 +67,6 @@ export default function DonatePage() {
         toast({ title: "โหลดข้อมูลโปรไฟล์ไม่สำเร็จ", variant: "destructive" })
       } else {
         setUserProfile(data)
-        // ✅ ปล่อยให้ Middleware จัดการเรื่องเตะกลับไปหน้า Setup ถ้ายังไม่มีชื่อ 
-        // หน้าที่ของ Client คือแค่ "แสดงผลข้อมูลที่มี" เท่านั้น
       }
 
       setIsLoadingProfile(false)
@@ -81,8 +80,9 @@ export default function DonatePage() {
   }, [user, isAuthLoading, supabase, toast])
 
   const handleMockVerify = async () => {
-    if (!amount || isNaN(Number(amount))) {
-      toast({ title: "กรุณาระบุจำนวนเงิน", variant: "destructive" })
+    // 🌟 ปรับเงื่อนไข Validation ใหม่เพื่อรองรับ Custom Amount
+    if (!amount || Number(amount) <= 0) {
+      toast({ title: "กรุณาระบุจำนวนเงินที่ถูกต้อง", variant: "destructive" })
       return
     }
 
@@ -218,22 +218,66 @@ export default function DonatePage() {
               </CardHeader>
 
               <CardContent className="space-y-6">
-                <div className="grid grid-cols-3 gap-2">
+                {/* 🌟 ปรับ Grid ให้รองรับปุ่มกำหนดเอง */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {["20", "50", "100"].map((v) => (
-                    <Button key={v} variant={amount === v ? "default" : "outline"} onClick={() => setAmount(v)} className="font-bold">
+                    <Button 
+                      key={v} 
+                      variant={!isCustomAmount && amount === v ? "default" : "outline"} 
+                      onClick={() => {
+                        setAmount(v)
+                        setIsCustomAmount(false)
+                      }} 
+                      className="font-bold"
+                    >
                       ฿{v}
                     </Button>
                   ))}
+                  <Button
+                    variant={isCustomAmount ? "default" : "outline"}
+                    onClick={() => setIsCustomAmount(true)}
+                    className="font-bold"
+                  >
+                    กำหนดเอง
+                  </Button>
                 </div>
+
+                {/* 🌟 ฟิลด์สำหรับกรอกจำนวนเงินเอง */}
+                {isCustomAmount && (
+                  <motion.div 
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    className="space-y-2 mt-2"
+                  >
+                    <Label htmlFor="custom-amount">ระบุจำนวนเงิน (บาท)</Label>
+                    <Input
+                      id="custom-amount"
+                      type="text"
+                      inputMode="numeric"
+                      value={amount}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        if (/^\d*$/.test(value)) {
+                          setAmount(value)
+                        }
+                      }}
+                      placeholder="เช่น 150"
+                      className="font-bold text-lg h-12"
+                    />
+                    <p className="text-xs text-muted-foreground">ขั้นต่ำ 1 บาท</p>
+                  </motion.div>
+                )}
 
                 <div className="bg-white p-6 rounded-2xl flex flex-col items-center border-2 border-dashed border-muted">
                   <div className="w-48 h-48 bg-slate-100 flex items-center justify-center rounded-lg relative overflow-hidden">
                     <QrCode className="w-32 h-32 text-slate-300" />
                     <div className="absolute inset-0 flex items-center justify-center bg-white/40 backdrop-blur-[1px]">
-                      <span className="text-xs font-bold text-slate-600 bg-white px-2 py-1 rounded shadow">PROMPTPAY Mockup</span>
+                      <span className="text-xs font-bold text-slate-600 bg-white px-2 py-1 rounded shadow">พร้อมเพย์ Mockup</span>
                     </div>
                   </div>
-                  <p className="mt-4 text-xs font-semibold text-muted-foreground uppercase tracking-widest">Scan to Pay ฿{amount}</p>
+                  <p className="mt-4 text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+                    Scan to Pay ฿{amount || "0"}
+                  </p>
                 </div>
 
                 <div className="space-y-2 text-center">
