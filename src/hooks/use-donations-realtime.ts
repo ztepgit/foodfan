@@ -26,6 +26,7 @@ export function useDonationsRealtime() {
 
       return (data || []).map((d: any) => ({
         id: d.id,
+        userId: d.user_id, // 🌟 เพิ่ม userId ตรงนี้ เพื่อให้ Hall of Fame เอาไปจัดกลุ่มรวมยอดได้
         name: d.name || "ผู้สนับสนุนใจดี", // 🌟 ใช้ d.name ตรงๆ
         avatarUrl: d.avatar_url, // 🌟 ดึงรูปมาด้วย
         amount: d.amount,
@@ -80,6 +81,7 @@ export function useDonationsRealtime() {
           // 🌟 3. ลบการ fetch users ออกให้หมด! เพราะชื่อและรูปมันเด้งมาพร้อม payload.new แล้ว!
           const newDonation = {
             id: row.id,
+            userId: row.user_id, // 🌟 เพิ่ม userId ตรงนี้ด้วย สำหรับข้อมูลที่เข้ามาใหม่แบบ Realtime
             name: row.name || "ผู้สนับสนุนใจดี", // 🌟 ใช้ row.name
             avatarUrl: row.avatar_url, // 🌟 ใช้ row.avatar_url
             amount: row.amount,

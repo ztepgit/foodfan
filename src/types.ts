@@ -45,6 +45,7 @@ export interface Menu {
 
 export interface Donator {
   id: string;
+  userId: string;
   name: string;
   amount?: number;
   createdAt: string;
