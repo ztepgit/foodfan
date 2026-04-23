@@ -1,4 +1,4 @@
-// src/app/components/hall-of-fame-sheet.tsx
+// src/components/hall-of-fame-sheet.tsx
 "use client";
 
 import { useState, useMemo } from "react";
@@ -15,19 +15,12 @@ import { Input } from "@/src/components/ui/input";
 import { Badge } from "@/src/components/ui/badge";
 import { Trophy, Search, Crown, Medal, Award } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
-import { useCurrency } from "@/src/hooks/use-currency"; // 🌟 นำเข้า useCurrency เพื่อโชว์สกุลเงินให้ถูกต้อง
+import { useCurrency } from "@/src/hooks/use-currency"; 
 import type { Donator } from "@/src/types";
+import { groupDonators } from "@/src/lib/group-donators";
 
 interface HallOfFameSheetProps {
   donators: Donator[];
-}
-
-// 🌟 สร้าง Interface ใหม่สำหรับจัดเก็บข้อมูลที่รวมยอดแล้ว
-interface GroupedDonator {
-  userId: string;
-  name: string;
-  totalAmount: number;
-  avatarUrl?: string | null;
 }
 
 function getRankIcon(rank: number) {
@@ -63,41 +56,13 @@ function useRankBadge() {
 
 export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
   const { t } = useI18n();
-  const { formatPrice } = useCurrency(); // 🌟 เรียกใช้ formatPrice
+  const { formatPrice } = useCurrency(); 
   const getRankBadge = useRankBadge();
   const [searchQuery, setSearchQuery] = useState("");
 
-  // 🌟 1. Group By user_id และรวมยอดเงิน (ใช้ useMemo เพื่อไม่ให้คำนวณใหม่ทุกครั้งที่พิมพ์ค้นหา)
+  // 🌟 ใช้ shared function สำหรับการจัดกลุ่ม รวมยอด และดึงรูปโปรไฟล์ล่าสุด
   const sortedDonators = useMemo(() => {
-    const grouped = donators.reduce((acc: Record<string, GroupedDonator>, donator: any) => {
-      // หมายเหตุ: ต้องเช็คว่าดึง user_id มาจากตารางด้วย (ใน type อาจจะไม่มี ต้องดูว่าคุณปิ๊กแนบ user_id มาใน array donators ไหม)
-      // ถ้าไม่มี user_id ใน type ให้ใช้ name เป็น key ในการ group ไปก่อน (แต่จะเกิดบั๊กถ้าคนชื่อซ้ำกัน)
-      // โค้ดด้านล่างถือว่ามี donator.user_id หรือ fallback ไปใช้ name
-      // 🌟 เปลี่ยนจาก donator.user_id เป็น donator.userId
-      const keyId = donator.userId || donator.name;
-
-      if (!acc[keyId]) {
-        acc[keyId] = {
-          userId: keyId,
-          name: donator.name,
-          totalAmount: 0,
-          avatarUrl: donator.avatarUrl, // ใช้รูปจากการบริจาคครั้งแรกล่าสุดที่เจอ
-        };
-      }
-
-      acc[keyId].totalAmount += Number(donator.amount || 0);
-
-      // ถ้าเจอรูปใหม่กว่า ให้เปลี่ยนมาใช้รูปล่าสุด (optional)
-      if (donator.avatarUrl) {
-        acc[keyId].avatarUrl = donator.avatarUrl;
-        acc[keyId].name = donator.name; // อัปเดตชื่อล่าสุดด้วยเผื่อเขาเปลี่ยน
-      }
-
-      return acc;
-    }, {});
-
-    // 🌟 2. แปลงกลับเป็น Array แล้วเรียงลำดับจากมากไปน้อย
-    return Object.values(grouped).sort((a, b) => b.totalAmount - a.totalAmount);
+    return groupDonators(donators);
   }, [donators]);
 
   const filteredDonators = sortedDonators.filter((d) =>
@@ -121,7 +86,6 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
         </SheetHeader>
 
         <div className="space-y-4">
-          {/* Search */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -132,28 +96,24 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
             />
           </div>
 
-          {/* Stats */}
           <div className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3">
             <div className="text-center">
               <p className="text-lg font-bold text-foreground">
-                {sortedDonators.length} {/* นับจำนวนคนไม่ใช่นับจำนวนบิล */}
+                {sortedDonators.length} 
               </p>
               <p className="text-xs text-muted-foreground">{t("hallOfFame.supporters")}</p>
             </div>
             <div className="text-center">
               <p className="text-lg font-bold text-secondary">
-                {/* รวมยอดเงินทั้งหมดจากทุกคน */}
                 {formatPrice(sortedDonators.reduce((sum, d) => sum + d.totalAmount, 0))}
               </p>
               <p className="text-xs text-muted-foreground">{t("hallOfFame.total")}</p>
             </div>
           </div>
 
-          {/* Leaderboard */}
           <ScrollArea className="h-[calc(100vh-280px)]">
             <div className="space-y-1 pr-4">
               {filteredDonators.map((donator, index) => {
-                // 🌟 อันดับเปลี่ยนมาใช้ Index + 1 ตรงๆ ได้เลยเพราะ Array นี้เรียงยอดแล้ว
                 const rank = sortedDonators.findIndex(d => d.userId === donator.userId) + 1;
                 const isTopThree = rank <= 3;
 
@@ -165,14 +125,12 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
                       : "hover:bg-muted/50"
                       }`}
                   >
-                    {/* Rank */}
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
                       {rank}
                     </div>
 
-                    {/* 🌟 Avatar ปรับปรุงให้รองรับรูปภาพ */}
                     <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${donator.avatarUrl ? "" : // ถ้ามีรูป ไม่ต้องใส่สีพื้นหลัง
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${donator.avatarUrl ? "" : 
                         rank === 1
                           ? "bg-secondary text-secondary-foreground"
                           : rank === 2
@@ -192,7 +150,6 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
                       )}
                     </div>
 
-                    {/* Name and badge */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="truncate font-medium text-foreground">
@@ -203,7 +160,6 @@ export function HallOfFameSheet({ donators }: HallOfFameSheetProps) {
                       <div className="mt-0.5">{getRankBadge(rank)}</div>
                     </div>
 
-                    {/* 🌟 Amount (แสดงยอดรวมและเปลี่ยนเป็น formatPrice) */}
                     <p
                       className={`shrink-0 font-semibold ${isTopThree ? "text-secondary" : "text-muted-foreground"
                         }`}
