@@ -17,7 +17,8 @@ import { NativeAdCard } from "@/src/components/ads/native-ad-card";
 import { BannerAd } from "@/src/components/ads/banner-ad";
 import { StickyFooterAd } from "@/src/components/ads/sticky-footer-ad";
 import { SponsoredTip } from "@/src/components/ads/sponsored-tip";
-import { DONATORS, getTopSpenders } from "@/src/data/donators";
+// ❌ นำ DONATORS ที่เป็น Mock ออกไป
+// import { DONATORS, getTopSpenders } from "@/src/data/donators"; 
 import { useI18n } from "@/src/i18n/context";
 import { useToast } from "@/hooks/use-toast";
 import { useMenuStore } from "@/src/store/useMenuStore";
@@ -26,7 +27,9 @@ import { Button } from "@/src/components/ui/button";
 import { Heart, Loader2 } from "lucide-react";
 import { useAuth } from "@/src/providers/auth-provider";
 
-const TOP_THREE = getTopSpenders(3);
+// 🌟 นำเข้า Store ที่เก็บข้อมูลจริงจาก Database
+import { useDonationQueue } from "@/src/store/donation-queue";
+import type { Donator } from "@/src/types";
 
 export default function HomePage() {
   const { t } = useI18n();
@@ -45,7 +48,46 @@ export default function HomePage() {
   const [showResult, setShowResult] = useState(false);
 
   const { user, isLoading: isAuthLoading } = useAuth();
-  const [isNavigating, setIsNavigating] = useState(false); // 🌟 เพิ่ม State บอกว่ากำลังเปลี่ยนหน้า
+  const [isNavigating, setIsNavigating] = useState(false);
+
+  // 🌟 1. ดึงข้อมูล Donator จริงจาก Zustand Store
+  const realDonators = useDonationQueue((state) => state.queue);
+
+  // 🌟 2. คำนวณหายอดรวมรายบุคคล และจัดอันดับ Top 3 สำหรับ Podium
+  const topThreeSpenders = useMemo(() => {
+    // Group By userId
+    const grouped = realDonators.reduce((acc: Record<string, any>, donator: any) => {
+      // ใช้ userId หรือ name เป็น Key (อิงตามข้อมูลที่มี)
+      const keyId = donator.userId || donator.name;
+      
+      if (!acc[keyId]) {
+        acc[keyId] = {
+          id: keyId, // ใช้แสดงผลใน loop key
+          userId: keyId,
+          name: donator.name,
+          amount: 0,
+          avatarUrl: donator.avatarUrl,
+        };
+      }
+      
+      // บวกยอดรวม
+      acc[keyId].amount += Number(donator.amount || 0);
+      
+      // อัปเดตรูปภาพให้เป็นอันล่าสุด
+      if (donator.avatarUrl) {
+        acc[keyId].avatarUrl = donator.avatarUrl;
+        acc[keyId].name = donator.name;
+      }
+      
+      return acc;
+    }, {});
+
+    // แปลงกลับเป็น Array, เรียงจากมากไปน้อย, และตัดเอาแค่ 3 อันดับแรก
+    return Object.values(grouped)
+      .sort((a: any, b: any) => b.amount - a.amount)
+      .slice(0, 3) as Donator[];
+  }, [realDonators]);
+
 
   const filteredMenus = useMemo(() => {
     return menus.filter((m) => {
@@ -107,7 +149,8 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-6xl px-4 pb-12">
-        <Header donators={DONATORS} />
+        {/* 🌟 3. โยนข้อมูลจริงเข้า Header (ซึ่งจะส่งไปที่ Hall of Fame ต่อ) */}
+        <Header donators={realDonators} />
 
         <div className="mb-4"><LiveStatsBar /></div>
         <div className="mb-4"><DonatorMarquee /></div>
@@ -126,7 +169,6 @@ export default function HomePage() {
             <Button
               onClick={handleDonateClick}
               disabled={isAuthLoading || isNavigating} // 🌟 ล็อกปุ่มตอนโหลด Auth หรือตอนกำลังเปลี่ยนหน้า
-
               className="w-full h-14 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold text-lg shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 rounded-xl disabled:opacity-70"
             >
               {isAuthLoading || isNavigating ? (
@@ -137,7 +179,8 @@ export default function HomePage() {
               {isAuthLoading ? "กำลังเช็คสถานะ..." : isNavigating ? "กำลังพาท่านไป..." : "โดเนทขึ้นจอ!"}
             </Button>
 
-            <TopSpendersPodium topThree={TOP_THREE} />
+            {/* 🌟 4. โยน Top 3 ของจริงเข้า Podium */}
+            <TopSpendersPodium topThree={topThreeSpenders} />
             <SpinHistoryFeed maxItems={5} />
             <NativeAdCard variant="sidebar" />
             <SponsoredTip />
@@ -153,7 +196,6 @@ export default function HomePage() {
             />
 
             <p className="mt-6 text-center text-sm font-semibold text-primary max-w-xs leading-relaxed animate-pulse">
-
             </p>
           </section>
         </div>
@@ -164,7 +206,6 @@ export default function HomePage() {
         visible={showResult}
         onClose={handleCloseResult}
       />
-
 
       <FunFactToast />
       <StickyFooterAd />
