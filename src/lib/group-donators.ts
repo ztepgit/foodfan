@@ -10,37 +10,61 @@ export interface GroupedDonator {
 }
 
 export function groupDonators(donators: Donator[]): GroupedDonator[] {
-  const grouped = donators.reduce((acc: Record<string, GroupedDonator>, donator: Donator) => {
-    // 1. MUST have userId to group properly
-    if (!donator.userId) return acc;
+  if (!donators || !Array.isArray(donators)) return [];
+
+  const grouped = donators.reduce((acc: Record<string, GroupedDonator>, donator) => {
+    // 1. Stable Grouping Key (Fallback to normalized name if no userId)
+    const normalizedName = donator.name?.trim() || "Anonymous";
+    const key = donator.userId || normalizedName.toLowerCase();
     
-    const current = acc[donator.userId];
+    // 2. Safe amount parsing
+    const currentAmount = typeof donator.amount === 'number' 
+      ? donator.amount 
+      : parseFloat(donator.amount as unknown as string) || 0;
+
+    const current = acc[key];
 
     if (!current) {
-      acc[donator.userId] = {
-        userId: donator.userId,
-        name: donator.name,
-        totalAmount: Number(donator.amount || 0),
+      acc[key] = {
+        userId: donator.userId || key, // Always have a valid ID for React keys
+        name: normalizedName,
+        totalAmount: currentAmount,
         avatarUrl: donator.avatarUrl,
-        lastDonatedAt: donator.createdAt,
+        lastDonatedAt: donator.createdAt || new Date().toISOString(),
       };
       return acc;
     }
 
-    // 2. Sum amounts
-    current.totalAmount += Number(donator.amount || 0);
+    // 3. Accumulate total
+    current.totalAmount += currentAmount;
 
-    // 3. Keep latest profile data based on createdAt timestamp
-    const isNewer = new Date(donator.createdAt) > new Date(current.lastDonatedAt);
+    // 4. Update to latest profile data safely
+    const newDate = new Date(donator.createdAt || 0).getTime();
+    const oldDate = new Date(current.lastDonatedAt).getTime();
+    const isNewer = newDate >= oldDate;
+
     if (isNewer) {
       current.lastDonatedAt = donator.createdAt;
-      current.name = donator.name;
-      current.avatarUrl = donator.avatarUrl;
+      
+      // Update name only if it's explicitly provided and valid
+      if (donator.name && donator.name.trim() !== "") {
+         current.name = donator.name.trim();
+      }
+
+      // Update avatar ONLY if the new one exists (prevent overriding with null)
+      if (donator.avatarUrl && donator.avatarUrl !== "") {
+        current.avatarUrl = donator.avatarUrl;
+      }
+    } else {
+      // Even if the record is older, if current avatar is null but this old one has it, keep the old one
+      if (!current.avatarUrl && donator.avatarUrl) {
+         current.avatarUrl = donator.avatarUrl;
+      }
     }
 
     return acc;
   }, {});
 
-  // 4. Sort descending by total amount
+  // 5. Sort descending by totalAmount
   return Object.values(grouped).sort((a, b) => b.totalAmount - a.totalAmount);
 }
