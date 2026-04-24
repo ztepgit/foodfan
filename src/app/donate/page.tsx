@@ -261,7 +261,7 @@ export default function DonatePage() {
                           setAmount(value)
                         }
                       }}
-                      placeholder="เช่น 150"
+                      placeholder="เช่น 200"
                       className="font-bold text-lg h-12"
                     />
                     <p className="text-xs text-muted-foreground">ขั้นต่ำ 1 บาท</p>

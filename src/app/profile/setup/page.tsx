@@ -10,7 +10,7 @@ import { Input } from "@/src/components/ui/input"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Label } from "@/src/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
-import { Loader2, Check, UserCircle, Upload, X } from "lucide-react"
+import { Loader2, Check, UserCircle, Upload } from "lucide-react" // 🌟 เอาไอคอน X ออกแล้ว
 import { cn } from "@/lib/utils"
 import Cropper from "react-easy-crop"
 import imageCompression from 'browser-image-compression'
@@ -31,7 +31,7 @@ function ProfileSetupForm() {
   const [name, setName] = useState("")
   const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATARS[0])
   const [isLoading, setIsLoading] = useState(false)
-  const [isFetchingProfile, setIsFetchingProfile] = useState(true) // 🌟 State เช็คการดึงข้อมูล
+  const [isFetchingProfile, setIsFetchingProfile] = useState(true) 
   const { toast } = useToast()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -43,13 +43,14 @@ function ProfileSetupForm() {
   const [zoom, setZoom] = useState(1)
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null)
   const [finalAvatarFile, setFinalAvatarFile] = useState<File | null>(null)
+  // 🌟 State เก็บ URL ของไฟล์ที่ถูกแปลงแล้ว เพื่อเอาไว้เทียบว่ารูปนี้ถูกเลือกอยู่ไหม
+  const [customAvatarUrl, setCustomAvatarUrl] = useState<string | null>(null)
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
 
-  // 🌟 ดึงข้อมูลโปรไฟล์เก่าเมื่อโหลดหน้า
   useEffect(() => {
     const fetchProfile = async () => {
       try {
@@ -62,29 +63,24 @@ function ProfileSetupForm() {
             .single()
 
           if (data) {
-            // ดึงชื่อเก่ามาใส่
             if (data.name) setName(data.name)
-            // ถ้าเคยมีรูปโปรไฟล์ ให้เลือกรูปนั้นไว้
             if (data.avatar_url) setSelectedAvatar(data.avatar_url)
           }
         }
       } catch (error) {
         console.error("Error fetching profile:", error)
       } finally {
-        setIsFetchingProfile(false) // โหลดเสร็จแล้ว
+        setIsFetchingProfile(false) 
       }
     }
     
     fetchProfile()
   }, [supabase])
 
-
-  // 🌟 1. รับไฟล์จากการเลือกของ User
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
 
-    // ตรวจสอบขนาดไฟล์ (ตัวอย่าง: ไม่เกิน 5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast({ title: "ไฟล์ใหญ่เกินไป", description: "กรุณาเลือกรูปขนาดไม่เกิน 5MB", variant: "destructive" })
       return
@@ -97,12 +93,10 @@ function ProfileSetupForm() {
     reader.readAsDataURL(file)
   }
 
-  // 🌟 2. อัปเดตพิกัดการ Crop
   const onCropComplete = useCallback((_: any, croppedPixels: any) => {
     setCroppedAreaPixels(croppedPixels)
   }, [])
 
-  // 🌟 3. สร้างรูปที่ Crop แล้ว + แปลงเป็น WebP + ย่อขนาด
   const createCroppedImage = async () => {
     if (!imageSrc || !croppedAreaPixels) return
 
@@ -113,7 +107,7 @@ function ProfileSetupForm() {
 
       const canvas = document.createElement("canvas")
       const ctx = canvas.getContext("2d")!
-      const size = 256 // Resize เป็น 256x256
+      const size = 256 
 
       canvas.width = size
       canvas.height = size
@@ -138,15 +132,13 @@ function ProfileSetupForm() {
               return
             }
 
-            // แปลง Blob เป็น File (ตั้งชื่อเริ่มต้นเป็น .webp)
             let file = new File([blob], "avatar.webp", { type: "image/webp" })
 
-            // บีบอัดไฟล์อีกชั้นด้วย browser-image-compression (ถ้าต้องการให้เล็กสุดๆ)
             const options = {
-              maxSizeMB: 0.1, // ไม่เกิน 100KB
+              maxSizeMB: 0.1, 
               maxWidthOrHeight: 256,
               useWebWorker: true,
-              fileType: "image/webp" as string // บังคับ WebP
+              fileType: "image/webp" as string 
             }
             
             try {
@@ -157,12 +149,17 @@ function ProfileSetupForm() {
             }
 
             setFinalAvatarFile(file)
-            setSelectedAvatar(URL.createObjectURL(file))
-            setImageSrc(null) // ปิด Modal
+            
+            // 🌟 สร้าง URL แบบ Object และ Set ค่าให้ตรงกันทั้ง customAvatarUrl และ selectedAvatar
+            const newUrl = URL.createObjectURL(file)
+            setCustomAvatarUrl(newUrl)
+            setSelectedAvatar(newUrl)
+            
+            setImageSrc(null) 
             resolve()
           },
           "image/webp",
-          0.9 // Quality
+          0.9 
         )
       })
     } catch (error) {
@@ -171,7 +168,6 @@ function ProfileSetupForm() {
     }
   }
 
-  // 🌟 4. Handle Submit หลัก
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) {
@@ -183,11 +179,9 @@ function ProfileSetupForm() {
     
     let avatarUrl = selectedAvatar
 
-    // 🌟 5. ถ้ามีการอัปโหลดไฟล์ใหม่ ให้โยนขึ้น Supabase Storage ก่อน
-    if (finalAvatarFile) {
+    if (finalAvatarFile && selectedAvatar === customAvatarUrl) {
       const fileName = `avatar-${Date.now()}.webp`
       
-      // อัปโหลดไฟล์ไปที่ Bucket ชื่อ 'avatars' (ต้องสร้าง Bucket นี้ใน Supabase ก่อน และตั้งเป็น Public)
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from("avatars")
         .upload(fileName, finalAvatarFile, {
@@ -201,7 +195,6 @@ function ProfileSetupForm() {
         return
       }
 
-      // ดึง Public URL กลับมา
       const { data: publicUrlData } = supabase.storage
         .from("avatars")
         .getPublicUrl(fileName)
@@ -209,10 +202,9 @@ function ProfileSetupForm() {
       avatarUrl = publicUrlData.publicUrl
     }
 
-    // 🌟 6. ส่งข้อมูลไปอัปเดต Profile
     const formData = new FormData()
     formData.append("name", name.trim())
-    formData.append("avatar_url", avatarUrl) // ใช้ key ให้ตรงกับ Server Action
+    formData.append("avatar_url", avatarUrl) 
 
     const result = await updateProfile(formData)
 
@@ -229,7 +221,6 @@ function ProfileSetupForm() {
     }
   }
 
-  // 🌟 ระหว่างดึงข้อมูลเก่า ให้แสดง Loading
   if (isFetchingProfile) {
     return (
       <div className="flex flex-col items-center justify-center space-y-4">
@@ -243,9 +234,8 @@ function ProfileSetupForm() {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="w-full max-w-lg relative" // เพิ่ม relative
+      className="w-full max-w-lg relative"
     >
-      {/* 🌟 Modal สำหรับ Crop รูป (แสดงทับเมื่อมีการเลือกรูป) */}
       {imageSrc && (
         <div className="absolute inset-0 z-50 bg-background/95 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-4">
           <div className="relative h-64 w-full bg-black rounded-lg overflow-hidden mb-4">
@@ -253,7 +243,7 @@ function ProfileSetupForm() {
               image={imageSrc}
               crop={crop}
               zoom={zoom}
-              aspect={1} // บังคับสี่เหลี่ยมจัตุรัส
+              aspect={1}
               onCropChange={setCrop}
               onZoomChange={setZoom}
               onCropComplete={onCropComplete}
@@ -265,7 +255,6 @@ function ProfileSetupForm() {
               variant="outline"
               onClick={() => {
                 setImageSrc(null)
-                // Reset input file (optional)
               }}
               className="flex-1"
             >
@@ -296,11 +285,9 @@ function ProfileSetupForm() {
 
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-8 px-6 sm:px-10">
-            {/* ส่วนเลือก/อัปโหลด Avatar */}
             <div className="space-y-4">
               <Label className="text-base font-semibold block text-center">เลือกหรืออัปโหลดรูปประจำตัว</Label>
               
-              {/* 🌟 ปุ่ม Upload */}
               <div className="flex justify-center mb-4">
                 <Label
                   htmlFor="avatar-upload"
@@ -319,36 +306,30 @@ function ProfileSetupForm() {
               </div>
 
               <div className="flex flex-wrap justify-center gap-4">
-                {/* 🌟 ถ้ามีการครอบรูปเสร็จแล้ว ให้โชว์เป็นตัวเลือกแรกและถูกเลือกไว้ */}
-                {finalAvatarFile && (
+                {/* 🌟 แสดงปุ่ม Custom Avatar ถ้ามีรูปที่ถูกอัปโหลด (และคลิกเพื่อติ๊กถูกได้) */}
+                {customAvatarUrl && (
                    <button
                     type="button"
-                    onClick={() => setSelectedAvatar(URL.createObjectURL(finalAvatarFile))}
+                    onClick={() => setSelectedAvatar(customAvatarUrl)}
                     className={cn(
                       "relative group h-16 w-16 sm:h-20 sm:w-20 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted",
-                      selectedAvatar === URL.createObjectURL(finalAvatarFile)
+                      selectedAvatar === customAvatarUrl
                         ? "border-orange-500 ring-4 ring-orange-500/20" 
                         : "border-transparent hover:border-muted-foreground/30"
                     )}
                   >
-                    <img src={URL.createObjectURL(finalAvatarFile)} alt="Your Uploaded Avatar" className="h-full w-full object-cover" />
-                    {selectedAvatar === URL.createObjectURL(finalAvatarFile) && (
+                    <img src={customAvatarUrl} alt="Your Uploaded Avatar" className="h-full w-full object-cover" />
+                    
+                    {/* 🌟 ส่วนของเครื่องหมายถูกสำหรับ Custom Avatar */}
+                    {selectedAvatar === customAvatarUrl && (
                       <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center">
                         <div className="bg-orange-500 text-white rounded-full p-0.5 shadow-sm">
                           <Check className="h-4 w-4" />
                         </div>
                       </div>
                     )}
-                     <div 
-                        className="absolute top-0 right-0 bg-red-500 text-white rounded-full p-0.5 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setFinalAvatarFile(null);
-                          setSelectedAvatar(DEFAULT_AVATARS[0]);
-                        }}
-                      >
-                       <X className="h-3 w-3"/>
-                     </div>
+                    
+                    {/* 🌟 ลบปุ่มกากบาทสำหรับลบรูปออกแล้ว */}
                   </button>
                 )}
 
@@ -380,7 +361,7 @@ function ProfileSetupForm() {
             <div className="space-y-3">
               <Label htmlFor="name" className="text-base font-semibold flex items-center gap-2">
                 <UserCircle className="h-5 w-5 text-orange-500" />
-                ชื่อที่ใช้แสดง (Display Name) <span className="text-red-500">*</span> {/* 🌟 ทำเป็น required */}
+                ชื่อที่ใช้แสดง (Display Name) <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
@@ -391,7 +372,7 @@ function ProfileSetupForm() {
                 maxLength={30}
                 disabled={isLoading}
                 autoComplete="off"
-                required // 🌟 บังคับกรอก
+                required
               />
               <p className="text-xs text-muted-foreground text-right">สูงสุด 30 ตัวอักษร</p>
             </div>
