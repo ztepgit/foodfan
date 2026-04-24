@@ -32,17 +32,23 @@ const FLAG_MAP: Record<string, string> = {
 // Hook แปลงเวลา
 function useTimeAgo() {
   const { t } = useI18n();
-  
+
   return (dateString: string): string => {
-    const date = new Date(dateString);
+    // 🔥 แก้ปัญหา 7 ชั่วโมง: ตรวจสอบและบังคับให้ Date ตีความว่าเป็น UTC
+    // ปกติ dateString จาก DB ถ้าลงท้ายด้วย 'Z' คือ UTC อยู่แล้ว แต่กันเหนียว
+    const date = new Date(dateString.endsWith('Z') ? dateString : `${dateString}Z`);
+
     if (isNaN(date.getTime())) return t("spinHistory.justNow");
 
-    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-    if (seconds < 60) return t("spinHistory.justNow");
-    
+    const now = new Date();
+    const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+    // 🔥 เผื่อกรณีเวลาติดลบ (เช่น Clock บนเครื่อง Client เดินเร็วกว่า Server นิดหน่อย)
+    if (seconds <= 0 || seconds < 60) return t("spinHistory.justNow");
+
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) return `${minutes} ${t("spinHistory.minutesAgo")}`;
-    
+
     return `${Math.floor(minutes / 60)} ${t("spinHistory.hoursAgo")}`;
   };
 }
@@ -54,7 +60,7 @@ interface SpinHistoryFeedProps {
 export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
   const { t } = useI18n();
   const timeAgo = useTimeAgo();
-  
+
   // 🔥 HYBRID POLLING CORE (No Websocket)
   const { data: history = [], isLoading } = useQuery({
     queryKey: ["spin-history"],
@@ -110,18 +116,18 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
                 transition={{ duration: 0.3, ease: "easeOut" }}
                 className="flex items-center gap-3 rounded-lg bg-muted/30 px-3 py-2 border border-border/20"
               >
-                <div 
+                <div
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-sm"
                   style={{ backgroundColor: FOOD_NATIONS.find(n => n.value === item.nation)?.color || "#888" }}
                 >
                   {item.id.slice(0, 2).toUpperCase()}
                 </div>
-                
+
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">
                     <span className="text-foreground">ผู้ใช้#{item.id.slice(0, 4)}</span>
                     <span className="text-muted-foreground"> {t("spinHistory.got")} </span>
-                    <span className="text-primary font-semibold">{item.menuName}</span> 
+                    <span className="text-primary font-semibold">{item.menuName}</span>
                   </p>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                     {FLAG_MAP[item.nation] && (
