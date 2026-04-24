@@ -179,7 +179,7 @@ const thTranslations: Record<string, string> = {
   "filter.title": "ตัวกรอง",
   "filter.priceRange": "ช่วงราคา",
   "filter.cuisine": "ประเภทอาหาร",
-  "filter.diningStyle": "รูปแบบการรับประทาน",
+  "filter.diningStyle": "สไตล์",
   "filter.all": "ทั้งหมด",
   "filter.buffetOnly": "บุฟเฟ่ต์เท่านั้น",
   "filter.nonBuffetOnly": "ไม่รวมบุฟเฟ่ต์",

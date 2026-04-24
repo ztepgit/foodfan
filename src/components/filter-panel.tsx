@@ -58,7 +58,7 @@ export function FilterPanel({
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Coffee className="h-4 w-4 text-amber-600" />
-            หมวดหมู่ (ของว่าง)
+            หมวดหมู่ (จริงจัง/ของว่าง)
           </Label>
           <RadioGroup 
             value={filters.snack} 
@@ -71,11 +71,11 @@ export function FilterPanel({
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="main" id="snack-main" />
-              <Label htmlFor="snack-main" className="text-sm text-muted-foreground font-medium cursor-pointer">จริงจัง (จานหลัก)</Label>
+              <Label htmlFor="snack-main" className="text-sm text-muted-foreground font-medium cursor-pointer">จริงจัง</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="snack" id="snack-only" />
-              <Label htmlFor="snack-only" className="text-sm text-muted-foreground font-medium cursor-pointer">กินเล่น (ของว่าง)</Label>
+              <Label htmlFor="snack-only" className="text-sm text-muted-foreground font-medium cursor-pointer">ของว่าง</Label>
             </div>
           </RadioGroup>
         </div>
