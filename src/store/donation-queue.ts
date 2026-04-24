@@ -1,8 +1,6 @@
-// src/store/donation-queue.ts
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
-// Unified Data Model (Server Truth)
 export interface TopSpender {
   id: string; // The user_id
   userId: string;
@@ -12,22 +10,34 @@ export interface TopSpender {
   lastDonatedAt: string;
 }
 
+export interface Donator {
+  id: string;
+  userId: string;
+  name: string;
+  amount: number;
+  avatarUrl?: string | null;
+  createdAt: string;
+  highlight?: boolean; // 🌟 ใช้สำหรับ Highlight สายรุ้ง
+}
+
 interface LeaderboardState {
   leaderboard: TopSpender[];
-  recentQueue: any[]; // สำหรับ Marquee ที่ยังต้องการรายการล่าสุดทีละรายการ
+  recentQueue: Donator[]; 
+  highlightIds: Set<string>; // 🌟 เก็บ ID ของคนที่เพิ่งสุ่มมาใหม่
   isLoading: boolean;
   
   // Actions
   setLeaderboard: (data: TopSpender[]) => void;
-  setRecentQueue: (data: any[]) => void;
-  addToRecentQueue: (item: any) => void; // สำหรับโชว์ป้ายไฟวิ่ง (Marquee)
+  setRecentQueue: (items: Donator[]) => void;
+  addHighlight: (id: string) => void;
   clearHighlights: () => void;
 }
 
 export const useLeaderboardStore = create<LeaderboardState>()(
-  immer((set) => ({
+  immer((set, get) => ({
     leaderboard: [],
     recentQueue: [],
+    highlightIds: new Set(),
     isLoading: true,
 
     setLeaderboard: (data) =>
@@ -36,22 +46,30 @@ export const useLeaderboardStore = create<LeaderboardState>()(
         state.isLoading = false;
       }),
 
-    setRecentQueue: (data) =>
+    setRecentQueue: (items) => {
+      const currentHighlightIds = get().highlightIds;
       set((state) => {
-        state.recentQueue = data;
-      }),
+        // จำกัดคิวให้ไม่เกิน 30 เพื่อไม่ให้เมมโมรี่บวม
+        state.recentQueue = items.slice(0, 30).map((d) => ({
+          ...d,
+          highlight: currentHighlightIds.has(d.id),
+        }));
+      });
+    },
 
-    addToRecentQueue: (item) =>
+    addHighlight: (id) =>
       set((state) => {
-        // จำกัดแค่ 30 รายการล่าสุดสำหรับ Marquee
-        state.recentQueue.unshift(item);
-        if (state.recentQueue.length > 30) state.recentQueue.pop();
+        state.highlightIds.add(id);
+        // อัปเดตสถานะในคิวปัจจุบันทันที
+        const item = state.recentQueue.find(d => d.id === id);
+        if (item) item.highlight = true;
       }),
 
     clearHighlights: () =>
       set((state) => {
+        state.highlightIds.clear();
         state.recentQueue.forEach((d) => {
-          d.isSelf = false;
+          d.highlight = false;
         });
       }),
   }))

@@ -1,4 +1,3 @@
-// src/components/donator-marquee.tsx
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -6,8 +5,9 @@ import { motion } from "framer-motion";
 import { Heart, Loader2, Sparkles } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/src/hooks/use-currency";
-import { useLeaderboardStore } from "@/src/store/donation-queue"; // 🌟 ใช้ Store ใหม่
-import { useDonationsRealtime } from "@/src/hooks/use-donations-realtime";
+import { useLeaderboardStore } from "@/src/store/donation-queue"; 
+// 🌟 เปลี่ยนมาใช้ Hook ตัวใหม่
+import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime";
 import { cn } from "@/lib/utils";
 
 const MAX_VISIBLE = 12;
@@ -22,9 +22,9 @@ export function DonatorMarquee() {
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
 
-  const { isLoading } = useDonationsRealtime();
+  // 🌟 เรียกใช้ Hook ใหม่ที่นี่
+  const { isLoading } = useDonationsHybrid();
 
-  // 🌟 ดึง recentQueue แทน queue ธรรมดา
   const queue = useLeaderboardStore((s) => s.recentQueue);
   const clearHighlights = useLeaderboardStore((s) => s.clearHighlights);
 
@@ -43,12 +43,13 @@ export function DonatorMarquee() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // จับเวลาเคลียร์ Highlight ทิ้งหลังจาก 4 วินาที
   useEffect(() => {
-    if (queue.length > 0 && queue[0].isSelf) {
+    const hasHighlight = queue.some(q => q.highlight);
+    if (hasHighlight) {
       const timer = setTimeout(() => {
         clearHighlights();
       }, 4000);
-
       return () => clearTimeout(timer);
     }
   }, [queue, clearHighlights]);
@@ -59,7 +60,6 @@ export function DonatorMarquee() {
   }
 
   const items = [...visible, ...visible, ...visible, ...visible]; 
-  
   const duration = Math.max(visible.length * 3, 15);
 
   return (
@@ -67,7 +67,6 @@ export function DonatorMarquee() {
       ref={containerRef}
       className="relative w-full h-[52px] overflow-hidden bg-gradient-to-r from-primary/5 via-secondary/5 to-primary/5 rounded-xl border border-border/50 flex items-center"
     >
-
       <div className="pointer-events-none absolute left-0 top-0 z-10 h-full w-16 bg-gradient-to-r from-background to-transparent" />
       <div className="pointer-events-none absolute right-0 top-0 z-10 h-full w-16 bg-gradient-to-l from-background to-transparent" />
 
@@ -96,23 +95,24 @@ export function DonatorMarquee() {
         {items.map((donator, index) => (
           <motion.div
             key={`${donator.id}-${index}`}
-            initial={donator.isSelf ? { scale: 0.6, opacity: 0 } : false}
-            animate={donator.isSelf ? { scale: 1.25, opacity: 1 } : false}
-            transition={donator.isSelf ? { type: "spring", stiffness: 300, damping: 15 } : undefined}
+            initial={donator.highlight ? { scale: 0.6, opacity: 0 } : false}
+            animate={donator.highlight ? { scale: 1.25, opacity: 1 } : false}
+            transition={donator.highlight ? { type: "spring", stiffness: 300, damping: 15 } : undefined}
             className={cn(
-              "relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 border shadow-sm transition-all duration-500",
-              donator.isSelf
-                ? "bg-gradient-to-r from-yellow-400 via-amber-500 to-orange-500 text-white border-white/40 shadow-[0_0_25px_rgba(245,158,11,0.9)] z-50 overflow-visible"
+              "relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 border transition-all duration-500",
+              donator.highlight
+                ? "bg-[linear-gradient(270deg,#ff0000,#ff9900,#33ff00,#00ccff,#6633ff,#ff00cc,#ff0000)] bg-[length:400%_400%] animate-[rainbow_3s_linear_infinite] text-white shadow-[0_0_20px_rgba(255,255,255,0.8)] z-50 overflow-visible"
                 : "bg-card border-border/40 z-10"
             )}
           >
-            {donator.isSelf && (
-              <div className="absolute inset-0 -z-10 rounded-full bg-orange-400/40 animate-ping opacity-75" />
+            {/* 🔥 Glow Pulse Effect */}
+            {donator.highlight && (
+              <div className="absolute inset-0 rounded-full bg-white/30 blur-md animate-pulse -z-10" />
             )}
 
             <div className={cn(
-              "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full",
-              donator.isSelf ? "ring-2 ring-white/80 shadow-inner" : "bg-gradient-to-br from-primary/20 to-secondary/20"
+              "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-white/10",
+              donator.highlight ? "ring-2 ring-white/80 shadow-inner" : "bg-gradient-to-br from-primary/20 to-secondary/20"
             )}>
               {donator.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -122,8 +122,7 @@ export function DonatorMarquee() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className={cn("text-xs font-semibold", donator.isSelf ? "text-orange-700" : "text-primary")}>
-                  {/* 🌟 ป้องกัน error กรณี name เป็น undefined/null */}
+                <span className={cn("text-xs font-bold", donator.highlight ? "text-white" : "text-primary")}>
                   {donator.name ? donator.name.charAt(0).toUpperCase() : "?"}
                 </span>
               )}
@@ -131,18 +130,17 @@ export function DonatorMarquee() {
 
             <span className={cn(
               "text-sm whitespace-nowrap flex items-center gap-1.5", 
-              donator.isSelf ? "text-white font-extrabold tracking-wide drop-shadow-md" : "text-foreground font-medium"
+              donator.highlight ? "text-white font-extrabold tracking-wide drop-shadow-md" : "text-foreground font-medium"
             )}>
-              {donator.isSelf && <Sparkles className="h-4 w-4 text-yellow-200 animate-pulse drop-shadow-lg" />}
+              {donator.highlight && <Sparkles className="h-4 w-4 text-white animate-pulse drop-shadow-lg" />}
               {donator.name || "Anonymous"}
             </span>
             
             {donator.amount !== undefined && (
               <span className={cn(
                 "text-xs", 
-                donator.isSelf ? "text-yellow-100 bg-black/20 px-2 py-0.5 rounded-full font-bold backdrop-blur-sm" : "text-muted-foreground"
+                donator.highlight ? "text-white bg-black/30 px-2 py-0.5 rounded-full font-bold backdrop-blur-sm" : "text-muted-foreground"
               )}>
-                {/* 🌟 ใช้ formatPrice แทนการเรนเดอร์ตัวเลขดิบๆ */}
                 {formatPrice(donator.amount)}
               </span>
             )}
