@@ -15,16 +15,16 @@ interface MenuStore {
   addMenu: (menu: Menu) => void;
 }
 
-// แยกตัวแปร Default Filters ออกมาเพื่อให้โค้ดอ่านง่ายและจัดการง่าย
+// 🌟 แยกตัวแปร Default Filters ออกมา อัปเดตให้ตรงกับ Type ใหม่ล่าสุด
 const defaultFilters: FilterState = {
   nation: 'all',
-  category: 'all',
-  priceRange: { min: 40, max: 200 }, // 🌟 แก้ไข: เปลี่ยนค่า Default กลับมาเป็น 40-200 
+  priceRange: { min: 40, max: 200 }, // 🌟 ค่า Default 40-200
   spicy: 'all',
   speed: 'all',
-  budget: 'custom',
   type: 'all',
   buffet: 'all',
+  snack: 'all',     // 🌟 เพิ่มค่า default สำหรับหมวดของว่าง
+  dessert: 'all',   // 🌟 เพิ่มค่า default สำหรับหมวดของหวาน
 };
 
 // ใช้ currying function create<MenuStore>()(immer(...)) เพื่อให้ TypeScript อ่าน Type ได้ถูกต้อง
@@ -72,6 +72,14 @@ export const useMenuStore = create<MenuStore>()(
         if (filters.speed === 'slow' && m.isFast) return false;
         if (filters.type === 'single_dish' && !m.isSingleDish) return false;
         if (filters.type === 'shared' && m.isSingleDish) return false;
+        
+        // 🌟 กรองของว่าง (Snack)
+        if (filters.snack === 'snack' && m.category !== 'ของว่าง') return false;
+        if (filters.snack === 'main' && m.category === 'ของว่าง') return false;
+
+        // 🌟 กรองของหวาน (Dessert)
+        if (filters.dessert === 'dessert' && m.category !== 'ของหวาน') return false;
+        if (filters.dessert === 'savory' && m.category === 'ของหวาน') return false;
         
         // กรองราคา (ดักจับกรณีที่ข้อมูล price_min/max จากฐานข้อมูลเป็น null/undefined)
         const priceMin = m.priceMin ?? 0;

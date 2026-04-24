@@ -1,7 +1,7 @@
 // src/components/filter-panel.tsx
 "use client";
 
-import { SlidersHorizontal, Flame, Zap, Utensils } from "lucide-react";
+import { SlidersHorizontal, Flame, Zap, Utensils,Coffee,IceCreamBowl } from "lucide-react";
 import { NationFilter } from "@/src/components/nation-filter";
 import { PriceRangeFilter } from "@/src/components/price-range-filter";
 import { BuffetFilter } from "@/src/components/buffet-filter";
@@ -53,6 +53,58 @@ export function FilterPanel({
           value={filters.buffet}
           onChange={(val) => onFiltersChange({ buffet: val })}
         />
+
+        {/* 🌟 ใหม่: หมวดหมู่ย่อย (ของว่าง) */}
+        <div className="space-y-3">
+          <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
+            <Coffee className="h-4 w-4 text-amber-600" />
+            หมวดหมู่ (ของว่าง)
+          </Label>
+          <RadioGroup 
+            value={filters.snack} 
+            onValueChange={(val: any) => onFiltersChange({ snack: val })}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="all" id="snack-all" />
+              <Label htmlFor="snack-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="main" id="snack-main" />
+              <Label htmlFor="snack-main" className="text-sm text-muted-foreground font-medium cursor-pointer">จริงจัง (จานหลัก)</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="snack" id="snack-only" />
+              <Label htmlFor="snack-only" className="text-sm text-muted-foreground font-medium cursor-pointer">กินเล่น (ของว่าง)</Label>
+            </div>
+          </RadioGroup>
+        </div>
+
+        {/* 🌟 ใหม่: ประเภทอาหาร (คาว/หวาน) */}
+        <div className="space-y-3">
+          <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
+            <IceCreamBowl className="h-4 w-4 text-pink-500" />
+            ประเภทอาหาร (คาว/หวาน)
+          </Label>
+          <RadioGroup 
+            value={filters.dessert} 
+            onValueChange={(val: any) => onFiltersChange({ dessert: val })}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="all" id="dessert-all" />
+              <Label htmlFor="dessert-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="savory" id="dessert-savory" />
+              <Label htmlFor="dessert-savory" className="text-sm text-muted-foreground font-medium cursor-pointer">ของคาว</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="dessert" id="dessert-only" />
+              <Label htmlFor="dessert-only" className="text-sm text-muted-foreground font-medium cursor-pointer">ของหวาน</Label>
+            </div>
+          </RadioGroup>
+        </div>
 
         {/* 🌶️ หมวดหมู่: ความเผ็ด (Spicy) */}
         <div className="space-y-3">

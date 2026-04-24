@@ -64,6 +64,15 @@ export default function HomePage() {
     if (filters.type === 'single_dish' && !m.isSingleDish) return false;
     if (filters.type === 'shared' && m.isSingleDish) return false;
     if (m.priceMax < filters.priceRange.min || m.priceMin > filters.priceRange.max) return false;
+    
+    // 🌟 ใหม่: กรองของว่าง (Snack) โดยเช็คจาก Category
+    if (filters.snack === 'snack' && m.category !== 'ของว่าง') return false;
+    if (filters.snack === 'main' && m.category === 'ของว่าง') return false;
+
+    // 🌟 ใหม่: กรองของหวาน (Dessert) โดยเช็คจาก Category
+    if (filters.dessert === 'dessert' && m.category !== 'ของหวาน') return false;
+    if (filters.dessert === 'savory' && m.category === 'ของหวาน') return false;
+
     return true;
   });
 
@@ -83,7 +92,8 @@ export default function HomePage() {
 
     setIsSpinning(true);
     setShowResult(false);
-  // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที 0ms ไม่ต้องรอ Server
+
+    // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที 0ms ไม่ต้องรอ Server
     const optimisticItem = {
       id: "temp-" + Date.now(), // Fake ID ชั่วคราว
       menuName: currentResult.name,

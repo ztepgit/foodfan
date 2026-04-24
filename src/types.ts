@@ -1,39 +1,51 @@
-export type FoodNation =
-  | "all"
-  | "thai"
-  | "japanese"
-  | "chinese"
-  | "italian"
-  | "korean"
-  | "indian"
-  | "mexican"
-  | "american"
-  | "french"
-  | "vietnamese";
+// src/types.ts
 
-export type BuffetOption = "all" | "buffet" | "non-buffet";
+// 1. นานาชาติ (Nations)
+export type FoodNation = 
+  | 'all' 
+  | 'thai' 
+  | 'japanese' 
+  | 'chinese' 
+  | 'italian' 
+  | 'korean' 
+  | 'indian' 
+  | 'mexican' 
+  | 'american' 
+  | 'french' 
+  | 'vietnamese';
 
+// 2. ตัวเลือกเฉพาะทาง (Union Types สำหรับ Filter)
+export type BuffetType = 'all' | 'buffet' | 'non-buffet';
+export type SpicyType = 'all' | 'spicy' | 'not_spicy';
+export type SpeedType = 'all' | 'fast' | 'slow';
+export type DishType = 'all' | 'single_dish' | 'shared';
+export type SnackType = 'all' | 'main' | 'snack';     // 🌟 ใหม่: ทั้งหมด | จานหลัก | ของว่าง
+export type DessertType = 'all' | 'savory' | 'dessert'; // 🌟 ใหม่: ทั้งหมด | ของคาว | ของหวาน
+
+// 3. ช่วงราคา
 export interface PriceRange {
   min: number;
   max: number;
 }
 
+// 4. สถานะของตัวกรอง (Filter State)
 export interface FilterState {
   nation: FoodNation;
-  category: string;
-  priceRange: { min: number; max: number };
-  spicy: 'all' | 'spicy' | 'not_spicy';
-  speed: 'all' | 'fast' | 'slow';
-  budget: number | 'custom';
-  type: 'all' | 'single_dish' | 'shared';
-  buffet: 'all' | 'buffet' | 'non-buffet';
+  priceRange: PriceRange;
+  buffet: BuffetType;
+  spicy: SpicyType;
+  speed: SpeedType;
+  type: DishType;
+  snack: SnackType;     // 🌟 ใหม่
+  dessert: DessertType; // 🌟 ใหม่
 }
 
+// 5. โครงสร้างเมนูอาหาร (ยึดตาม Database Schema)
 export interface Menu {
   id: string;
   name: string;
   nation: FoodNation;
-  category: string | null;
+  category: string | null; // เก็บ 'ของว่าง', 'ของหวาน', 'เส้น', 'ต้ม' ฯลฯ
   priceMin: number;
   priceMax: number;
   isSpicy: boolean;
@@ -43,16 +55,19 @@ export interface Menu {
   createdAt?: string | Date;
 }
 
+// 6. ข้อมูลผู้สนับสนุน (Donation System)
 export interface Donator {
   id: string;
   userId: string;
   name: string;
-  amount?: number;
+  amount: number;      // จำนวนเงินในบิลนั้นๆ
+  totalAmount?: number; // ยอดรวม (สำหรับหน้า Hall of Fame)
   createdAt: string;
   isSelf?: boolean;
   avatarUrl?: string | null;
 }
 
+// 7. สถิติเว็บไซต์ (Live Stats)
 export interface SiteStats {
   totalVisits: number;
   totalSpins: number;
@@ -60,10 +75,11 @@ export interface SiteStats {
   todaySpins: number;
 }
 
+// 8. ประวัติการสุ่ม (Spin History)
 export interface SpinHistoryItem {
   id: string;
-  userName: string;
-  menuName: string; // 👈 เปลี่ยนจาก restaurantName เป็น menuName
+  userName?: string;
+  menuName: string;
   nation: FoodNation;
-  timestamp: Date;
+  timestamp: string | Date;
 }
