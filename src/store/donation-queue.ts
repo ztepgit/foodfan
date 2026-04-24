@@ -1,3 +1,4 @@
+// src/store/donation-queue.ts
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
@@ -17,13 +18,13 @@ export interface Donator {
   amount: number;
   avatarUrl?: string | null;
   createdAt: string;
-  highlight?: boolean; // 🌟 ใช้สำหรับ Highlight สายรุ้ง
+  highlight?: boolean; 
 }
 
 interface LeaderboardState {
   leaderboard: TopSpender[];
   recentQueue: Donator[]; 
-  highlightIds: Set<string>; // 🌟 เก็บ ID ของคนที่เพิ่งสุ่มมาใหม่
+  highlightMap: Record<string, boolean>; // 🌟 ใช้ Plain Object แทน Set
   isLoading: boolean;
   
   // Actions
@@ -37,7 +38,7 @@ export const useLeaderboardStore = create<LeaderboardState>()(
   immer((set, get) => ({
     leaderboard: [],
     recentQueue: [],
-    highlightIds: new Set(),
+    highlightMap: {}, // 🌟 ค่าเริ่มต้นเป็น Object เปล่า
     isLoading: true,
 
     setLeaderboard: (data) =>
@@ -47,19 +48,19 @@ export const useLeaderboardStore = create<LeaderboardState>()(
       }),
 
     setRecentQueue: (items) => {
-      const currentHighlightIds = get().highlightIds;
+      const currentHighlightMap = get().highlightMap;
       set((state) => {
         // จำกัดคิวให้ไม่เกิน 30 เพื่อไม่ให้เมมโมรี่บวม
         state.recentQueue = items.slice(0, 30).map((d) => ({
           ...d,
-          highlight: currentHighlightIds.has(d.id),
+          highlight: !!currentHighlightMap[d.id], // 🌟 ตรวจสอบแบบ Key Lookup
         }));
       });
     },
 
     addHighlight: (id) =>
       set((state) => {
-        state.highlightIds.add(id);
+        state.highlightMap[id] = true; // 🌟 กำหนดค่า Key ทันที
         // อัปเดตสถานะในคิวปัจจุบันทันที
         const item = state.recentQueue.find(d => d.id === id);
         if (item) item.highlight = true;
@@ -67,7 +68,7 @@ export const useLeaderboardStore = create<LeaderboardState>()(
 
     clearHighlights: () =>
       set((state) => {
-        state.highlightIds.clear();
+        state.highlightMap = {}; // 🌟 เคลียร์ค่าด้วย Object เปล่า
         state.recentQueue.forEach((d) => {
           d.highlight = false;
         });
