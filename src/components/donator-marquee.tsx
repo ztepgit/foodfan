@@ -6,7 +6,6 @@ import { Heart, Loader2, Sparkles } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/src/hooks/use-currency";
 import { useLeaderboardStore } from "@/src/store/donation-queue"; 
-// 🌟 เปลี่ยนมาใช้ Hook ตัวใหม่
 import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime";
 import { cn } from "@/lib/utils";
 
@@ -22,11 +21,10 @@ export function DonatorMarquee() {
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
 
-  // 🌟 เรียกใช้ Hook ใหม่ที่นี่
   const { isLoading } = useDonationsHybrid();
 
   const queue = useLeaderboardStore((s) => s.recentQueue);
-  const clearHighlights = useLeaderboardStore((s) => s.clearHighlights);
+  // ❌ clearHighlights is removed
 
   const [containerWidth, setContainerWidth] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -42,17 +40,6 @@ export function DonatorMarquee() {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
-
-  // จับเวลาเคลียร์ Highlight ทิ้งหลังจาก 4 วินาที
-  useEffect(() => {
-    const hasHighlight = queue.some(q => q.highlight);
-    if (hasHighlight) {
-      const timer = setTimeout(() => {
-        clearHighlights();
-      }, 4000);
-      return () => clearTimeout(timer);
-    }
-  }, [queue, clearHighlights]);
 
   let visible = queue.slice(0, MAX_VISIBLE);
   if (visible.length === 0) {
