@@ -25,11 +25,14 @@ import { Button } from "@/src/components/ui/button";
 import { Heart, Loader2 } from "lucide-react";
 import { useAuth } from "@/src/providers/auth-provider";
 import { useLeaderboardStore } from "@/src/store/donation-queue";
+import { useQueryClient } from "@tanstack/react-query";
+import { logSpin } from "@/src/app/actions/spin";
 
 export default function HomePage() {
   const { t } = useI18n();
   const { toast } = useToast();
   const router = useRouter();
+  const queryClient = useQueryClient(); // 🌟 สำหรับ Optimistic Update
 
   useMenuData();
 
@@ -80,7 +83,27 @@ export default function HomePage() {
 
     setIsSpinning(true);
     setShowResult(false);
-  }, [spin, toast, t]);
+  // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที 0ms ไม่ต้องรอ Server
+    const optimisticItem = {
+      id: "temp-" + Date.now(), // Fake ID ชั่วคราว
+      menuName: currentResult.name,
+      nation: currentResult.nation,
+      timestamp: new Date().toISOString(),
+    };
+
+    queryClient.setQueryData(["spin-history"], (old: any[] = []) => {
+      return [optimisticItem, ...old].slice(0, 5); // ดันขึ้นบนสุด
+    });
+
+    // 🚀 BACKGROUND SYNC: ยิงขึ้น Database แบบเงียบๆ
+    logSpin(currentResult.id)
+      .then(() => {
+        // อัปเดตเสร็จให้ดึงของจริงกลับมาแทนที่ตัว Fake
+        queryClient.invalidateQueries({ queryKey: ["spin-history"] });
+      })
+      .catch(console.error);
+
+  }, [spin, toast, t, queryClient]);
 
   const handleResult = useCallback(() => {
     setIsSpinning(false);
