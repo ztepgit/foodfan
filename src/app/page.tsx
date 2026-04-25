@@ -106,15 +106,8 @@ export default function HomePage() {
     queryClient.setQueryData(["spin-history"], (old: any[] = []) => {
       return [optimisticItem, ...old].slice(0, 5); 
     });
-
-
-    // 🚀 BACKGROUND SYNC: ยิงขึ้น Database แบบเงียบๆ
-    // 🔥 FIX: Pass an object matching the updated logSpin signature
-    logSpin({
-      id: currentResult.id,
-      name: currentResult.name,
-      nation: currentResult.nation,
-    })
+   // 🚀 BACKGROUND SYNC: ยิงขึ้น Database แบบเงียบๆ ส่งพารามิเตอร์ 3 ตัวแยกกันตามที่ฟังก์ชันต้องการ
+    logSpin(currentResult.id, currentResult.name, currentResult.nation)
       .then(() => {
         // อัปเดตเสร็จให้ดึงของจริงกลับมาแทนที่ตัว Fake
         queryClient.invalidateQueries({ queryKey: ["spin-history"] });
