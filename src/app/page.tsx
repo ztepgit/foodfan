@@ -95,11 +95,17 @@ export default function HomePage() {
 
     // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที 0ms ไม่ต้องรอ Server
     const optimisticItem = {
-      id: "temp-" + Date.now(), // Fake ID ชั่วคราว
+      id: "temp-" + Date.now(), 
+      userName: user?.user_metadata?.name || "คุณ (You)", // Local override
+      avatarUrl: user?.user_metadata?.avatar_url || null,
       menuName: currentResult.name,
       nation: currentResult.nation,
       timestamp: new Date().toISOString(),
     };
+
+    queryClient.setQueryData(["spin-history"], (old: any[] = []) => {
+      return [optimisticItem, ...old].slice(0, 5); 
+    });
 
     queryClient.setQueryData(["spin-history"], (old: any[] = []) => {
       return [optimisticItem, ...old].slice(0, 5); // ดันขึ้นบนสุด

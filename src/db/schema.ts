@@ -1,5 +1,6 @@
 // src/db/schema.ts
 import { pgTable, text, integer, boolean, timestamp, uuid, decimal } from "drizzle-orm/pg-core";
+import { sql } from 'drizzle-orm';
 
 export const users = pgTable("users", {
   // ใช้ ID แบบ UUID เพื่อให้ตรงกับ auth.users ของ Supabase
@@ -25,10 +26,20 @@ export const menus = pgTable("menus", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// 🔥 อัปเกรดเป็น SNAPSHOT PATTERN
 export const spinLogs = pgTable("spin_logs", {
   id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").references(() => users.id), // เชื่อมกับ User (สามารถ null ได้ถ้าเป็น Anonymous)
   menuId: uuid("menu_id").references(() => menus.id).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  
+  // 🔥 SNAPSHOT FIELDS (Denormalized for O(1) Reads)
+  // เก็บข้อมูล ณ วินาทีที่สุ่ม เพื่อให้ประวัติไม่เพี้ยนแม้อนาคตจะเปลี่ยนชื่อหรือรูป
+  userName: text("user_name"),
+  avatarUrl: text("avatar_url"),
+  menuName: text("menu_name").notNull().default("Secret Menu"),
+  nation: text("nation").notNull().default("all"),
+  
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const payments = pgTable("payments", {

@@ -1,4 +1,6 @@
+// src/services/spin-history.ts
 import { createBrowserClient } from "@supabase/ssr";
+import type { FoodNation } from "@/src/types";
 
 export async function fetchSpinHistory(limit = 5) {
   const supabase = createBrowserClient(
@@ -6,25 +8,29 @@ export async function fetchSpinHistory(limit = 5) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
 
+  // 🔥 NO JOIN! Ultra-fast Single Table Scan
   const { data, error } = await supabase
     .from("spin_logs")
     .select(`
       id,
       created_at,
-      menus (
-        name,
-        nation
-      )
+      user_name,
+      avatar_url,
+      menu_name,
+      nation
     `)
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false }) // Tie-breaker
     .limit(limit);
 
   if (error) throw new Error(error.message);
 
   return (data || []).map((row: any) => ({
     id: row.id,
-    menuName: row.menus?.name || "Secret Menu",
-    nation: row.menus?.nation || "all",
+    userName: row.user_name || "ผู้สุ่มลึกลับ",
+    avatarUrl: row.avatar_url || null,
+    menuName: row.menu_name || "Secret Menu",
+    nation: (row.nation as FoodNation) || "all",
     timestamp: row.created_at,
   }));
 }

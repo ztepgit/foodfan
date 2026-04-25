@@ -79,6 +79,7 @@ export interface SiteStats {
 export interface SpinHistoryItem {
   id: string;
   userName?: string;
+  avatarUrl?: string | null;
   menuName: string;
   nation: FoodNation;
   timestamp: string | Date;

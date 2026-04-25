@@ -1,20 +1,15 @@
+// src/components/spin-history-feed.tsx
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Clock } from "lucide-react";
+import { Sparkles, Clock, User } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
 import { Badge } from "@/src/components/ui/badge";
 import { useI18n } from "@/src/i18n/context";
 import { FOOD_NATIONS } from "@/src/data/nations";
 import { useQuery } from "@tanstack/react-query";
 import { fetchSpinHistory } from "@/src/services/spin-history";
-
-export interface SpinHistoryItem {
-  id: string;
-  menuName: string;
-  nation: string;
-  timestamp: string; // ISO string
-}
+import type { SpinHistoryItem } from "@/src/types";
 
 const FLAG_MAP: Record<string, string> = {
   thai: "th",
@@ -29,26 +24,23 @@ const FLAG_MAP: Record<string, string> = {
   vietnamese: "vn",
 };
 
-// Hook แปลงเวลา
 function useTimeAgo() {
   const { t } = useI18n();
-
-  return (dateString: string): string => {
-    // 🔥 แก้ปัญหา 7 ชั่วโมง: ตรวจสอบและบังคับให้ Date ตีความว่าเป็น UTC
-    // ปกติ dateString จาก DB ถ้าลงท้ายด้วย 'Z' คือ UTC อยู่แล้ว แต่กันเหนียว
-    const date = new Date(dateString.endsWith('Z') ? dateString : `${dateString}Z`);
-
+  
+  return (dateString: string | Date): string => {
+    const dateStr = typeof dateString === 'string' ? dateString : dateString.toISOString();
+    const date = new Date(dateStr.endsWith('Z') ? dateStr : `${dateStr}Z`);
+    
     if (isNaN(date.getTime())) return t("spinHistory.justNow");
 
     const now = new Date();
     const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-    // 🔥 เผื่อกรณีเวลาติดลบ (เช่น Clock บนเครื่อง Client เดินเร็วกว่า Server นิดหน่อย)
+    
     if (seconds <= 0 || seconds < 60) return t("spinHistory.justNow");
-
+    
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) return `${minutes} ${t("spinHistory.minutesAgo")}`;
-
+    
     return `${Math.floor(minutes / 60)} ${t("spinHistory.hoursAgo")}`;
   };
 }
@@ -60,12 +52,11 @@ interface SpinHistoryFeedProps {
 export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
   const { t } = useI18n();
   const timeAgo = useTimeAgo();
-
-  // 🔥 HYBRID POLLING CORE (No Websocket)
+  
   const { data: history = [], isLoading } = useQuery({
     queryKey: ["spin-history"],
     queryFn: () => fetchSpinHistory(maxItems),
-    refetchInterval: 5000, // Background poll every 5s
+    refetchInterval: 5000, 
     staleTime: 4000,
     refetchOnWindowFocus: true,
   });
@@ -106,7 +97,7 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
               ยังไม่มีประวัติการสุ่ม
             </div>
           ) : (
-            history.map((item) => (
+            history.map((item: SpinHistoryItem) => (
               <motion.div
                 key={item.id}
                 layout
@@ -116,18 +107,25 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
                 transition={{ duration: 0.3, ease: "easeOut" }}
                 className="flex items-center gap-3 rounded-lg bg-muted/30 px-3 py-2 border border-border/20"
               >
-                <div
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-sm"
-                  style={{ backgroundColor: FOOD_NATIONS.find(n => n.value === item.nation)?.color || "#888" }}
+                {/* 🔥 AVATAR DISPLAY */}
+                <div 
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-sm overflow-hidden bg-muted"
+                  style={!item.avatarUrl ? { backgroundColor: FOOD_NATIONS.find(n => n.value === item.nation)?.color || "#888" } : {}}
                 >
-                  {item.id.slice(0, 2).toUpperCase()}
+                  {item.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.avatarUrl} alt={item.userName || "User"} className="h-full w-full object-cover" />
+                  ) : (
+                    item.userName ? item.userName.slice(0, 1).toUpperCase() : <User className="h-4 w-4" />
+                  )}
                 </div>
-
+                
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    <span className="text-foreground">ผู้ใช้#{item.id.slice(0, 4)}</span>
-                    <span className="text-muted-foreground"> {t("spinHistory.got")} </span>
-                    <span className="text-primary font-semibold">{item.menuName}</span>
+                  <p className="text-sm font-medium truncate flex items-center gap-1.5">
+                    {/* 🔥 NAME DISPLAY */}
+                    <span className="text-foreground max-w-[100px] truncate">{item.userName}</span>
+                    <span className="text-muted-foreground shrink-0"> {t("spinHistory.got")} </span>
+                    <span className="text-primary font-semibold truncate">{item.menuName}</span> 
                   </p>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                     {FLAG_MAP[item.nation] && (
