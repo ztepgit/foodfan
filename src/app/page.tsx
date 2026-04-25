@@ -93,7 +93,7 @@ export default function HomePage() {
     setIsSpinning(true);
     setShowResult(false);
 
-    // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที 0ms ไม่ต้องรอ Server
+   // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที 0ms ไม่ต้องรอ Server
     const optimisticItem = {
       id: "temp-" + Date.now(), 
       userName: user?.user_metadata?.name || "คุณ (You)", // Local override
@@ -107,19 +107,21 @@ export default function HomePage() {
       return [optimisticItem, ...old].slice(0, 5); 
     });
 
-    queryClient.setQueryData(["spin-history"], (old: any[] = []) => {
-      return [optimisticItem, ...old].slice(0, 5); // ดันขึ้นบนสุด
-    });
 
     // 🚀 BACKGROUND SYNC: ยิงขึ้น Database แบบเงียบๆ
-    logSpin(currentResult.id)
+    // 🔥 FIX: Pass an object matching the updated logSpin signature
+    logSpin({
+      id: currentResult.id,
+      name: currentResult.name,
+      nation: currentResult.nation,
+    })
       .then(() => {
         // อัปเดตเสร็จให้ดึงของจริงกลับมาแทนที่ตัว Fake
         queryClient.invalidateQueries({ queryKey: ["spin-history"] });
       })
       .catch(console.error);
 
-  }, [spin, toast, t, queryClient]);
+  }, [spin, toast, t, queryClient, user]);
 
   const handleResult = useCallback(() => {
     setIsSpinning(false);
