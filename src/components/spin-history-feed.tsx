@@ -123,7 +123,7 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate flex items-center gap-1.5">
                     {/* 🔥 NAME DISPLAY */}
-                    <span className="text-foreground max-w-[100px] truncate">{item.userName}</span>
+                    <span className="text-foreground max-w-[100px] truncate">{item.userName || "ผู้สุ่มลึกลับ"}</span>
                     <span className="text-muted-foreground shrink-0"> {t("spinHistory.got")} </span>
                     <span className="text-primary font-semibold truncate">{item.menuName}</span> 
                   </p>

@@ -36,6 +36,13 @@
       "when": 1777109938083,
       "tag": "0004_flaky_runaways",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1777117203929,
+      "tag": "0005_unknown_mad_thinker",
+      "breakpoints": true
     }
   ]
 }

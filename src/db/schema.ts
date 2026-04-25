@@ -34,7 +34,7 @@ export const spinLogs = pgTable("spin_logs", {
   
   // 🔥 SNAPSHOT FIELDS (Denormalized for O(1) Reads)
   // เก็บข้อมูล ณ วินาทีที่สุ่ม เพื่อให้ประวัติไม่เพี้ยนแม้อนาคตจะเปลี่ยนชื่อหรือรูป
-  userName: text("user_name"),
+  userName: text("user_name").notNull().default("ผู้สุ่มลึกลับ"),
   avatarUrl: text("avatar_url"),
   menuName: text("menu_name").notNull().default("Secret Menu"),
   nation: text("nation").notNull().default("all"),
