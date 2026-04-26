@@ -9,7 +9,7 @@ import { Button } from "@/src/components/ui/button"
 import { Input } from "@/src/components/ui/input"
 import { Label } from "@/src/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
-import { QrCode, Upload, Loader2, Heart, ArrowLeft, CheckCircle2, Edit3 } from "lucide-react"
+import { Upload, Loader2, Heart, ArrowLeft, CheckCircle2, Edit3 } from "lucide-react"
 import { verifyAndSaveDonation } from "@/src/app/actions/donations"
 import { CelebrationBanner } from "@/src/components/celebration-banner"
 import { Skeleton } from "@/src/components/ui/skeleton"
@@ -25,35 +25,36 @@ export default function DonatePage() {
   const [step, setStep] = useState<'preview' | 'payment'>('preview')
   const [userProfile, setUserProfile] = useState<{ name: string; avatar_url: string } | null>(null)
   const [isLoadingProfile, setIsLoadingProfile] = useState(true)
+  
+  // สถานะการชำระเงิน
   const [amount, setAmount] = useState<string>("50")
+  const [isCustomAmount, setIsCustomAmount] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [donationResult, setDonationResult] = useState<DonationResult | null>(null)
   
-  // 🌟 เพิ่ม State สำหรับตรวจสอบว่ากำลังระบุจำนวนเงินเองหรือไม่
-  const [isCustomAmount, setIsCustomAmount] = useState(false)
+  // สถานะเก็บ QR และการตั้งค่าของบัญชีแอดมิน
+  const [qr, setQr] = useState<string | null>(null);
+  const [promptpay, setPromptpay] = useState<{ id: string; name: string } | null>(null);
 
   const { toast } = useToast()
   const router = useRouter()
   
-  // 🌟 ดึง supabase ออกมาจาก useAuth เพื่อให้ใช้ Connection/Session ตัวเดียวกันทั้งแอป!
+  // ดึง supabase ออกมาจาก useAuth เพื่อให้ใช้ Connection/Session ตัวเดียวกัน
   const { user, isLoading: isAuthLoading, supabase } = useAuth()
 
+  // 1. โหลดข้อมูล Profile
   useEffect(() => {
-    // ถ้าระบบยังโหลด Session อยู่ อย่าเพิ่งทำอะไร
     if (isAuthLoading) return;
-
     let isMounted = true;
 
     const fetchProfileData = async () => {
       const userId = user?.id; 
-
       if (!userId) {
         if (isMounted) setIsLoadingProfile(false);
         return;
       }
 
-      // ดึงแค่ข้อมูลมาโชว์ที่หน้าจอ
       const { data, error } = await supabase
         .from('users')
         .select('name, avatar_url')
@@ -68,25 +69,43 @@ export default function DonatePage() {
       } else {
         setUserProfile(data)
       }
-
       setIsLoadingProfile(false)
     }
 
     fetchProfileData();
-
-    return () => {
-      isMounted = false;
-    }
+    return () => { isMounted = false; }
   }, [user, isAuthLoading, supabase, toast])
 
+  // 2. โหลดการตั้งค่า PromptPay จาก Backend
+  useEffect(() => {
+    fetch("/api/public/promptpay")
+      .then(res => res.json())
+      .then(setPromptpay)
+      .catch(console.error);
+  }, []);
+
+  // 3. ปั้น QR Code แบบ Realtime เมื่อจำนวนเงินเปลี่ยน
+  useEffect(() => {
+    if (!promptpay || !promptpay.id || !amount || Number(amount) <= 0) {
+      setQr(null);
+      return;
+    }
+
+    // โหลด Module แบบ Dynamic ลดขนาดแบนด์วิดท์
+    import("@/src/lib/promptpay").then(({ generatePromptPayQR }) => {
+      generatePromptPayQR(promptpay.id, Number(amount)).then(setQr);
+    });
+  }, [amount, promptpay]);
+
   const handleMockVerify = async () => {
-    // 🌟 ปรับเงื่อนไข Validation ใหม่เพื่อรองรับ Custom Amount
     if (!amount || Number(amount) <= 0) {
       toast({ title: "กรุณาระบุจำนวนเงินที่ถูกต้อง", variant: "destructive" })
       return
     }
 
     setIsVerifying(true)
+    
+    // TODO: ส่ง URL ของสลิปไปให้ verifyAndSaveDonation เมื่อต่อ SlipOK แล้ว
     const result = await verifyAndSaveDonation(Number(amount))
 
     if (result.success) {
@@ -120,6 +139,7 @@ export default function DonatePage() {
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
       <AnimatePresence mode="wait">
 
+        {/* --- STEP 1: PREVIEW PROFILE --- */}
         {step === 'preview' && (
           <motion.div
             key="preview"
@@ -140,6 +160,7 @@ export default function DonatePage() {
                     <Skeleton className="w-32 h-32 rounded-full" />
                   ) : (
                     <div className="w-32 h-32 rounded-full border-4 border-orange-500/20 p-1 shadow-inner">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={userProfile?.avatar_url || "/placeholder-user.jpg"}
                         alt="Current Avatar"
@@ -192,6 +213,7 @@ export default function DonatePage() {
           </motion.div>
         )}
 
+        {/* --- STEP 2: PAYMENT & QR --- */}
         {step === 'payment' && (
           <motion.div
             key="payment"
@@ -200,25 +222,26 @@ export default function DonatePage() {
             exit={{ opacity: 0, x: -20 }}
             className="w-full max-w-md"
           >
-            <Card className="border-border/60 shadow-2xl overflow-hidden">
+            <Card className="border-border/60 shadow-2xl overflow-hidden rounded-[2rem]">
               <div className="h-2 w-full bg-gradient-to-r from-orange-400 via-red-500 to-yellow-500" />
-              <CardHeader className="relative">
+              <CardHeader className="relative pb-2">
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="absolute left-2 top-2 rounded-full"
+                  className="absolute left-4 top-4 rounded-full"
                   onClick={() => setStep('preview')}
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </Button>
-                <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2 pt-4">
-                  <Heart className="text-red-500 fill-red-500" /> สนับสนุน Foodfann
+                <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2 pt-4 text-orange-500">
+                  โดเนทสนับสนุนเซิร์ฟเวอร์
                 </CardTitle>
                 <CardDescription className="text-center">ขอบคุณสำหรับการสนับสนุนนักพัฒนาครับ</CardDescription>
               </CardHeader>
 
-              <CardContent className="space-y-6">
-                {/* 🌟 ปรับ Grid ให้รองรับปุ่มกำหนดเอง */}
+              <CardContent className="space-y-6 px-6 sm:px-8 pb-8 pt-4">
+                
+                {/* ปุ่มเลือกจำนวนเงิน */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {["20", "50", "100"].map((v) => (
                     <Button 
@@ -238,66 +261,89 @@ export default function DonatePage() {
                     onClick={() => setIsCustomAmount(true)}
                     className="font-bold"
                   >
-                    กำหนดเอง
+                    ระบุเอง
                   </Button>
                 </div>
 
-                {/* 🌟 ฟิลด์สำหรับกรอกจำนวนเงินเอง */}
-                {isCustomAmount && (
-                  <motion.div 
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    className="space-y-2 mt-2"
-                  >
-                    <Label htmlFor="custom-amount">ระบุจำนวนเงิน (บาท)</Label>
-                    <Input
-                      id="custom-amount"
-                      type="text"
-                      inputMode="numeric"
-                      value={amount}
-                      onChange={(e) => {
-                        const value = e.target.value
-                        if (/^\d*$/.test(value)) {
-                          setAmount(value)
-                        }
-                      }}
-                      placeholder="เช่น 200"
-                      className="font-bold text-lg h-12"
-                    />
-                    <p className="text-xs text-muted-foreground">ขั้นต่ำ 1 บาท</p>
-                  </motion.div>
-                )}
+                {/* ช่องกรอกจำนวนเงินแบบกำหนดเอง */}
+                <AnimatePresence>
+                  {isCustomAmount && (
+                    <motion.div 
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="space-y-2 mt-2 pt-2">
+                        <Label htmlFor="custom-amount" className="font-bold text-muted-foreground">ระบุจำนวนเงิน (บาท)</Label>
+                        <Input
+                          id="custom-amount"
+                          type="text"
+                          inputMode="numeric"
+                          value={amount}
+                          onChange={(e) => {
+                            const value = e.target.value
+                            if (/^\d*$/.test(value)) {
+                              setAmount(value)
+                            }
+                          }}
+                          placeholder="เช่น 200"
+                          className="font-black text-2xl h-14 text-center bg-muted/50 border-orange-500/20 focus-visible:ring-orange-500"
+                        />
+                        <p className="text-xs text-muted-foreground text-center">ขั้นต่ำ 1 บาท</p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
-                <div className="bg-white p-6 rounded-2xl flex flex-col items-center border-2 border-dashed border-muted">
-                  <div className="w-48 h-48 bg-slate-100 flex items-center justify-center rounded-lg relative overflow-hidden">
-                    <QrCode className="w-32 h-32 text-slate-300" />
-                    <div className="absolute inset-0 flex items-center justify-center bg-white/40 backdrop-blur-[1px]">
-                      <span className="text-xs font-bold text-slate-600 bg-white px-2 py-1 rounded shadow">พร้อมเพย์ Mockup</span>
-                    </div>
+                {/* 🌟 กล่องแสดง QR Code ของจริง */}
+                <div className="bg-white w-full p-6 rounded-3xl flex flex-col items-center border-2 border-dashed border-zinc-200 shadow-inner">
+                  <div className="w-48 h-48 flex items-center justify-center rounded-xl overflow-hidden bg-zinc-50 border relative">
+                    {qr ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={qr} alt="PromptPay QR" className="w-full h-full object-contain mix-blend-multiply" />
+                    ) : (
+                      <span className="text-xs font-semibold text-zinc-400 text-center px-4">
+                        {Number(amount) > 0 ? "กำลังสร้าง QR Code..." : "กรุณาระบุจำนวนเงิน"}
+                      </span>
+                    )}
                   </div>
-                  <p className="mt-4 text-xs font-semibold text-muted-foreground uppercase tracking-widest">
-                    Scan to Pay ฿{amount || "0"}
-                  </p>
+
+                  <div className="mt-4 text-center w-full">
+                    <p className="text-sm font-bold text-zinc-800 truncate px-2">
+                      {promptpay?.name || "กำลังโหลดข้อมูลบัญชี..."}
+                    </p>
+                    {Number(amount) > 0 && (
+                      <p className="text-2xl font-black text-blue-600 mt-1">
+                        ฿ {Number(amount).toLocaleString()}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
+                {/* UI อัปโหลดสลิป */}
                 <div className="space-y-2 text-center">
                   <Label className="font-semibold block mb-1">อัปโหลดสลิปเพื่อยืนยัน</Label>
                   <div className="relative group cursor-pointer">
-                    <Input type="file" className="hidden" id="slip-upload" />
-                    <label htmlFor="slip-upload" className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-xl hover:bg-muted/50 transition-colors cursor-pointer">
-                      <Upload className="w-6 h-6 text-muted-foreground mb-2" />
-                      <span className="text-sm text-muted-foreground">เลือกไฟล์รูปภาพสลิป</span>
+                    <Input type="file" className="hidden" id="slip-upload" accept="image/*" />
+                    <label htmlFor="slip-upload" className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-muted-foreground/30 rounded-xl hover:bg-muted/50 transition-colors cursor-pointer">
+                      <Upload className="w-6 h-6 text-muted-foreground mb-2 group-hover:text-primary transition-colors" />
+                      <span className="text-sm text-muted-foreground font-medium">คลิกเพื่อเลือกไฟล์สลิปโอนเงิน</span>
                     </label>
                   </div>
                 </div>
 
+                {/* ปุ่ม ยืนยัน */}
                 <Button
-                  className="w-full h-14 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 font-bold text-lg shadow-lg text-white"
+                  className="w-full h-14 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 font-bold text-lg shadow-lg text-white rounded-xl"
                   onClick={handleMockVerify}
-                  disabled={isVerifying}
+                  disabled={isVerifying || !qr}
                 >
-                  {isVerifying ? <><Loader2 className="mr-2 animate-spin" /> กำลังตรวจสอบสลิป...</> : "ส่งหลักฐานการโอนเงิน"}
+                  {isVerifying ? <><Loader2 className="mr-2 animate-spin" /> กำลังตรวจสอบสลิป...</> : "แจ้งโอนเงิน"}
                 </Button>
+                <p className="text-xs text-center text-muted-foreground mt-3">
+                  ระบบจะตรวจสอบความถูกต้องของสลิปโดยอัตโนมัติ
+                </p>
               </CardContent>
             </Card>
           </motion.div>

@@ -71,3 +71,10 @@ export const donators = pgTable("donators", {
   // เชื่อมกับตาราง payments เพื่อให้รู้ว่าสลิปไหนอนุมัติ
   paymentId: uuid("payment_id").references(() => payments.id), 
 });
+
+export const appConfig = pgTable("app_config", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(), // เก็บเป็น JSON string: {"id":"เบอร์","name":"ชื่อ"}
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
