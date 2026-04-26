@@ -1,25 +1,27 @@
 // src/components/hall-of-fame-sheet.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/src/components/ui/sheet";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/src/components/ui/dialog";
 import { Button } from "@/src/components/ui/button";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { Input } from "@/src/components/ui/input";
 import { Badge } from "@/src/components/ui/badge";
 import { Trophy, Search, Crown, Medal, Award } from "lucide-react";
+import confetti from "canvas-confetti";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/src/hooks/use-currency"; 
 import type { TopSpender } from "@/src/store/donation-queue";
 
 interface HallOfFameSheetProps {
   donators: TopSpender[];
+  children?: React.ReactNode;
 }
 
 function getRankIcon(rank: number) {
@@ -53,126 +55,151 @@ function useRankBadge() {
   };
 }
 
-export function HallOfFameSheet({ donators = [] }: HallOfFameSheetProps) {
+export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProps) {
   const { t } = useI18n();
   const { formatPrice } = useCurrency(); 
   const getRankBadge = useRankBadge();
   const [searchQuery, setSearchQuery] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
 
   const filteredDonators = donators.filter((d) =>
     d.name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // เอฟเฟกต์พลุกระดาษเมื่อเปิด Dialog
+  useEffect(() => {
+    if (isOpen) {
+      // หน่วงเวลาเล็กน้อยให้ Modal เด้งเสร็จก่อนยิงพลุ
+      const timer = setTimeout(() => {
+        confetti({
+          particleCount: 150,
+          spread: 80,
+          origin: { y: 0.4 }, // ยิงออกมาจากกลางๆ จอ
+          colors: ['#FFD700', '#FFA500', '#FF8C00', '#FF4500', '#FFFFFF'],
+          zIndex: 100, // ให้อยู่เหนือ Modal
+        });
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen]);
+
   return (
-    <Sheet>
-      <SheetTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-2">
-          <Trophy className="h-4 w-4 text-secondary" />
-          <span className="hidden sm:inline">{t("nav.hallOfFame")}</span>
-        </Button>
-      </SheetTrigger>
-      <SheetContent className="w-full sm:max-w-md">
-        <SheetHeader className="pb-4">
-          <SheetTitle className="flex items-center gap-2">
-            <Trophy className="h-5 w-5 text-secondary" />
-            {t("hallOfFame.title")}
-          </SheetTitle>
-        </SheetHeader>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        {/* รับ children (ปุ่มจาก Header) มาใส่ ถ้าไม่มีก็ใช้ปุ่มดั้งเดิม */}
+        {children || (
+          <Button variant="ghost" size="sm" className="gap-2">
+            <Trophy className="h-4 w-4 text-secondary" />
+            <span className="hidden sm:inline">{t("nav.hallOfFame")}</span>
+          </Button>
+        )}
+      </DialogTrigger>
+      
+      {/* เปลี่ยนเป็น DialogContent แทน SheetContent เพื่อให้อยู่ตรงกลาง */}
+      <DialogContent className="w-full max-w-md sm:max-w-lg rounded-xl overflow-hidden p-0 max-h-[90vh] flex flex-col border-border/50 shadow-2xl">
+        <div className="p-6 pb-2 shrink-0">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-center gap-2 text-2xl font-bold">
+              <Trophy className="h-6 w-6 text-secondary" />
+              {t("hallOfFame.title")}
+            </DialogTitle>
+          </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder={t("hallOfFame.search")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-
-          <div className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3">
-            <div className="text-center">
-              <p className="text-lg font-bold text-foreground">
-                {donators.length} 
-              </p>
-              <p className="text-xs text-muted-foreground">{t("hallOfFame.supporters")}</p>
+          <div className="space-y-4 mt-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder={t("hallOfFame.search")}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
             </div>
-            <div className="text-center">
-              <p className="text-lg font-bold text-secondary">
-                {formatPrice(donators.reduce((sum, d) => sum + (d.totalAmount || 0), 0))}
-              </p>
-              <p className="text-xs text-muted-foreground">{t("hallOfFame.total")}</p>
+
+            <div className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3 border border-border/40">
+              <div className="text-center">
+                <p className="text-lg font-bold text-foreground">
+                  {donators.length} 
+                </p>
+                <p className="text-xs text-muted-foreground">{t("hallOfFame.supporters")}</p>
+              </div>
+              <div className="text-center">
+                <p className="text-lg font-bold text-secondary">
+                  {formatPrice(donators.reduce((sum, d) => sum + (d.totalAmount || 0), 0))}
+                </p>
+                <p className="text-xs text-muted-foreground">{t("hallOfFame.total")}</p>
+              </div>
             </div>
           </div>
+        </div>
 
-          <ScrollArea className="h-[calc(100vh-280px)]">
-            <div className="space-y-1 pr-4">
-              {filteredDonators.map((donator) => {
-                const rank = donators.findIndex(d => d.userId === donator.userId) + 1;
-                const isTopThree = rank > 0 && rank <= 3;
+        <ScrollArea className="flex-1 p-6 pt-2">
+          <div className="space-y-1">
+            {filteredDonators.map((donator) => {
+              const rank = donators.findIndex(d => d.userId === donator.userId) + 1;
+              const isTopThree = rank > 0 && rank <= 3;
 
-                return (
+              return (
+                <div
+                  key={donator.userId}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${isTopThree
+                    ? "bg-secondary/10 hover:bg-secondary/15"
+                    : "hover:bg-muted/50"
+                    }`}
+                >
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground border border-border/40">
+                    {rank}
+                  </div>
+
                   <div
-                    key={donator.userId}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${isTopThree
-                      ? "bg-secondary/10 hover:bg-secondary/15"
-                      : "hover:bg-muted/50"
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${donator.avatarUrl ? "" : 
+                      rank === 1
+                        ? "bg-secondary text-secondary-foreground"
+                        : rank === 2
+                          ? "bg-slate-400 text-white"
+                          : rank === 3
+                            ? "bg-amber-700 text-white"
+                            : "bg-muted text-foreground"
                       }`}
                   >
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
-                      {rank}
-                    </div>
-
-                    <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${donator.avatarUrl ? "" : 
-                        rank === 1
-                          ? "bg-secondary text-secondary-foreground"
-                          : rank === 2
-                            ? "bg-slate-400 text-white"
-                            : rank === 3
-                              ? "bg-amber-700 text-white"
-                              : "bg-muted text-foreground"
-                        }`}
-                    >
-                      {donator.avatarUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={donator.avatarUrl} alt={donator.name} className="h-full w-full object-cover" />
-                      ) : (
-                        <span className="text-sm font-bold">
-                          {donator.name ? donator.name.charAt(0).toUpperCase() : "?"}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="truncate font-medium text-foreground">
-                          {donator.name || "Anonymous"}
-                        </p>
-                        {getRankIcon(rank)}
-                      </div>
-                      <div className="mt-0.5">{getRankBadge(rank)}</div>
-                    </div>
-
-                    <p
-                      className={`shrink-0 font-semibold ${isTopThree ? "text-secondary" : "text-muted-foreground"
-                        }`}
-                    >
-                      {formatPrice(donator.totalAmount || 0)}
-                    </p>
+                    {donator.avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={donator.avatarUrl} alt={donator.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="text-sm font-bold">
+                        {donator.name ? donator.name.charAt(0).toUpperCase() : "?"}
+                      </span>
+                    )}
                   </div>
-                );
-              })}
 
-              {filteredDonators.length === 0 && (
-                <div className="py-8 text-center text-muted-foreground">
-                  {t("hallOfFame.noResults")}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate font-medium text-foreground">
+                        {donator.name || "Anonymous"}
+                      </p>
+                      {getRankIcon(rank)}
+                    </div>
+                    <div className="mt-0.5">{getRankBadge(rank)}</div>
+                  </div>
+
+                  <p
+                    className={`shrink-0 font-semibold ${isTopThree ? "text-secondary" : "text-muted-foreground"
+                      }`}
+                  >
+                    {formatPrice(donator.totalAmount || 0)}
+                  </p>
                 </div>
-              )}
-            </div>
-          </ScrollArea>
-        </div>
-      </SheetContent>
-    </Sheet>
+              );
+            })}
+
+            {filteredDonators.length === 0 && (
+              <div className="py-8 text-center text-muted-foreground">
+                {t("hallOfFame.noResults")}
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+      </DialogContent>
+    </Dialog>
   );
 }
