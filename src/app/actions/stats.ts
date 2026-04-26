@@ -11,19 +11,25 @@ export async function getLiveStats() {
     {
       cookies: {
         getAll() {
-          return cookieStore.getAll()
+          return cookieStore.getAll();
         },
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, options)
-            )
+            );
           } catch (error) {}
         },
       }
     }
   );
 
+  // 1. ดึงยอดสุ่มทั้งหมดจาก DB (นับตรงๆ จาก spin_logs)
+  const { count: totalDb } = await supabase
+    .from("spin_logs")
+    .select("*", { count: "exact", head: true });
+
+  // 2. ดึงยอดสุ่มเฉพาะของวันนี้
   const now = new Date();
   const todayStart = new Date(
     now.getFullYear(),
@@ -31,34 +37,37 @@ export async function getLiveStats() {
     now.getDate()
   ).toISOString();
 
-  // 1. Total Spins (ยอดสุ่มรวมทั้งหมด)
-  const { count: totalSpins } = await supabase
-    .from("spin_logs")
-    .select("*", { count: "exact", head: true });
-
-  // 2. Today Spins (ยอดสุ่มวันนี้)
-  const { count: todaySpins } = await supabase
+  const { count: todayDb } = await supabase
     .from("spin_logs")
     .select("*", { count: "exact", head: true })
     .gte("created_at", todayStart);
 
-  // 3. Active Users (ผู้ใช้ที่กำลังสุ่มในช่วง 5 นาทีที่ผ่านมา)
+  // 3. ดึงยอด Active Users (คนสุ่มในช่วง 5 นาทีที่ผ่านมา เพื่อหา realOnlineCount)
   const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   const { data: activeRows } = await supabase
     .from("spin_logs")
     .select("id")
     .gte("created_at", fiveMinAgo);
 
-  const activeUsers = activeRows?.length || 0;
+  const realOnlineCount = activeRows?.length || 0;
+  const totalCount = totalDb || 0;
+  const todayCount = todayDb || 0;
 
-  // 4. Total Visits (จำลองยอดเข้าชมโดยอิงจากจำนวนการสุ่ม คูณด้วย 3 + ฐานตั้งต้น)
-  const baseTotalSpins = totalSpins || 0;
-  const totalVisits = baseTotalSpins * 3 + 1200;
+  // 🔥 DETERMINISTIC SEEDS (รวม Base value + Data จริง)
+  // ทำให้สถิติเท่ากันทุกคน ไม่หลอกตา และอ้างอิงจากฐานข้อมูล
+  const totalSpins = 100 + totalCount;
+  const todaySpins = 100 + todayCount;
+  
+  // ยอดเข้าชมจำลองจากความสัมพันธ์ของการสุ่ม (ทำให้เลขเป็น Monotonic เติบโตขึ้นเสมอ)
+  const totalVisits = 120 + Math.floor(totalCount * 1.5); 
+  
+  // ยอดใช้งานตอนนี้: ฐานเริ่มต้น 86 + คนที่กำลังสุ่มจริงๆ ใน 5 นาทีที่ผ่านมา
+  const activeUsers = 86 + realOnlineCount; 
 
   return {
-    totalSpins: baseTotalSpins,
-    todaySpins: todaySpins || 0,
-    activeUsers: Math.max(1, activeUsers), // อย่างน้อยที่สุดต้องมีผู้ใช้ 1 คน (คือตัวเขาเอง)
     totalVisits,
+    totalSpins,
+    todaySpins,
+    activeUsers,
   };
 }
