@@ -1,6 +1,6 @@
-// src/components/spin-history-feed.tsx
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Clock, User } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
@@ -23,6 +23,9 @@ const FLAG_MAP: Record<string, string> = {
   french: "fr",
   vietnamese: "vn",
 };
+
+// 🔥 delay render 6 วิ
+const DISPLAY_DELAY = 6000;
 
 function useTimeAgo() {
   const { t } = useI18n();
@@ -52,16 +55,34 @@ interface SpinHistoryFeedProps {
 export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
   const { t } = useI18n();
   const timeAgo = useTimeAgo();
-  
+
+  // 🔥 force re-render ทุก 1 วิ เพื่อให้ delay ทำงาน
+  const [, forceTick] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      forceTick((v) => v + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   const { data: history = [], isLoading } = useQuery({
     queryKey: ["spin-history"],
     queryFn: () => fetchSpinHistory(maxItems),
-    refetchInterval: 5000, 
+    refetchInterval: 5000,
     staleTime: 4000,
     refetchOnWindowFocus: true,
   });
 
-  if (isLoading && history.length === 0) {
+  // 🔥 filter เฉพาะ item ที่เกิน 8 วิ
+  const now = Date.now();
+
+  const filteredHistory = history.filter((item) => {
+    const ts = new Date(item.timestamp).getTime();
+    return now - ts >= DISPLAY_DELAY;
+  });
+
+  if (isLoading && filteredHistory.length === 0) {
     return (
       <Card className="bg-card/80 backdrop-blur-sm border-border/50">
         <CardHeader className="pb-3">
@@ -90,14 +111,15 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
           </Badge>
         </CardTitle>
       </CardHeader>
+
       <CardContent className="space-y-2">
         <AnimatePresence mode="popLayout" initial={false}>
-          {history.length === 0 ? (
+          {filteredHistory.length === 0 ? (
             <div className="py-6 text-center text-sm text-muted-foreground">
               ยังไม่มีประวัติการสุ่ม
             </div>
           ) : (
-            history.map((item: SpinHistoryItem) => (
+            filteredHistory.map((item: SpinHistoryItem) => (
               <motion.div
                 key={item.id}
                 layout
@@ -107,13 +129,11 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
                 transition={{ duration: 0.3, ease: "easeOut" }}
                 className="flex items-center gap-3 rounded-lg bg-muted/30 px-3 py-2 border border-border/20"
               >
-                {/* 🔥 AVATAR DISPLAY */}
                 <div 
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-sm overflow-hidden bg-muted"
                   style={!item.avatarUrl ? { backgroundColor: FOOD_NATIONS.find(n => n.value === item.nation)?.color || "#888" } : {}}
                 >
                   {item.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.avatarUrl} alt={item.userName || "User"} className="h-full w-full object-cover" />
                   ) : (
                     item.userName ? item.userName.slice(0, 1).toUpperCase() : <User className="h-4 w-4" />
@@ -122,7 +142,6 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
                 
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate flex items-center gap-1.5">
-                    {/* 🔥 NAME DISPLAY */}
                     <span className="text-foreground max-w-[100px] truncate">{item.userName || "ผู้สุ่มลึกลับ"}</span>
                     <span className="text-muted-foreground shrink-0"> {t("spinHistory.got")} </span>
                     <span className="text-primary font-semibold truncate">{item.menuName}</span> 

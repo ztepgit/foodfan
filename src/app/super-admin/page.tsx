@@ -12,6 +12,8 @@ import { Label } from "@/src/components/ui/label";
 import { Loader2, Save } from "lucide-react";
 import { savePromptPayConfig } from "@/src/app/actions/admin";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/src/providers/auth-provider";
+import { useRouter } from "next/navigation";
 
 const formSchema = z.object({
   promptpayId: z.string().min(10, "ระบุเบอร์โทรหรือเลขบัตรปชช.ที่ผูกพร้อมเพย์ (10-13 หลัก)"),
@@ -22,6 +24,9 @@ type FormValues = z.infer<typeof formSchema>;
 
 export default function SuperAdminPage() {
   const { toast } = useToast();
+  const router = useRouter();
+  const { user, isLoading: isAuthLoading } = useAuth();
+  
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -29,15 +34,30 @@ export default function SuperAdminPage() {
     resolver: zodResolver(formSchema),
   });
 
-  // โหลดค่าเดิมจาก Database ตอนเปิดหน้าเว็บ
+  // 🔥 1. Frontend Auth Guard (UX Only)
   useEffect(() => {
-    fetch("/api/public/promptpay")
-      .then(res => res.json())
-      .then(data => {
-        reset({ promptpayId: data.id || "", accountName: data.name || "" });
-        setIsLoading(false);
-      });
-  }, [reset]);
+    if (isAuthLoading) return;
+
+    if (!user || user.email !== process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
+      router.push("/");
+    }
+  }, [user, isAuthLoading, router]);
+
+  // 2. Load existing config
+  useEffect(() => {
+    // Only fetch if we passed the auth check
+    if (user && user.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
+      fetch("/api/public/promptpay")
+        .then(res => res.json())
+        .then(data => {
+          reset({ promptpayId: data.id || "", accountName: data.name || "" });
+          setIsLoading(false);
+        })
+        .catch(() => {
+          setIsLoading(false);
+        });
+    }
+  }, [reset, user]);
 
   const onSubmit = async (data: FormValues) => {
     setIsSaving(true);
@@ -51,8 +71,14 @@ export default function SuperAdminPage() {
     }
   };
 
-  if (isLoading) {
-    return <div className="flex h-screen items-center justify-center"><Loader2 className="w-8 h-8 animate-spin" /></div>;
+  // Show a general loader while checking auth OR fetching initial data
+  if (isAuthLoading || isLoading) {
+    return <div className="flex h-screen items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-orange-500" /></div>;
+  }
+
+  // Safety return if not admin (prevents flashing content before redirect)
+  if (!user || user.email !== process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
+    return null; 
   }
 
   return (
