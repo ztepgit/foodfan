@@ -6,9 +6,9 @@ import { motion, useAnimation, AnimatePresence } from "framer-motion";
 import { Button } from "@/src/components/ui/button";
 import type { Menu } from "@/src/types";
 import { useI18n } from "@/src/i18n/context";
-import { DiceIcon } from "@/src/components/icons/dice-icon"; // 🌟 Import DiceIcon
+import { DiceIcon } from "@/src/components/icons/dice-icon";
 
-// 🌟 1. หมวดหมู่วงล้อหลอกตา (Static Fake Data - ใส่ Emoji กลับมาแล้ว)
+// 🌟 หมวดหมู่วงล้อหลอกตา
 const WHEEL_CATEGORIES = [
   { id: "rice", label: "🍚 ข้าว" },
   { id: "noodle", label: "🍜 เส้น" },
@@ -40,9 +40,11 @@ export function MagicWheel({
   const { t } = useI18n(); 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controls = useAnimation();
-  const [rotation, setRotation] = useState(0);
   const currentRotationRef = useRef(0);
   
+  // Guard ป้องกัน useEffect ยิง Animation ซ้ำซ้อนตอนหมุนอยู่
+  const isAnimatingRef = useRef(false);
+
   const [hasStarted, setHasStarted] = useState(false);
   const [showLocalReveal, setShowLocalReveal] = useState(false);
   const [isCooldown, setIsCooldown] = useState(false);
@@ -88,7 +90,6 @@ export function MagicWheel({
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // วาด Text พร้อม Emoji ลงบน Canvas โดยตรง
       ctx.save();
       ctx.translate(centerX, centerY);
       ctx.rotate(startAngle + anglePerSegment / 2);
@@ -132,7 +133,10 @@ export function MagicWheel({
 
   useEffect(() => {
     const spinWheel = async () => {
-      if (!isSpinning || !targetMenu) return;
+      // ✅ FIX 3: เช็คว่ากำลัง Animate อยู่หรือไม่ จะได้ไม่โดนสั่งหมุนซ้ำกลางอากาศ (ทำให้สะบัด)
+      if (!isSpinning || !targetMenu || isAnimatingRef.current) return;
+
+      isAnimatingRef.current = true;
 
       let winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "random"); 
       const name = targetMenu.name.toLowerCase();
@@ -158,21 +162,24 @@ export function MagicWheel({
       
       const totalRotation = currentRotationRef.current + (fullSpins * 360) + additionalRotation;
 
+      // ✅ FIX 4: ใช้ Ease แบบ Deceleration นุ่มๆ ไม่มี Bounce ตอนจบ
       await controls.start({
         rotate: totalRotation,
         transition: {
           duration: 4.2, 
-          ease: [0.15, 0.85, 0.3, 1], 
+          ease: "easeOut"
         },
       });
 
+      // ✅ FIX 2: อัปเดตแค่ Ref เพื่อให้ครั้งต่อไปมันหมุนต่อจากจุดเดิม ไม่ต้องใช้ setRotation
       currentRotationRef.current = totalRotation;
-      setRotation(totalRotation);
       
       setTimeout(() => {
         setShowLocalReveal(true);
         setTimeout(() => {
           onSpinComplete();
+          // ปลดล็อค Guard เมื่อโชว์ผลลัพธ์เสร็จ
+          isAnimatingRef.current = false;
         }, 700); 
       }, 300); 
     };
@@ -209,10 +216,9 @@ export function MagicWheel({
 
         <div className="absolute inset-0 rounded-full pointer-events-none shadow-[inset_0_0_30px_rgba(0,0,0,0.7)] z-20" />
 
-        {/* ตัววงล้อหลัก */}
+        {/* ✅ FIX 1: ตัววงล้อหลัก ลบ style={{ rotate: rotation }} ออก ให้ controls จัดการเพียวๆ */}
         <motion.div
           animate={controls}
-          style={{ rotate: rotation }}
           className={`relative w-full h-full transition-all duration-700 ease-out 
             ${showLocalReveal ? 'scale-95 blur-[3px] opacity-40' : 'scale-100 blur-0 opacity-100'}
           `}
@@ -242,7 +248,6 @@ export function MagicWheel({
                 className="flex flex-col items-center gap-4"
               >
                 <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center shadow-[0_0_40px_rgba(236,72,153,0.3)] border border-pink-500/30">
-                  {/* 🌟 แสดงลูกเต๋า SVG Icon พร้อมแสงเงาแทน Emoji */}
                   <motion.div
                     animate={{ rotate: [0, 10, -10, 0] }}
                     transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}

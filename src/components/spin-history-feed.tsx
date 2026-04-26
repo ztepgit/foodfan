@@ -1,6 +1,7 @@
+//src/components/spin-history-feed.tsx 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Clock, User } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
@@ -24,15 +25,26 @@ const FLAG_MAP: Record<string, string> = {
   vietnamese: "vn",
 };
 
-// 🔥 delay render 6 วิ
-const DISPLAY_DELAY = 6000;
+// 🔥 delay render 5 วิ
+const DISPLAY_DELAY = 5000;
 
 function useTimeAgo() {
   const { t } = useI18n();
   
-  return (dateString: string | Date): string => {
-    const dateStr = typeof dateString === 'string' ? dateString : dateString.toISOString();
-    const date = new Date(dateStr.endsWith('Z') ? dateStr : `${dateStr}Z`);
+  return useCallback((dateString: string | Date): string => {
+    let date: Date;
+
+    if (typeof dateString === 'string') {
+      // 🌟 ท่าไม้ตายแก้ Timezone: ตัด Offset เดิมทิ้ง (ถ้ามี) แล้วบังคับเป็น UTC (Z) เพื่อให้ Browser คำนวณเวลาท้องถิ่นให้ถูกต้อง
+      let cleanStr = dateString;
+      if (cleanStr.includes('+')) cleanStr = cleanStr.split('+')[0];
+      if (cleanStr.includes('-') && cleanStr.split('-').length > 3) cleanStr = cleanStr.substring(0, cleanStr.lastIndexOf('-'));
+      
+      const finalStr = cleanStr.endsWith('Z') ? cleanStr : `${cleanStr}Z`;
+      date = new Date(finalStr);
+    } else {
+      date = dateString;
+    }
     
     if (isNaN(date.getTime())) return t("spinHistory.justNow");
 
@@ -45,7 +57,7 @@ function useTimeAgo() {
     if (minutes < 60) return `${minutes} ${t("spinHistory.minutesAgo")}`;
     
     return `${Math.floor(minutes / 60)} ${t("spinHistory.hoursAgo")}`;
-  };
+  }, [t]);
 }
 
 interface SpinHistoryFeedProps {
@@ -56,7 +68,7 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
   const { t } = useI18n();
   const timeAgo = useTimeAgo();
 
-  // 🔥 force re-render ทุก 1 วิ เพื่อให้ delay ทำงาน
+  // 🔥 force re-render ทุก 1 วิ เพื่อให้ delay ทำงานและอัปเดตเวลาแบบ Realtime
   const [, forceTick] = useState(0);
 
   useEffect(() => {
@@ -78,7 +90,13 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
   const now = Date.now();
 
   const filteredHistory = history.filter((item) => {
-    const ts = new Date(item.timestamp).getTime();
+    // ใช้เทคนิคเดียวกับการจัด Format เพื่อหา Timestamp ที่แม่นยำ
+    let cleanStr = String(item.timestamp);
+    if (cleanStr.includes('+')) cleanStr = cleanStr.split('+')[0];
+    if (cleanStr.includes('-') && cleanStr.split('-').length > 3) cleanStr = cleanStr.substring(0, cleanStr.lastIndexOf('-'));
+    const finalStr = cleanStr.endsWith('Z') ? cleanStr : `${cleanStr}Z`;
+    
+    const ts = new Date(finalStr).getTime();
     return now - ts >= DISPLAY_DELAY;
   });
 
@@ -134,6 +152,7 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
                   style={!item.avatarUrl ? { backgroundColor: FOOD_NATIONS.find(n => n.value === item.nation)?.color || "#888" } : {}}
                 >
                   {item.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.avatarUrl} alt={item.userName || "User"} className="h-full w-full object-cover" />
                   ) : (
                     item.userName ? item.userName.slice(0, 1).toUpperCase() : <User className="h-4 w-4" />
