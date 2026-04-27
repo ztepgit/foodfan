@@ -78,3 +78,11 @@ export const appConfig = pgTable("app_config", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const stats = pgTable("stats", {
+  id: text("id").primaryKey().default("global"),
+  totalVisits: integer("total_visits").default(0).notNull(),
+  totalSpins: integer("total_spins").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
