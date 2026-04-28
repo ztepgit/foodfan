@@ -2,6 +2,8 @@
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { db } from "@/src/db";
+import { sql } from "drizzle-orm";
 
 export async function logSpin(
   menuId: string,
@@ -54,7 +56,7 @@ export async function logSpin(
     }
   }
 
-  // 🔥 INSERT SNAPSHOT (FULLY GUARDED)
+  // 🔥 2. INSERT SNAPSHOT (ประวัติการสุ่มรายคน)
   const { error } = await supabase.from("spin_logs").insert({
     menu_id: menuId,
     user_id: user?.id || null,
@@ -68,5 +70,18 @@ export async function logSpin(
 
   if (error) {
     console.error("logSpin error:", error);
+  }
+
+  // 🔥 3. UPDATE GLOBAL STATS (อัปเดตยอดรวมสะสมเพื่อให้ตัวเลข Bar เติบโตจริง)
+  // ใช้ Atomic Update ป้องกันปัญหา Race Condition เมื่อสุ่มพร้อมกันหลายคน
+  try {
+    await db.execute(sql`
+      INSERT INTO stats (id, total_visits, total_spins)
+      VALUES ('global', 0, 1)
+      ON CONFLICT (id) DO UPDATE 
+      SET total_spins = stats.total_spins + 1, updated_at = NOW()
+    `);
+  } catch (statError) {
+    console.error("Update global stats error:", statError);
   }
 }

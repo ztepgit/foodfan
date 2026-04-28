@@ -2,6 +2,9 @@
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { db } from "@/src/db";
+import { stats } from "@/src/db/schema";
+import { sql, eq } from "drizzle-orm";
 
 export async function getLiveStats() {
   const cookieStore = await cookies();
@@ -18,18 +21,20 @@ export async function getLiveStats() {
             cookiesToSet.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, options)
             );
-          } catch (error) {}
+          } catch (error) {
+            // ดัก error กรณีเรียก set ใน Server Component ที่ไม่ใช่ Action/Route
+          }
         },
-      }
+      },
     }
   );
 
-  // 1. ดึงยอดสุ่มทั้งหมดจาก DB (นับตรงๆ จาก spin_logs)
-  const { count: totalDb } = await supabase
-    .from("spin_logs")
-    .select("*", { count: "exact", head: true });
+  // 1. ดึงสถิติสะสมจากตาราง stats (Persistent Data - ไม่รีเซ็ต)
+  const globalStat = await db.query.stats.findFirst({
+    where: eq(stats.id, "global"),
+  });
 
-  // 2. ดึงยอดสุ่มเฉพาะของวันนี้
+  // 2. ดึงยอดสุ่มของวันนี้ (Dynamic Data - อิงตามเวลาจริง)
   const now = new Date();
   const todayStart = new Date(
     now.getFullYear(),
@@ -42,7 +47,7 @@ export async function getLiveStats() {
     .select("*", { count: "exact", head: true })
     .gte("created_at", todayStart);
 
-  // 3. ดึงยอด Active Users (คนสุ่มในช่วง 5 นาทีที่ผ่านมา เพื่อหา realOnlineCount)
+  // 3. คำนวณ Active Users (ใช้วิธีเดิมที่ต้องการ: 86 + คนสุ่มจริงใน 5 นาที)
   const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   const { data: activeRows } = await supabase
     .from("spin_logs")
@@ -50,24 +55,38 @@ export async function getLiveStats() {
     .gte("created_at", fiveMinAgo);
 
   const realOnlineCount = activeRows?.length || 0;
-  const totalCount = totalDb || 0;
-  const todayCount = todayDb || 0;
-
-  // 🔥 DETERMINISTIC SEEDS (รวม Base value + Data จริง)
-  // ทำให้สถิติเท่ากันทุกคน ไม่หลอกตา และอ้างอิงจากฐานข้อมูล
-  const totalSpins = 100 + totalCount;
-  const todaySpins = 100 + todayCount;
-  
-  // ยอดเข้าชมจำลองจากความสัมพันธ์ของการสุ่ม (ทำให้เลขเป็น Monotonic เติบโตขึ้นเสมอ)
-  const totalVisits = 120 + Math.floor(totalCount * 1.5); 
-  
-  // ยอดใช้งานตอนนี้: ฐานเริ่มต้น 86 + คนที่กำลังสุ่มจริงๆ ใน 5 นาทีที่ผ่านมา
-  const activeUsers = 86 + realOnlineCount; 
 
   return {
-    totalVisits,
-    totalSpins,
-    todaySpins,
-    activeUsers,
+    // ใช้ค่าจาก DB ถ้าไม่มีให้ใช้ค่าเริ่มต้นที่สมจริง (Base Seed)
+    totalVisits: globalStat?.totalVisits ?? 2843,
+    totalSpins: globalStat?.totalSpins ?? 1762,
+    todaySpins: todayDb || 0,
+    activeUsers: 86 + realOnlineCount, // ฐานคงที่ 86 + จำนวนคนสุ่มจริงในช่วง 5 นาที
   };
+}
+
+/**
+ * 👉 ยิงเพื่อเพิ่มยอดคนเข้าเว็บ (Total Visits)
+ * เรียกใช้ใน useEffect ของหน้า HomePage (จำกัด 1 ครั้งต่อ Session)
+ */
+export async function incrementVisit() {
+  await db.execute(sql`
+    INSERT INTO stats (id, total_visits, total_spins)
+    VALUES ('global', 1, 0)
+    ON CONFLICT (id) DO UPDATE 
+    SET total_visits = stats.total_visits + 1, updated_at = NOW()
+  `);
+}
+
+/**
+ * 👉 ยิงเพื่อเพิ่มยอดการสุ่มรวม (Total Spins)
+ * สามารถเรียกใช้ในฟังก์ชัน logSpin()
+ */
+export async function incrementSpinStat() {
+  await db.execute(sql`
+    INSERT INTO stats (id, total_visits, total_spins)
+    VALUES ('global', 0, 1)
+    ON CONFLICT (id) DO UPDATE 
+    SET total_spins = stats.total_spins + 1, updated_at = NOW()
+  `);
 }

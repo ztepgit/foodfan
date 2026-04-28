@@ -1,7 +1,7 @@
 // src/app/page.tsx
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/src/components/header";
 import { FilterPanel } from "@/src/components/filter-panel";
@@ -27,6 +27,7 @@ import { useAuth } from "@/src/providers/auth-provider";
 import { useLeaderboardStore } from "@/src/store/donation-queue";
 import { useQueryClient } from "@tanstack/react-query";
 import { logSpin } from "@/src/app/actions/spin";
+import { incrementVisit } from "@/src/app/actions/stats";
 
 export default function HomePage() {
   const { t } = useI18n();
@@ -75,6 +76,15 @@ export default function HomePage() {
 
     return true;
   });
+
+  useEffect(() => {
+    // กันไม่ให้บวกรัวๆ ถ้ารีเฟรชหน้าบ่อยๆ ให้บวกแค่ครั้งเดียวต่อ 1 session
+    const hasVisited = sessionStorage.getItem("has_visited");
+    if (!hasVisited) {
+      incrementVisit().catch(console.error);
+      sessionStorage.setItem("has_visited", "true");
+    }
+  }, []);
 
   const handleSpinStart = useCallback(() => {
     spin();
