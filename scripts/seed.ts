@@ -1,5 +1,6 @@
 // scripts/seed.ts
-import 'dotenv/config'; // 🌟 บังคับโหลด .env ตั้งแต่เริ่ม
+import { config } from 'dotenv';
+config({ path: '.env.local' });
 import { client, db } from "../src/db";
 import { v4 as uuidv4 } from "uuid";
 import { stats, donators } from "../src/db/schema";
