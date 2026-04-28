@@ -1,0 +1,1 @@
+CREATE INDEX "idx_donators_created_at" ON "donators" USING btree ("created_at");

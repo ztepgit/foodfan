@@ -1,5 +1,5 @@
 // src/db/schema.ts
-import { pgTable, text, integer, boolean, timestamp, uuid, decimal } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, boolean, timestamp, uuid, decimal,index } from "drizzle-orm/pg-core";
 import { sql } from 'drizzle-orm';
 
 export const users = pgTable("users", {
@@ -60,17 +60,16 @@ export const payments = pgTable("payments", {
 // 🌟 ตาราง donators แบบ Snapshot Pattern (Optimized Read Model)
 export const donators = pgTable("donators", {
   id: uuid("id").primaryKey().defaultRandom(),
-  // 🌟 บังคับ Not Null และเอา onDelete: 'set null' ออก เพราะนี่คือประวัติการทำรายการ
   userId: uuid("user_id").references(() => users.id).notNull(),
-  // 🌟 Snapshot ข้อมูลตอน Donate (ใครเปลี่ยนชื่อทีหลัง ป้ายไฟวิ่งเก่าก็ยังโชว์ชื่อเดิม)
   name: text("name").notNull(), 
-  // 🌟 แนะนำเพิ่ม avatar_url Snapshot ด้วย จะได้ไม่ต้อง Join เลยแม้แต่นิดเดียว!
   avatarUrl: text("avatar_url"),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-  // เชื่อมกับตาราง payments เพื่อให้รู้ว่าสลิปไหนอนุมัติ
   paymentId: uuid("payment_id").references(() => payments.id), 
-});
+}, (table) => [
+  // 🌟 เพิ่ม Index ช่วยเพิ่มความเร็วในการ Query หรือเรียงลำดับข้อมูล
+  index("idx_donators_created_at").on(table.createdAt)
+]);
 
 export const appConfig = pgTable("app_config", {
   key: text("key").primaryKey(),
