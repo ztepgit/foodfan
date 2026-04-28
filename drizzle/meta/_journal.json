@@ -64,6 +64,13 @@
       "when": 1777360243891,
       "tag": "0008_normal_joystick",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1777364863576,
+      "tag": "0009_kind_skullbuster",
+      "breakpoints": true
     }
   ]
 }

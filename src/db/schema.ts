@@ -1,5 +1,5 @@
 // src/db/schema.ts
-import { pgTable, text, integer, boolean, timestamp, uuid, decimal,index } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, boolean, timestamp, uuid, decimal, index } from "drizzle-orm/pg-core";
 import { sql } from 'drizzle-orm';
 
 export const users = pgTable("users", {
@@ -31,14 +31,14 @@ export const spinLogs = pgTable("spin_logs", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id").references(() => users.id), // เชื่อมกับ User (สามารถ null ได้ถ้าเป็น Anonymous)
   menuId: uuid("menu_id").references(() => menus.id).notNull(),
-  
+
   // 🔥 SNAPSHOT FIELDS (Denormalized for O(1) Reads)
   // เก็บข้อมูล ณ วินาทีที่สุ่ม เพื่อให้ประวัติไม่เพี้ยนแม้อนาคตจะเปลี่ยนชื่อหรือรูป
   userName: text("user_name").notNull().default("ผู้สุ่มลึกลับ"),
   avatarUrl: text("avatar_url"),
   menuName: text("menu_name").notNull().default("Secret Menu"),
   nation: text("nation").notNull().default("all"),
-  
+
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -46,7 +46,7 @@ export const payments = pgTable("payments", {
   id: uuid("id").primaryKey().defaultRandom(),
   // 🌟 บิลเงินต้องห้าม set null มั่วซั่ว ถ้าลบ User บิลควรเก็บไว้เป็นหลักฐาน หรือให้มันลบตามไป (Cascade)
   // แต่ในระบบการเงิน มักจะไม่ลบ User ตรงๆ แต่อาจจะแค่ Deactivate ครับ ดังนั้นเราดึง onDelete: 'set null' ออกดีกว่า
-  userId: uuid("user_id").references(() => users.id).notNull(), 
+  userId: uuid("user_id").references(() => users.id).notNull(),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   slipUrl: text("slip_url"),
   // สถานะ: pending, verified, rejected
@@ -60,14 +60,16 @@ export const payments = pgTable("payments", {
 // 🌟 ตาราง donators แบบ Snapshot Pattern (Optimized Read Model)
 export const donators = pgTable("donators", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").references(() => users.id).notNull(),
-  name: text("name").notNull(), 
+
+  // 🔥 HYBRID APPROACH: ยอมให้เป็น Null ได้ สำหรับ Fake Seed แต่ยังเก็บความสัมพันธ์ไว้สำหรับ User จริง
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+
+  name: text("name").notNull(),
   avatarUrl: text("avatar_url"),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-  paymentId: uuid("payment_id").references(() => payments.id), 
+  paymentId: uuid("payment_id").references(() => payments.id),
 }, (table) => [
-  // 🌟 เพิ่ม Index ช่วยเพิ่มความเร็วในการ Query หรือเรียงลำดับข้อมูล
   index("idx_donators_created_at").on(table.createdAt)
 ]);
 

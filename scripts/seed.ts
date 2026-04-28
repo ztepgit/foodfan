@@ -63,7 +63,8 @@ async function seed() {
 
             return {
                 id: uuidv4(),
-                userId: uuidv4(),
+                // 🔥 HYBRID: ปล่อยเป็น null สำหรับ Fake Data เพื่อไม่ให้ติด FK Error
+                userId: null,
                 name: name,
                 avatarUrl: hasAvatar ? `https://api.dicebear.com/7.x/adventurer/svg?seed=${safeSeedName}` : null,
                 // 🌟 แก้ Intentional String Conversion สำหรับ Database type decimal ให้ถูกต้องและปลอดภัย

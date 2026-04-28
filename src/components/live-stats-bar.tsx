@@ -79,24 +79,28 @@ export function LiveStatsBar() {
   const { t } = useI18n();
 
   // 🔥 Single Source of Truth ผ่าน TanStack Query (Polling ทุก 10 วินาที)
-  // ทุกๆ 10 วินาที ระบบจะไปเรียก Server Action getLiveStats() ของเรามาแสดงผล
   const { data: stats, isLoading } = useQuery({
     queryKey: ["live-stats"],
     queryFn: () => getLiveStats(),
     refetchInterval: 10000, 
     staleTime: 8000, 
-    initialData: {
-      totalVisits: 120, // ค่า Seed ตั้งต้น
-      totalSpins: 100,
-      todaySpins: 100,
-      activeUsers: 86,
-    },
+    // 🌟 เอา initialData ออก เพื่อให้ isLoading เป็น true ชัวร์ๆ ตอนโหลดเว็บครั้งแรก
   });
 
-  // แสดง Skeleton แบบเก่าตอนโหลดครั้งแรกสุด (หากยังไม่มี data กลับมา)
-  if (isLoading && stats.totalSpins === 100) {
+  // 🌟 โชว์ Skeleton ทันทีถ้าระบบยังโหลดข้อมูลไม่เสร็จ หรือยังไม่มี stats
+  if (isLoading || !stats) {
     return (
-      <div className="h-[66px] rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm animate-pulse" />
+      <div className="h-[66px] w-full rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm animate-pulse flex items-center px-4">
+          <div className="flex w-full items-center justify-between">
+            <div className="h-4 w-16 bg-muted rounded"></div>
+            <div className="flex gap-6 md:gap-8">
+              <div className="h-8 w-16 bg-muted rounded"></div>
+              <div className="h-8 w-16 bg-muted rounded"></div>
+              <div className="hidden sm:block h-8 w-16 bg-muted rounded"></div>
+              <div className="h-8 w-16 bg-muted rounded"></div>
+            </div>
+          </div>
+      </div>
     );
   }
 

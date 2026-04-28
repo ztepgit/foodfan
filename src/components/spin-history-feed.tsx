@@ -35,7 +35,7 @@ function useTimeAgo() {
     let date: Date;
 
     if (typeof dateString === 'string') {
-      // 🌟 ท่าไม้ตายแก้ Timezone: ตัด Offset เดิมทิ้ง (ถ้ามี) แล้วบังคับเป็น UTC (Z) เพื่อให้ Browser คำนวณเวลาท้องถิ่นให้ถูกต้อง
+      // 🌟 ท่าไม้ตายแก้ Timezone บังคับเป็น UTC (Z) เพื่อให้ Browser คำนวณเวลาท้องถิ่นให้ถูกต้อง
       let cleanStr = dateString;
       if (cleanStr.includes('+')) cleanStr = cleanStr.split('+')[0];
       if (cleanStr.includes('-') && cleanStr.split('-').length > 3) cleanStr = cleanStr.substring(0, cleanStr.lastIndexOf('-'));
