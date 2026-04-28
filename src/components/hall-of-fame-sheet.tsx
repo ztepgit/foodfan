@@ -62,21 +62,22 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
   const [searchQuery, setSearchQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
 
-  const filteredDonators = donators.filter((d) =>
+  // 🌟 1. จำกัด 100 คนตรงนี้ ไม่ว่า db จะมีเท่าไหร่ จะดึงมาแสดงแค่ Top 100
+  const top100Donators = donators.slice(0, 100);
+
+  const filteredDonators = top100Donators.filter((d) =>
     d.name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // เอฟเฟกต์พลุกระดาษเมื่อเปิด Dialog
   useEffect(() => {
     if (isOpen) {
-      // หน่วงเวลาเล็กน้อยให้ Modal เด้งเสร็จก่อนยิงพลุ
       const timer = setTimeout(() => {
         confetti({
           particleCount: 150,
           spread: 80,
-          origin: { y: 0.4 }, // ยิงออกมาจากกลางๆ จอ
+          origin: { y: 0.4 }, 
           colors: ['#FFD700', '#FFA500', '#FF8C00', '#FF4500', '#FFFFFF'],
-          zIndex: 100, // ให้อยู่เหนือ Modal
+          zIndex: 100, 
         });
       }, 200);
       return () => clearTimeout(timer);
@@ -86,7 +87,6 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        {/* รับ children (ปุ่มจาก Header) มาใส่ ถ้าไม่มีก็ใช้ปุ่มดั้งเดิม */}
         {children || (
           <Button variant="ghost" size="sm" className="gap-2">
             <Trophy className="h-4 w-4 text-secondary" />
@@ -95,7 +95,6 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
         )}
       </DialogTrigger>
       
-      {/* เปลี่ยนเป็น DialogContent แทน SheetContent เพื่อให้อยู่ตรงกลาง */}
       <DialogContent className="w-full max-w-md sm:max-w-lg rounded-xl overflow-hidden p-0 max-h-[90vh] flex flex-col border-border/50 shadow-2xl">
         <div className="p-6 pb-2 shrink-0">
           <DialogHeader>
@@ -116,6 +115,7 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
               />
             </div>
 
+            {/* 🌟 ซ่อน Card สรุปยอดรวมและจำนวนคนเอาไว้ตามคำขอ 
             <div className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3 border border-border/40">
               <div className="text-center">
                 <p className="text-lg font-bold text-foreground">
@@ -130,18 +130,22 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                 <p className="text-xs text-muted-foreground">{t("hallOfFame.total")}</p>
               </div>
             </div>
+            */}
           </div>
         </div>
 
-        <ScrollArea className="flex-1 p-6 pt-2">
+        {/* 🌟 2. ScrollArea แบบมี type="always" เพื่อให้เห็น Scrollbar ชัดเจน 
+            และใช้ max-h เพื่อให้กล่องหดตามจำนวนข้อมูล (ถ้าไม่ถึง 100) แต่ไม่เกิน 500px */}
+        <ScrollArea className="flex-1 p-6 pt-2 max-h-[50vh] sm:max-h-[60vh] overflow-y-auto pr-4" type="always">
           <div className="space-y-1">
             {filteredDonators.map((donator) => {
-              const rank = donators.findIndex(d => d.userId === donator.userId) + 1;
+              // คำนวณอันดับจาก Array ต้นฉบับ
+              const rank = top100Donators.findIndex(d => d.id === donator.id) + 1;
               const isTopThree = rank > 0 && rank <= 3;
 
               return (
                 <div
-                  key={donator.userId}
+                  key={donator.id}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${isTopThree
                     ? "bg-secondary/10 hover:bg-secondary/15"
                     : "hover:bg-muted/50"
