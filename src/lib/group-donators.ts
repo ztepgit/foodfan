@@ -5,14 +5,13 @@ export function groupDonators(rawDonators: any[]): TopSpender[] {
   if (!rawDonators || !Array.isArray(rawDonators)) return [];
 
   const grouped = rawDonators.reduce((acc: Record<string, TopSpender>, donator) => {
-    // 1. MUST use user_id (Ignore if invalid)
-    const userId = donator.user_id || donator.userId;
-    if (!userId) return acc;
-
-    // 2. Safe Parsing
+    // 1. Safe Parsing
     const currentAmount = Number(donator.amount) || 0;
     const normalizedName = donator.name?.trim() || "Anonymous";
     
+    // 🔥 แก้ไข: ใช้ userId ก่อน ถ้าไม่มี (คือ Fake Seed) ให้ใช้ name แทนเป็น Key หลัก
+    const uniqueKey = donator.user_id || donator.userId || `fake_${normalizedName}`;
+
     // Fallback timestamp logic
     const currentTimestamp = donator.created_at || donator.createdAt;
     const currentDate = new Date(currentTimestamp);
@@ -20,12 +19,12 @@ export function groupDonators(rawDonators: any[]): TopSpender[] {
       ? new Date(0).toISOString() 
       : currentTimestamp;
 
-    const current = acc[userId];
+    const current = acc[uniqueKey];
 
     if (!current) {
-      acc[userId] = {
-        id: userId,
-        userId: userId,
+      acc[uniqueKey] = {
+        id: uniqueKey, // ใช้ uniqueKey เป็น ID ในกรณีที่ไม่มี userId
+        userId: donator.user_id || donator.userId || null, // เก็บค่าเดิมไว้
         name: normalizedName,
         totalAmount: currentAmount,
         avatarUrl: donator.avatar_url || donator.avatarUrl,
@@ -41,8 +40,8 @@ export function groupDonators(rawDonators: any[]): TopSpender[] {
     const newTime = new Date(validDateStr).getTime();
     const oldTime = new Date(current.lastDonatedAt).getTime();
 
-    // Deterministic Tie-Breaker (If timestamps match, rely on lexical order of user_id)
-    if (newTime > oldTime || (newTime === oldTime && userId > current.userId)) {
+    // Deterministic Tie-Breaker
+    if (newTime > oldTime || (newTime === oldTime && uniqueKey > current.id)) {
       current.lastDonatedAt = validDateStr;
 
       if (normalizedName !== "Anonymous") {
@@ -58,7 +57,7 @@ export function groupDonators(rawDonators: any[]): TopSpender[] {
     return acc;
   }, {});
 
-  // 5. Final Sorting (Desc totalAmount -> Desc Timestamp -> Asc userId)
+  // 5. Final Sorting (Desc totalAmount -> Desc Timestamp -> Asc ID)
   return Object.values(grouped).sort((a, b) => {
     if (b.totalAmount !== a.totalAmount) return b.totalAmount - a.totalAmount;
     
@@ -66,6 +65,6 @@ export function groupDonators(rawDonators: any[]): TopSpender[] {
     const timeB = new Date(b.lastDonatedAt).getTime();
     if (timeB !== timeA) return timeB - timeA;
 
-    return a.userId.localeCompare(b.userId);
+    return a.id.localeCompare(b.id);
   });
 }

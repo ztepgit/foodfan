@@ -28,6 +28,7 @@ import { useLeaderboardStore } from "@/src/store/donation-queue";
 import { useQueryClient } from "@tanstack/react-query";
 import { logSpin } from "@/src/app/actions/spin";
 import { incrementVisit } from "@/src/app/actions/stats";
+import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime"; // 🌟 เพิ่ม import นี้
 
 export default function HomePage() {
   const { t } = useI18n();
@@ -36,6 +37,7 @@ export default function HomePage() {
   const queryClient = useQueryClient(); // 🌟 สำหรับ Optimistic Update
 
   useMenuData();
+  useDonationsHybrid(); // 🌟 1. เรียกใช้ Hook นี้เพื่อดึงข้อมูลโดเนทและเปิดระบบ Realtime
 
   const menus = useMenuStore((state) => state.menus);
   const filters = useMenuStore((state) => state.filters);

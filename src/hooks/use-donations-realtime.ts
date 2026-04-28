@@ -14,7 +14,7 @@ export function useDonationsHybrid() {
   const setRecentQueue = useLeaderboardStore((s) => s.setRecentQueue);
   const addHighlight = useLeaderboardStore((s) => s.addHighlight);
 
-  // 🌟 ใช้ Object แทน Set
+  // 🌟 ใช้ Object แทน Set ในการทำ Highlight Data
   const prevIdsRef = useRef<Record<string, boolean>>({});
   const isInitialLoadRef = useRef(true);
 
@@ -41,7 +41,8 @@ export function useDonationsHybrid() {
       if (error) throw error;
       return data;
     },
-    refetchInterval: 5000, // 🔥 Polling ทุก 5 วินาที
+    // 🔥 Polling ทุก 5 วินาที (ประหยัดค่า Quota Realtime Connections อย่างชาญฉลาด)
+    refetchInterval: 5000, 
     staleTime: 4000,
     refetchOnWindowFocus: true,
   });
@@ -59,7 +60,7 @@ export function useDonationsHybrid() {
       createdAt: d.created_at,
     }));
 
-    // 2. จัดเรียงข้อมูลลง Store
+    // 2. จัดเรียงข้อมูลลง Store (เอาไปผ่านฟังก์ชัน Grouping ก่อนเพื่อรวมยอด)
     setLeaderboard(groupDonators(normalizedData));
     
     // 3. ตรวจจับข้อมูลเข้าใหม่ (Highlight Logic) ด้วย Object 
@@ -68,9 +69,9 @@ export function useDonationsHybrid() {
       currentIds[d.id] = true;
     });
 
+    // ถ้าไม่ใช่การโหลดครั้งแรก และมียอดบริจาคใหม่ที่เป็นของ User ตัวเอง ให้ทำ Highlight
     if (!isInitialLoadRef.current) {
       normalizedData.forEach((d) => {
-        // 🌟 เปลี่ยนจาก .has(d.id) เป็น [d.id]
         if (!prevIdsRef.current[d.id] && d.userId === user?.id) {
           addHighlight(d.id);
         }
