@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query"; // 🌟 เพิ่ม import useQuery
 import {
   Dialog,
   DialogContent,
@@ -13,54 +14,56 @@ import { Button } from "@/src/components/ui/button";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { Input } from "@/src/components/ui/input";
 import { Badge } from "@/src/components/ui/badge";
-import { Trophy, Search, Crown, Medal, Award } from "lucide-react";
+import { Trophy, Search, Crown, Medal, Award, Loader2 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/src/hooks/use-currency";
+import { useAuth } from "@/src/providers/auth-provider";
+import { searchDonators } from "@/src/lib/search-donators";
 import type { TopSpender } from "@/src/store/donation-queue";
+import { useDebounce } from "@/src/hooks/use-debounce";
 
 interface HallOfFameSheetProps {
   donators: TopSpender[];
   children?: React.ReactNode;
 }
 
-function getRankIcon(rank: number) {
+function getRankIcon(rank: number | string) {
   if (rank === 1) return <Crown className="h-4 w-4 fill-secondary text-secondary" />;
   if (rank === 2) return <Medal className="h-4 w-4 text-slate-400" />;
   if (rank === 3) return <Medal className="h-4 w-4 text-amber-700" />;
-  if (rank <= 10) return <Award className="h-4 w-4 text-accent" />;
+  if (typeof rank === "number" && rank <= 10) return <Award className="h-4 w-4 text-accent" />;
   return null;
 }
 
-function useRankBadge() {
-  const { t } = useI18n();
-
-  return (rank: number) => {
-    if (rank === 1)
-      return <Badge className="bg-secondary text-secondary-foreground">{t("hallOfFame.champion")}</Badge>;
-    if (rank === 2)
-      return <Badge className="bg-slate-400 text-white">{t("hallOfFame.runnerUp")}</Badge>;
-    if (rank === 3)
-      return <Badge className="bg-amber-700 text-white">{t("hallOfFame.thirdPlace")}</Badge>;
-    if (rank <= 10)
-      return (
-        <Badge variant="outline" className="text-accent border-accent">
-          {t("hallOfFame.top10")}
-        </Badge>
-      );
-    return null;
-  };
+// 🌟 จำลองการทำงานของ useDebounce ภายในไฟล์ (ถ้าคุณมีในโปรเจกต์อยู่แล้ว สามารถลบออกและ import เอาได้ครับ)
+function useDebounceValue<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [value, delay]);
+  return debouncedValue;
 }
+
 
 export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProps) {
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
-  const getRankBadge = useRankBadge();
+  const { supabase } = useAuth();
+
   const [searchQuery, setSearchQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
 
-  // 🌟 Logic คำนวณอันดับแบบให้ "อันดับร่วม" ถ้ายอดเงินเท่ากัน 
-  // และกรองเอาเฉพาะอันดับ 1 - 100 มาแสดง (จำนวนคนอาจจะมากกว่า 100 ถ้ายอดซ้ำกันเยอะ)
+  // 🌟 หน่วงเวลาการส่งคำค้นหา 500ms ป้องกันการยิง API รัวๆ ทุกตัวอักษร
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
+  const isSearching = debouncedSearchQuery.trim().length >= 2;
+
+  // 🌟 1. ข้อมูลหลัก: คำนวณอันดับ 1-100 จากข้อมูล Store
   const rankedDonators = useMemo(() => {
     if (!donators || donators.length === 0) return [];
 
@@ -68,7 +71,6 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
     let currentAmount = donators[0].totalAmount;
 
     const ranked = donators.map((donator, index) => {
-      // ถ้ายอดเงินน้อยกว่าคนก่อนหน้า ให้อันดับเลื่อนลง 1 อันดับ (Dense Rank)
       if (index > 0 && donator.totalAmount < currentAmount) {
         currentRank++;
         currentAmount = donator.totalAmount;
@@ -76,14 +78,19 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
       return { ...donator, rank: currentRank };
     });
 
-    // คืนค่าเฉพาะคนที่ได้อันดับไม่เกิน 100 
     return ranked.filter(d => d.rank <= 100);
   }, [donators]);
 
-  // ค้นหารายชื่อจากตัวแปรที่ถูกจัดอันดับแล้ว
-  const filteredDonators = rankedDonators.filter((d) =>
-    d.name?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // 🌟 2. ข้อมูลค้นหา: ใช้ useQuery จัดการ (ยิงเฉพาะตอนพิมพ์ครบ 2 ตัว และหยุดพิมพ์ไป 500ms แล้ว)
+  const { data: searchResults = [], isFetching: isSearchingLoading } = useQuery({
+    queryKey: ["search-donators", debouncedSearchQuery],
+    queryFn: () => searchDonators(supabase, debouncedSearchQuery),
+    enabled: isSearching, // ทำงานเฉพาะตอนที่มีการค้นหา
+    staleTime: 1000 * 60, // Cache ไว้ 1 นาที
+  });
+
+  // 🌟 สลับการแสดงผลระหว่างค้นหากับข้อมูลหลัก
+  const displayDonators = isSearching ? searchResults : rankedDonators;
 
   useEffect(() => {
     if (isOpen) {
@@ -97,6 +104,8 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
         });
       }, 200);
       return () => clearTimeout(timer);
+    } else {
+      setSearchQuery("");
     }
   }, [isOpen]);
 
@@ -122,7 +131,11 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
           <div className="space-y-4 mt-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              {isSearchingLoading ? (
+                <Loader2 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground animate-spin" />
+              ) : (
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              )}
               <Input
                 placeholder={t("hallOfFame.search")}
                 value={searchQuery}
@@ -135,30 +148,39 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
         <ScrollArea className="flex-1 p-6 pt-2 max-h-[50vh] sm:max-h-[60vh] overflow-y-auto pr-4" type="always">
           <div className="space-y-1">
-            {filteredDonators.map((donator) => {
-              // 🌟 ดึง rank ที่คำนวณไว้มาใช้ตรงๆ ได้เลย
-              const rank = donator.rank;
-              const isTopThree = rank > 0 && rank <= 3;
+
+            {/* 🌟 แสดงข้อความ Loading ระหว่างรอข้อมูลจาก Database */}
+            {isSearching && isSearchingLoading && (
+              <div className="py-6 text-center text-sm font-medium text-muted-foreground animate-pulse">
+                กำลังค้นหาผู้สนับสนุน...
+              </div>
+            )}
+
+            {/* 🌟 แสดงผลรายชื่อ */}
+            {!isSearchingLoading && displayDonators.map((donator, index) => {
+              // ถ้ากำลังค้นหา ให้โชว์เป็นตัวเลข 1, 2, 3 ตามผลการค้นหา แต่ถ้าไม่ ให้ดึง rank จริงๆ มาโชว์
+              const rank = isSearching ? index + 1 : donator.rank;
+              const isTopThree = typeof rank === "number" && rank > 0 && rank <= 3;
 
               return (
                 <div
                   key={donator.id}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${isTopThree
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${isTopThree && !isSearching // ไม่เน้นสีแชมป์ตอน Search
                     ? "bg-secondary/10 hover:bg-secondary/15"
                     : "hover:bg-muted/50"
                     }`}
                 >
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground border border-border/40">
-                    {rank}
+                    {isSearching ? "?" : rank} {/* ถ้า Search โชว์ ? หรือโชว์ index ก็ได้ ในที่นี้ขอโชว์ ? เพื่อไม่ให้สับสนกับอันดับจริง */}
                   </div>
 
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${donator.avatarUrl ? "" :
-                      rank === 1
+                      (rank === 1 && !isSearching)
                         ? "bg-secondary text-secondary-foreground"
-                        : rank === 2
+                        : (rank === 2 && !isSearching)
                           ? "bg-slate-400 text-white"
-                          : rank === 3
+                          : (rank === 3 && !isSearching)
                             ? "bg-amber-700 text-white"
                             : "bg-muted text-foreground"
                       }`}
@@ -178,13 +200,12 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                       <p className="truncate font-medium text-foreground">
                         {donator.name || "Anonymous"}
                       </p>
-                      {getRankIcon(rank)}
+                      {!isSearching && typeof rank === "number" && getRankIcon(rank)}
                     </div>
-                    <div className="mt-0.5">{getRankBadge(rank)}</div>
                   </div>
 
                   <p
-                    className={`shrink-0 font-semibold ${isTopThree ? "text-secondary" : "text-muted-foreground"
+                    className={`shrink-0 font-semibold ${isTopThree && !isSearching ? "text-secondary" : "text-muted-foreground"
                       }`}
                   >
                     {formatPrice(donator.totalAmount || 0)}
@@ -193,9 +214,10 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
               );
             })}
 
-            {filteredDonators.length === 0 && (
+            {/* 🌟 แสดงข้อความเมื่อไม่พบข้อมูล */}
+            {!isSearchingLoading && displayDonators.length === 0 && (
               <div className="py-8 text-center text-muted-foreground">
-                {t("hallOfFame.noResults")}
+                {isSearching ? "ไม่พบผู้สนับสนุนที่ค้นหา" : t("hallOfFame.noResults")}
               </div>
             )}
           </div>
