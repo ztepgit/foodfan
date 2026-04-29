@@ -32,9 +32,9 @@ async function seed() {
             });
 
         // ✅ 3. สร้าง Fake Donors 97 คน (ชื่อไม่ซ้ำ เพื่อไม่ให้ยอดทบกันใน Hall of Fame)
-        const amounts = [10, 20, 22, 48, 50, 100, 150, 200, 300];
+        const amounts = [10, 20, 22,25, 48, 50, 100, 150, 200,];
 
-        // ลิสต์รายชื่อ 97 คนที่ไม่ซ้ำกัน (แก้ Matthew ซ้ำแล้ว)
+        // ลิสต์รายชื่อ 97 คนที่ไม่ซ้ำกัน
         const fakeNames = [
             "Nok", "Beam", "Ploy", "Game", "Mild", "Bank", "Fah", "Ice", "Tee", "Boss",
             "June", "Nine", "Jerry Freeman", "Morgan Wang", "Alice Chen", "อิซากิคริทุกดอก",
@@ -42,10 +42,10 @@ async function seed() {
             "Sarah Connor", "ชิโด้ลูกพ่อ", "Earth", "Mint", "Ohm", "Mike", "Alex", "Pop",
             "Mook", "May", "Bell", "Nan", "ไคเซอร์อิมแพ็ค", "New", "Nut", "Baitoey", "Fern", "Fon",
             "Aom", "Ann", "Phet", "Poom", "Sun", "Sky", "Win", "Mac", "Peak", "Pun",
-            "อิโตชิ ริน", "James", "Art", "Big", "Boy", "Dear", "Don", "Eve", "Frame", "Fluke",
-            "John D.", "Jane S.", "Human Moke", "Emily W.", "Michael G.", "William", "Mary", "Patricia",
+            "อิโตชิ ริน", "James", "Art", "Big", "Boy", "Dear", "Don", "Eve", "เซี่ยเหลียน", "ฮวาเฉิง",
+            "John D.", "สวรรค์ประทานพร", "Human Moke", "Emily W.", "Michael G.", "William", "Mary", "Patricia",
             "Thomas", "Jennifer", "ไก่ย่างบางตาล", "Elizabeth", "Chris T.", "Linda G.", "Matthew", "ม่วนจอยคอยลาส",
-            "Anthony", "Susan", "บาจิระ", "เมจปากแจ๋ว", "แครี่ขี้ตกใจ", "แจมินชินแล้ว", "Yang Yang", "Zhao Min", // 🌟 เปลี่ยน Matthew ตัวที่สองเป็น "เมจปากแจ๋ว"
+            "Anthony", "Susan", "บาจิระ", "เมจปากแจ๋ว", "แครี่ขี้ตกใจ", "แจมินชินแล้ว", "Yang Yang", "Zhao Min", 
             "Huang Lei", "เกิดมาเพื่อคูลดาวน์", "โรมมิ่งวิ่งหนีเพื่อน", "Xu Jing", "อิลิยามาแน่", "Ma Chao", "แครี่ซอยขี้แตก", "อิโตชิ ซาเอะ", "Lin Tao",
             "Guo Ping", "Tony"
         ];

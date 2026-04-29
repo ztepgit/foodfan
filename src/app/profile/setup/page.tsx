@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, Suspense, useCallback, useEffect } from "react"
-import { useRouter, useSearchParams } from "next/navigation" 
+import { useRouter, useSearchParams } from "next/navigation"
 import { motion } from "framer-motion"
 import { updateProfile } from "@/src/app/actions/profile"
 import { Button } from "@/src/components/ui/button"
@@ -19,19 +19,25 @@ import imageCompression from 'browser-image-compression'
 import { createBrowserClient } from "@supabase/ssr"
 
 const DEFAULT_AVATARS = [
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=Felix",
   "https://api.dicebear.com/7.x/adventurer/svg?seed=Aneka",
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=Buddy",
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=Cookie",
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=Jasper",
+  "https://api.dicebear.com/7.x/adventurer/svg?seed=Felix",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Oliver",
   "https://api.dicebear.com/7.x/adventurer/svg?seed=Milo",
+  "https://api.dicebear.com/7.x/adventurer/svg?seed=Jasper",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Jocelyn",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Mason",
+  "https://api.dicebear.com/7.x/adventurer/svg?seed=Jameson",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Andrea",
+  "https://api.dicebear.com/7.x/adventurer/svg?seed=Cookie",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Annabelle",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Jude"
 ]
 
 function ProfileSetupForm() {
   const [name, setName] = useState("")
   const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATARS[0])
   const [isLoading, setIsLoading] = useState(false)
-  const [isFetchingProfile, setIsFetchingProfile] = useState(true) 
+  const [isFetchingProfile, setIsFetchingProfile] = useState(true)
   const { toast } = useToast()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -70,10 +76,10 @@ function ProfileSetupForm() {
       } catch (error) {
         console.error("Error fetching profile:", error)
       } finally {
-        setIsFetchingProfile(false) 
+        setIsFetchingProfile(false)
       }
     }
-    
+
     fetchProfile()
   }, [supabase])
 
@@ -107,7 +113,7 @@ function ProfileSetupForm() {
 
       const canvas = document.createElement("canvas")
       const ctx = canvas.getContext("2d")!
-      const size = 256 
+      const size = 256
 
       canvas.width = size
       canvas.height = size
@@ -135,31 +141,31 @@ function ProfileSetupForm() {
             let file = new File([blob], "avatar.webp", { type: "image/webp" })
 
             const options = {
-              maxSizeMB: 0.1, 
+              maxSizeMB: 0.1,
               maxWidthOrHeight: 256,
               useWebWorker: true,
-              fileType: "image/webp" as string 
+              fileType: "image/webp" as string
             }
-            
+
             try {
-               const compressedBlob = await imageCompression(file, options)
-               file = new File([compressedBlob], "avatar.webp", { type: "image/webp" })
+              const compressedBlob = await imageCompression(file, options)
+              file = new File([compressedBlob], "avatar.webp", { type: "image/webp" })
             } catch (compressErr) {
-               console.warn("Compression failed, using uncompressed blob", compressErr)
+              console.warn("Compression failed, using uncompressed blob", compressErr)
             }
 
             setFinalAvatarFile(file)
-            
+
             // 🌟 สร้าง URL แบบ Object และ Set ค่าให้ตรงกันทั้ง customAvatarUrl และ selectedAvatar
             const newUrl = URL.createObjectURL(file)
             setCustomAvatarUrl(newUrl)
             setSelectedAvatar(newUrl)
-            
-            setImageSrc(null) 
+
+            setImageSrc(null)
             resolve()
           },
           "image/webp",
-          0.9 
+          0.9
         )
       })
     } catch (error) {
@@ -176,12 +182,12 @@ function ProfileSetupForm() {
     }
 
     setIsLoading(true)
-    
+
     let avatarUrl = selectedAvatar
 
     if (finalAvatarFile && selectedAvatar === customAvatarUrl) {
       const fileName = `avatar-${Date.now()}.webp`
-      
+
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from("avatars")
         .upload(fileName, finalAvatarFile, {
@@ -198,24 +204,24 @@ function ProfileSetupForm() {
       const { data: publicUrlData } = supabase.storage
         .from("avatars")
         .getPublicUrl(fileName)
-        
+
       avatarUrl = publicUrlData.publicUrl
     }
 
     const formData = new FormData()
     formData.append("name", name.trim())
-    formData.append("avatar_url", avatarUrl) 
+    formData.append("avatar_url", avatarUrl)
 
     const result = await updateProfile(formData)
 
     if (result.success) {
       toast({ title: "🎉 สำเร็จ!", description: "ตั้งค่าโปรไฟล์ของคุณสำเร็จแล้ว" })
-      router.replace(nextRoute || "/") 
+      router.replace(nextRoute || "/")
     } else {
-      toast({ 
-        title: "❌ เกิดข้อผิดพลาด", 
-        description: result.error || "ไม่สามารถบันทึกข้อมูลได้", 
-        variant: "destructive" 
+      toast({
+        title: "❌ เกิดข้อผิดพลาด",
+        description: result.error || "ไม่สามารถบันทึกข้อมูลได้",
+        variant: "destructive"
       })
       setIsLoading(false)
     }
@@ -224,8 +230,8 @@ function ProfileSetupForm() {
   if (isFetchingProfile) {
     return (
       <div className="flex flex-col items-center justify-center space-y-4">
-         <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
-         <p className="text-sm text-muted-foreground animate-pulse">กำลังเตรียมโปรไฟล์ของคุณ...</p>
+        <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+        <p className="text-sm text-muted-foreground animate-pulse">กำลังเตรียมโปรไฟล์ของคุณ...</p>
       </div>
     )
   }
@@ -273,13 +279,13 @@ function ProfileSetupForm() {
 
       <Card className="shadow-2xl border-border/60">
         <div className="h-2 w-full bg-gradient-to-r from-orange-400 via-red-500 to-yellow-500 rounded-t-xl"></div>
-        
+
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-3xl font-extrabold tracking-tight">ตั้งค่าโปรไฟล์</CardTitle>
           <CardDescription className="text-base">
-            {nextRoute === '/donate' 
-               ? "เตรียมความพร้อมก่อนนำชื่อขึ้นจอ Hall of Fame!"
-               : "อีกขั้นตอนเดียว! บอกให้เพื่อนๆ รู้ว่าคุณคือใคร"}
+            {nextRoute === '/donate'
+              ? "เตรียมความพร้อมก่อนนำชื่อขึ้นจอ Hall of Fame!"
+              : "อีกขั้นตอนเดียว! บอกให้เพื่อนๆ รู้ว่าคุณคือใคร"}
           </CardDescription>
         </CardHeader>
 
@@ -287,7 +293,7 @@ function ProfileSetupForm() {
           <CardContent className="space-y-8 px-6 sm:px-10">
             <div className="space-y-4">
               <Label className="text-base font-semibold block text-center">เลือกหรืออัปโหลดรูปประจำตัว</Label>
-              
+
               <div className="flex justify-center mb-4">
                 <Label
                   htmlFor="avatar-upload"
@@ -308,18 +314,18 @@ function ProfileSetupForm() {
               <div className="flex flex-wrap justify-center gap-4">
                 {/* 🌟 แสดงปุ่ม Custom Avatar ถ้ามีรูปที่ถูกอัปโหลด (และคลิกเพื่อติ๊กถูกได้) */}
                 {customAvatarUrl && (
-                   <button
+                  <button
                     type="button"
                     onClick={() => setSelectedAvatar(customAvatarUrl)}
                     className={cn(
                       "relative group h-16 w-16 sm:h-20 sm:w-20 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted",
                       selectedAvatar === customAvatarUrl
-                        ? "border-orange-500 ring-4 ring-orange-500/20" 
+                        ? "border-orange-500 ring-4 ring-orange-500/20"
                         : "border-transparent hover:border-muted-foreground/30"
                     )}
                   >
                     <img src={customAvatarUrl} alt="Your Uploaded Avatar" className="h-full w-full object-cover" />
-                    
+
                     {/* 🌟 ส่วนของเครื่องหมายถูกสำหรับ Custom Avatar */}
                     {selectedAvatar === customAvatarUrl && (
                       <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center">
@@ -328,7 +334,7 @@ function ProfileSetupForm() {
                         </div>
                       </div>
                     )}
-                    
+
                     {/* 🌟 ลบปุ่มกากบาทสำหรับลบรูปออกแล้ว */}
                   </button>
                 )}
@@ -340,8 +346,8 @@ function ProfileSetupForm() {
                     onClick={() => setSelectedAvatar(url)}
                     className={cn(
                       "relative group h-16 w-16 sm:h-20 sm:w-20 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted",
-                      selectedAvatar === url 
-                        ? "border-orange-500 ring-4 ring-orange-500/20" 
+                      selectedAvatar === url
+                        ? "border-orange-500 ring-4 ring-orange-500/20"
                         : "border-transparent hover:border-muted-foreground/30"
                     )}
                   >
@@ -379,8 +385,8 @@ function ProfileSetupForm() {
           </CardContent>
 
           <CardFooter className="px-6 sm:px-10 pb-10 pt-4">
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               className="w-full h-14 text-lg font-bold bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 shadow-lg transition-all"
               disabled={isLoading || isFetchingProfile}
             >
