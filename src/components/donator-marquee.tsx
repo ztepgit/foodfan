@@ -6,7 +6,7 @@ import { Heart, Loader2, Sparkles } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/src/hooks/use-currency";
 import { useLeaderboardStore } from "@/src/store/donation-queue"; 
-import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime";
+import { useDonationsHybrid} from "@/src/hooks/use-donations-realtime";
 import { cn } from "@/lib/utils";
 
 const MAX_VISIBLE = 12;
