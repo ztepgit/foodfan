@@ -5,6 +5,22 @@ import { client, db } from "../src/db";
 import { v4 as uuidv4 } from "uuid";
 import { stats, donators } from "../src/db/schema";
 
+// 🌟 นำเข้า DEFAULT_AVATARS จากหน้า setup เพื่อให้สไตล์รูปตรงกัน
+const DEFAULT_AVATARS = [
+    "https://api.dicebear.com/7.x/adventurer/svg?seed=Aneka",
+    "https://api.dicebear.com/7.x/adventurer/svg?seed=Felix",
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Oliver",
+    "https://api.dicebear.com/7.x/adventurer/svg?seed=Milo",
+    "https://api.dicebear.com/7.x/adventurer/svg?seed=Jasper",
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Jocelyn",
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Mason",
+    "https://api.dicebear.com/7.x/adventurer/svg?seed=Jameson",
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Andrea",
+    "https://api.dicebear.com/7.x/adventurer/svg?seed=Cookie",
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Annabelle",
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Jude"
+];
+
 async function seed() {
     console.log("🌱 เริ่มต้นการ Seed ข้อมูล...");
 
@@ -32,7 +48,7 @@ async function seed() {
             });
 
         // ✅ 3. สร้าง Fake Donors 97 คน (ชื่อไม่ซ้ำ เพื่อไม่ให้ยอดทบกันใน Hall of Fame)
-        const amounts = [10, 20, 22,25, 48, 50, 100, 150, 200,];
+        const amounts = [10, 20, 22, 25, 48, 50, 100, 150, 200];
 
         // ลิสต์รายชื่อ 97 คนที่ไม่ซ้ำกัน
         const fakeNames = [
@@ -52,11 +68,15 @@ async function seed() {
 
         // Map สร้างข้อมูลโดยดึงชื่อตาม index ตรงๆ
         const fakeData = fakeNames.map((name) => {
-            // 🌟 สุ่มว่าจะให้คนนี้มี Avatar รูปภาพ (DiceBear) หรือไม่มี
+            // 🌟 สุ่มว่าจะให้คนนี้มี Avatar รูปภาพ หรือไม่มี (มีโอกาส 70% ที่จะมีรูป)
             const hasAvatar = Math.random() > 0.3;
 
-            // แปลงชื่อให้เป็น Format ที่ปลอดภัยสำหรับ URL
-            const safeSeedName = encodeURIComponent(name.replace(/\s+/g, ''));
+            // 🌟 สุ่มเลือูปจาก DEFAULT_AVATARS ถ้าเข้าเงื่อนไข hasAvatar
+            let avatarUrl = null;
+            if (hasAvatar) {
+                const randomAvatarIndex = Math.floor(Math.random() * DEFAULT_AVATARS.length);
+                avatarUrl = DEFAULT_AVATARS[randomAvatarIndex];
+            }
 
             // 🌟 สุ่มจำนวนเงิน
             const randomAmount = amounts[Math.floor(Math.random() * amounts.length)];
@@ -66,7 +86,7 @@ async function seed() {
                 // 🔥 HYBRID: ปล่อยเป็น null สำหรับ Fake Data เพื่อไม่ให้ติด FK Error
                 userId: null,
                 name: name,
-                avatarUrl: hasAvatar ? `https://api.dicebear.com/7.x/adventurer/svg?seed=${safeSeedName}` : null,
+                avatarUrl: avatarUrl, // ใช้ avatar ที่สุ่มมาจาก DEFAULT_AVATARS
                 // 🌟 แก้ Intentional String Conversion สำหรับ Database type decimal ให้ถูกต้องและปลอดภัย
                 amount: randomAmount.toString(),
                 paymentId: null, // 🌟 สำคัญ: เปลี่ยนเป็น null เพื่อไม่ให้ติด Error Foreign Key ของตาราง payments
