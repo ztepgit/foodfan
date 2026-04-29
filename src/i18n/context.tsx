@@ -133,7 +133,7 @@ const enTranslations: Record<string, string> = {
 
   // Hall of Fame
   "hallOfFame.title": "Hall of Fame",
-  "hallOfFame.search": "Search Top 100 Heroes Ranking...",
+  "hallOfFame.search": "Search Supporters...",
   "hallOfFame.supporters": "Supporters",
   "hallOfFame.total": "Total",
   "hallOfFame.noResults": "No supporters found",
@@ -246,7 +246,7 @@ const thTranslations: Record<string, string> = {
 
   // Hall of Fame
   "hallOfFame.title": "หอเกียรติยศ",
-  "hallOfFame.search": "ค้นหาผู้กล้า100อันดับแรก...",
+  "hallOfFame.search": "ค้นหาผู้สนับสนุน...",
   "hallOfFame.supporters": "ผู้สนับสนุน",
   "hallOfFame.total": "รวม",
   "hallOfFame.noResults": "ไม่พบผู้สนับสนุน",
