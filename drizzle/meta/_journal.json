@@ -71,6 +71,13 @@
       "when": 1777364863576,
       "tag": "0009_kind_skullbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1777532949966,
+      "tag": "0010_next_gorilla_man",
+      "breakpoints": true
     }
   ]
 }

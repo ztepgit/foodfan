@@ -1,67 +1,39 @@
+// src/app/actions/stats.ts
 "use server";
 
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
 import { db } from "@/src/db";
-import { stats } from "@/src/db/schema";
+import { stats, spinLogs, onlineUsers } from "@/src/db/schema";
 import { sql, eq } from "drizzle-orm";
 
 export async function getLiveStats() {
-  const cookieStore = await cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
-          } catch (error) {
-            // ดัก error กรณีเรียก set ใน Server Component ที่ไม่ใช่ Action/Route
-          }
-        },
-      },
-    }
-  );
-
   // 1. ดึงสถิติสะสมจากตาราง stats (Persistent Data - ไม่รีเซ็ต)
   const globalStat = await db.query.stats.findFirst({
     where: eq(stats.id, "global"),
   });
 
-  // 2. ดึงยอดสุ่มของวันนี้ (Dynamic Data - อิงตามเวลาจริง)
-  const now = new Date();
-  const todayStart = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate()
-  ).toISOString();
+  // 2. ดึงยอดการสุ่มของวันนี้ (ใช้ Drizzle แทน Supabase Client เพื่อความเร็วและเป็นมาตรฐานเดียวกัน)
+  const todaySpinsResult = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(spinLogs)
+    .where(sql`created_at >= date_trunc('day', now())`);
 
-  const { count: todayDb } = await supabase
-    .from("spin_logs")
-    .select("*", { count: "exact", head: true })
-    .gte("created_at", todayStart);
+  const todaySpins = Number(todaySpinsResult[0]?.count || 0);
 
-  // 3. คำนวณ Active Users (ใช้วิธีเดิมที่ต้องการ: 86 + คนสุ่มจริงใน 5 นาที)
-  const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-  const { data: activeRows } = await supabase
-    .from("spin_logs")
-    .select("id")
-    .gte("created_at", fiveMinAgo);
+  // 3. 🔥 นับคนออนไลน์จริง (Real Active Users) จากตาราง onlineUsers (ภายใน 60 วิ)
+  const activeUsersResult = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(onlineUsers)
+    .where(sql`last_seen > now() - interval '60 seconds'`);
 
-  const realOnlineCount = activeRows?.length || 0;
+  const realOnlineCount = Number(activeUsersResult[0]?.count || 0);
 
   return {
     // ใช้ค่าจาก DB ถ้าไม่มีให้ใช้ค่าเริ่มต้นที่สมจริง (Base Seed)
     totalVisits: globalStat?.totalVisits ?? 2843,
     totalSpins: globalStat?.totalSpins ?? 1762,
-    todaySpins: todayDb || 0,
-    activeUsers: 86 + realOnlineCount, // ฐานคงที่ 86 + จำนวนคนสุ่มจริงในช่วง 5 นาที
+    todaySpins,
+    // 🌟 พระเอกของเรา: ยืนพื้น 86 คน + จำนวนผู้ใช้ออนไลน์จริงๆ จากระบบ Heartbeat
+    activeUsers: 86 + realOnlineCount, 
   };
 }
 

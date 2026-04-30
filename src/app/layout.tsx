@@ -5,7 +5,7 @@ import "./globals.css";
 import { QueryProvider } from "@/src/components/query-provider";
 import "flag-icons/css/flag-icons.min.css";
 import { AuthProvider } from "@/src/providers/auth-provider"
-
+import { HeartbeatProvider } from "@/src/providers/heartbeat-provider";
 
 
 const fredoka = Fredoka({
@@ -50,6 +50,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className={`${fredoka.variable} ${spaceGrotesk.variable} ${notoSansThai.variable} ${notoSansThai.className} antialiased`}
       > <AuthProvider>
+          <HeartbeatProvider /> {/* ✅ inject client logic */}
           <QueryProvider>
             <I18nProvider defaultLanguage="th">
               {children}

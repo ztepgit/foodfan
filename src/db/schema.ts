@@ -87,3 +87,9 @@ export const stats = pgTable("stats", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const onlineUsers = pgTable("online_users", {
+  // ใช้ text ("user_id") เพื่อให้สอดคล้องกับ Type ของ id ในตาราง users ที่คุณมีอยู่
+  userId: text("user_id").primaryKey(),
+  lastSeen: timestamp("last_seen", { withTimezone: true }).notNull(),
+});
