@@ -85,6 +85,22 @@ export const useMenuStore = create<MenuStore>()(
         if (filters.dessert === 'dessert' && m.category !== 'ของหวาน') return false;
         if (filters.dessert === 'savory' && m.category === 'ของหวาน') return false;
 
+        // 🥗 1. กรองอาหารคลีน
+      if (filters.clean === 'clean' && !m.isClean) return false;
+      if (filters.clean === 'not_clean' && m.isClean) return false;
+
+      // 🥕 2. กรองอาหารมังสวิรัติ
+      if (filters.vegetarian === 'vegetarian' && !m.isVegetarian) return false;
+      if (filters.vegetarian === 'not_vegetarian' && m.isVegetarian) return false;
+
+      // 🌱 3. กรองวีแกน
+      if (filters.vegan === 'vegan' && !m.isVegan) return false;
+      if (filters.vegan === 'not_vegan' && m.isVegan) return false;
+
+      // 🧘 4. กรองอาหารเจ
+      if (filters.veganJ === 'vegan_j' && !m.isVeganJ) return false;
+      if (filters.veganJ === 'not_vegan_j' && m.isVeganJ) return false;
+
         // กรองราคา (ดักจับกรณีที่ข้อมูล price_min/max จากฐานข้อมูลเป็น null/undefined)
         const priceMin = m.priceMin ?? 0;
         const priceMax = m.priceMax ?? 0;
