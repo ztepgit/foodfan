@@ -24,11 +24,11 @@ const WHEEL_CATEGORIES = [
 
 interface MagicWheelProps {
   disabled: boolean;
-  targetMenu?: Menu | null;
+  targetMenu?: Menu | null; // 🔒 ควรเป็นค่าที่ถูกล็อคมาจาก Parent แล้ว
   onSpinComplete: () => void;
   isSpinning: boolean;
-  onSpinStart: (spinId: number) => void; // 🌟 รับ spinId กลับไปให้ Parent ถ้าระบบคุณต้องใช้ (หรือจะไม่ส่งกลับก็ได้)
-  spinId: number; // 🌟 1. รับ spinId จาก Parent เพื่อเป็น Source of Truth ในการหมุน
+  onSpinStart: () => void; // ✅ ไม่ต้องรับ/ส่ง spinId กลับแล้ว พ่อเป็นคนคุม
+  spinId: number; // 🌟 รับ spinId จาก Parent เพื่อเป็น Source of Truth เดี่ยวๆ
 }
 
 export function MagicWheel({
@@ -37,7 +37,7 @@ export function MagicWheel({
   onSpinComplete,
   isSpinning,
   onSpinStart,
-  spinId, // รับมา
+  spinId, 
 }: MagicWheelProps) {
   const { t } = useI18n(); 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -46,7 +46,7 @@ export function MagicWheel({
   
   // Guard ป้องกัน useEffect ยิง Animation ซ้ำซ้อน
   const isAnimatingRef = useRef(false);
-  const lastHandledSpinRef = useRef<number>(0); // 🌟 2. เพิ่ม Ref จำว่าหมุนตาไหนไปแล้ว
+  const lastHandledSpinRef = useRef<number>(0); 
 
   const [hasStarted, setHasStarted] = useState(false);
   const [showLocalReveal, setShowLocalReveal] = useState(false);
@@ -136,15 +136,15 @@ export function MagicWheel({
     return () => window.removeEventListener("resize", handleResize);
   }, [drawWheel]);
 
+  // ✅ FIX 5: Reset reveal ทันทีที่เริ่มหมุนรอบใหม่
+  useEffect(() => {
+    setShowLocalReveal(false);
+  }, [spinId]);
+
   useEffect(() => {
     const spinWheel = async () => {
-      // 🌟 3. GUARD ขั้นเทพ: กัน Re-render ยิง Animation ซ้ำซ้อน 100%
-      if (
-        !isSpinning || 
-        !targetMenu || 
-        isAnimatingRef.current || 
-        lastHandledSpinRef.current === spinId
-      ) {
+      // ✅ FIX 1: เช็คจาก spinId ล้วนๆ (targetMenu ต้องมีค่าที่ล็อคมาแล้ว)
+      if (!targetMenu || isAnimatingRef.current || lastHandledSpinRef.current === spinId || spinId === 0) {
         return;
       }
 
@@ -152,7 +152,10 @@ export function MagicWheel({
       lastHandledSpinRef.current = spinId;
       isAnimatingRef.current = true;
 
-      // --- Logic หมุนวงล้อของเดิมของคุณ ---
+      // ✅ FIX 4: หยุด Animation ที่อาจจะค้างอยู่ก่อนเริ่มใหม่แบบเด็ดขาด
+      controls.stop(); 
+
+      // --- Logic หามุมของเดิมของคุณ ---
       let winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "random"); 
       const name = targetMenu.name.toLowerCase();
       const cat = targetMenu.category?.toLowerCase() || "";
@@ -199,23 +202,22 @@ export function MagicWheel({
         // ปลดล็อคเมื่อจบ
         setTimeout(() => {
           isAnimatingRef.current = false;
-        }, 1200); // ดีเลย์เผื่อจังหวะโชว์ผลลัพธ์
+        }, 1200); 
       }
     };
 
+    // 🚀 ยิงแค่เมื่อมี spinId ใหม่โผล่มาเท่านั้น!
     spinWheel();
-  }, [spinId, isSpinning, targetMenu, segmentAngle, controls, onSpinComplete]);
+  }, [spinId]); // 🎯 FIX 1: ตัด isSpinning และ targetMenu ออกจาก dependency อย่างเด็ดขาด
 
-  // 🌟 4. ฝั่งกดปุ่ม เราไม่ได้เป็นคนสร้าง spinId เอง แต่จะบอก Parent ว่าจะหมุนแล้วนะ
   const handleStartClick = () => {
     if (isSpinning || disabled || isCooldown) return;
     
     setIsCooldown(true);
-    setShowLocalReveal(false);
     if (!hasStarted) setHasStarted(true);
 
-    // แจ้ง Parent ว่าต้องการหมุน (เดี๋ยว Parent จะ gen spinId ใหม่และส่งลงมาทาง Props เอง)
-    onSpinStart(spinId + 1); 
+    // ✅ FIX 2: ให้ Parent เป็นคนจัดการเรื่องสร้าง spinId และ state อื่นๆ 
+    onSpinStart(); 
 
     setTimeout(() => setIsCooldown(false), 1000);
   };
@@ -242,7 +244,7 @@ export function MagicWheel({
 
         <motion.div
           animate={controls}
-          initial={{ rotate: currentRotationRef.current }} // ใส่ initial ให้ Framer Motion รู้ว่าเริ่มจาก 0 (หรือจุดเดิม)
+          initial={{ rotate: currentRotationRef.current }} 
           className={`relative w-full h-full transition-all duration-700 ease-out 
             ${showLocalReveal ? 'scale-95 blur-[3px] opacity-40' : 'scale-100 blur-0 opacity-100'}
           `}

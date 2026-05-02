@@ -28,38 +28,39 @@ import { useLeaderboardStore } from "@/src/store/donation-queue";
 import { useQueryClient } from "@tanstack/react-query";
 import { logSpin } from "@/src/app/actions/spin";
 import { incrementVisit } from "@/src/app/actions/stats";
-import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime"; // 🌟 เพิ่ม import นี้
+import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime"; 
+import type { Menu } from "@/src/types";
 
 export default function HomePage() {
   const { t } = useI18n();
   const { toast } = useToast();
   const router = useRouter();
-  const queryClient = useQueryClient(); // 🌟 สำหรับ Optimistic Update
+  const queryClient = useQueryClient();
 
   useMenuData();
-  useDonationsHybrid(); // 🌟 1. เรียกใช้ Hook นี้เพื่อดึงข้อมูลโดเนทและเปิดระบบ Realtime
+  useDonationsHybrid();
 
   const menus = useMenuStore((state) => state.menus);
   const filters = useMenuStore((state) => state.filters);
   const setFilters = useMenuStore((state) => state.setFilters);
   const spin = useMenuStore((state) => state.spin);
-  const resultMenu = useMenuStore((state) => state.resultMenu);
+
+  // 🌟 FIX 3: ล็อคเป้าหมายไม่ให้เปลี่ยนกลางอากาศ
+  const [lockedMenu, setLockedMenu] = useState<Menu | null>(null); 
 
   const [isSpinning, setIsSpinning] = useState(false);
   const [showResult, setShowResult] = useState(false);
 
-  // 🌟 สร้าง Ref และ State สำหรับ spinId คอยนับรอบ (แก้ปัญหาวงล้อสะบัด)
+  // 🌟 FIX 2: Parent คุม spinId
   const spinIdRef = useRef(0);
   const [currentSpinId, setCurrentSpinId] = useState(0);
 
   const { user, isLoading: isAuthLoading } = useAuth();
   const [isNavigating, setIsNavigating] = useState(false);
 
-  // 🌟 1. ดึงจาก Store กลางที่เป็น Single Source of Truth
   const leaderboard = useLeaderboardStore((state) => state.leaderboard);
-  const topThreeSpenders = leaderboard.slice(0, 3); // สะอาดสุดๆ ไม่ต้องมี useMemo คำนวณเองอีก
+  const topThreeSpenders = leaderboard.slice(0, 3); 
 
-  // 💡 Filter Logic ใช้ useMemo เพื่อป้องกันการคำนวณใหม่โดยไม่จำเป็นเมื่อ state อื่นเปลี่ยน
   const filteredMenus = useMemo(() => {
     return menus.filter((m) => {
       if (filters.nation !== 'all' && m.nation !== filters.nation) return false;
@@ -73,15 +74,12 @@ export default function HomePage() {
       if (filters.type === 'shared' && m.isSingleDish) return false;
       if (m.priceMax < filters.priceRange.min || m.priceMin > filters.priceRange.max) return false;
       
-      // 🌟 ใหม่: กรองของว่าง (Snack) โดยเช็คจาก Category
       if (filters.snack === 'snack' && m.category !== 'ของว่าง') return false;
       if (filters.snack === 'main' && m.category === 'ของว่าง') return false;
 
-      // 🌟 ใหม่: กรองของหวาน (Dessert) โดยเช็คจาก Category
       if (filters.dessert === 'dessert' && m.category !== 'ของหวาน') return false;
       if (filters.dessert === 'savory' && m.category === 'ของหวาน') return false;
 
-      // 🌟 อาหารคลีน วีแกน มังสวิรัติ เจ
       if (filters.clean === 'clean' && !m.isClean) return false;
       if (filters.clean === 'not_clean' && m.isClean) return false;
       if (filters.vegetarian === 'vegetarian' && !m.isVegetarian) return false;
@@ -93,10 +91,9 @@ export default function HomePage() {
 
       return true;
     });
-  }, [menus, filters]); // อัปเดตก็ต่อเมื่อเมนูตั้งต้นหรือฟิลเตอร์เปลี่ยนเท่านั้น
+  }, [menus, filters]); 
 
   useEffect(() => {
-    // กันไม่ให้บวกรัวๆ ถ้ารีเฟรชหน้าบ่อยๆ ให้บวกแค่ครั้งเดียวต่อ 1 session
     const hasVisited = sessionStorage.getItem("has_visited");
     if (!hasVisited) {
       incrementVisit().catch(console.error);
@@ -105,12 +102,10 @@ export default function HomePage() {
   }, []);
 
   const handleSpinStart = useCallback(() => {
-    // 🌟 อัปเดต spinId ใหม่ทุกครั้งที่กด เพื่อป้องกัน Animation re-trigger ฝั่งวงล้อ
-    spinIdRef.current += 1;
-    setCurrentSpinId(spinIdRef.current);
-
+    // 1. สั่งสุ่มเมนูใน Store
     spin();
 
+    // 2. ดึงผลลัพธ์มาเช็ค (ดึงค่า snapshot ล่าสุดหลังจากเรียก spin)
     const currentResult = useMenuStore.getState().resultMenu;
 
     if (!currentResult) {
@@ -122,15 +117,21 @@ export default function HomePage() {
       return;
     }
 
+    // ✅ FIX 3: ล็อคค่าลง State ของ Parent เลย (ลูกจะได้รับค่านิ่งๆ)
+    setLockedMenu(currentResult); 
     setIsSpinning(true);
     setShowResult(false);
 
-    // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที 0ms ไม่ต้องรอ Server
+    // ✅ FIX 2: Parent เป็นคนเปลี่ยน spinId เพื่อลั่นไก animation 
+    spinIdRef.current += 1;
+    setCurrentSpinId(spinIdRef.current);
+
+    // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที
     const optimisticItem = {
       id: "temp-" + Date.now(), 
-      userName: user?.user_metadata?.name || "คุณ (You)", // Local override
+      userName: user?.user_metadata?.name || "คุณ (You)", 
       avatarUrl: user?.user_metadata?.avatar_url || null,
-      menuName: currentResult.name,
+      menuName: currentResult.name, // ใช้ currentResult ที่เราดึงมาและล็อคไว้
       nation: currentResult.nation,
       timestamp: new Date().toISOString(),
     };
@@ -139,10 +140,9 @@ export default function HomePage() {
       return [optimisticItem, ...old].slice(0, 5); 
     });
 
-    // 🚀 BACKGROUND SYNC: ยิงขึ้น Database แบบเงียบๆ
+    // 🚀 BACKGROUND SYNC: ยิงขึ้น Database
     logSpin(currentResult.id, currentResult.name, currentResult.nation)
       .then(() => {
-        // อัปเดตเสร็จให้ดึงของจริงกลับมาแทนที่ตัว Fake
         queryClient.invalidateQueries({ queryKey: ["spin-history"] });
       })
       .catch(console.error);
@@ -173,12 +173,10 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-6xl px-4 pb-12">
-        {/* ส่ง Leaderboard ไป Hall of Fame */}
         <Header donators={leaderboard} /> 
 
         <div className="mb-4"><LiveStatsBar /></div>
         
-        {/* ป้ายไฟดึง recentQueue ของตัวเองมาจาก Store แล้ว */}
         <div className="mb-4"><DonatorMarquee /></div> 
 
         <div className="mb-6"><QuickStatsCards menus={menus} /></div>
@@ -214,11 +212,11 @@ export default function HomePage() {
           <section className="w-full flex flex-1 flex-col items-center justify-center py-4 lg:py-10 lg:sticky lg:top-6 lg:self-start">
             <MagicWheel
               disabled={filteredMenus.length === 0}
-              targetMenu={resultMenu}
+              targetMenu={lockedMenu} // 🔒 โยนค่าที่ถูกล็อคให้ลูก
               onSpinComplete={handleResult}
               isSpinning={isSpinning}
-              onSpinStart={handleSpinStart}
-              spinId={currentSpinId} // 🌟 โยน Props นี้ไปให้ MagicWheel
+              onSpinStart={handleSpinStart} // 🎮 โยนฟังก์ชันให้ลูกลั่นไกกลับมาที่พ่อ
+              spinId={currentSpinId} // 🚀 โยนไกปืนให้ลูก
             />
 
             <p className="mt-6 text-center text-sm font-semibold text-primary max-w-xs leading-relaxed animate-pulse">
@@ -228,7 +226,7 @@ export default function HomePage() {
       </div>
 
       <ResultBanner
-        menu={resultMenu}
+        menu={lockedMenu} // โชว์ Result จาก lockedMenu จะได้ไม่เพี้ยน
         visible={showResult}
         onClose={handleCloseResult}
       />
