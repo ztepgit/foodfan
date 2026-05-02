@@ -25,8 +25,8 @@ const FLAG_MAP: Record<string, string> = {
   vietnamese: "vn",
 };
 
-// 🔥 delay render 5 วิ
-const DISPLAY_DELAY = 5000;
+// 🔥 delay render 3 วิ
+const DISPLAY_DELAY = 3000;
 
 function useTimeAgo() {
   const { t } = useI18n();
