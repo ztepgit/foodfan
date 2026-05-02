@@ -24,6 +24,10 @@ export const menus = pgTable("menus", {
   isSingleDish: boolean("is_single_dish").default(true).notNull(),
   isBuffet: boolean("is_buffet").default(false).notNull(), // 🍲 CRITICAL BUFFET LOGIC
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  isClean: boolean("is_clean").default(false).notNull(),
+  isVegetarian: boolean("is_vegetarian").default(false).notNull(),
+  isVegan: boolean("is_vegan").default(false).notNull(),
+  isVeganJ: boolean("is_vegan_j").default(false).notNull(),
 });
 
 // 🔥 อัปเกรดเป็น SNAPSHOT PATTERN

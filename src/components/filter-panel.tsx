@@ -1,7 +1,17 @@
 // src/components/filter-panel.tsx
 "use client";
 
-import { SlidersHorizontal, Flame, Zap, Utensils,Coffee,IceCreamBowl } from "lucide-react";
+import { 
+  SlidersHorizontal, 
+  Flame, 
+  Zap, 
+  Utensils,
+  Coffee,
+  IceCreamBowl,
+  Leaf, 
+  Carrot, 
+  Sprout 
+} from "lucide-react";
 import { NationFilter } from "@/src/components/nation-filter";
 import { PriceRangeFilter } from "@/src/components/price-range-filter";
 import { BuffetFilter } from "@/src/components/buffet-filter";
@@ -54,14 +64,14 @@ export function FilterPanel({
           onChange={(val) => onFiltersChange({ buffet: val })}
         />
 
-        {/* 🌟 ใหม่: หมวดหมู่ย่อย (ของว่าง) */}
+        {/* 🌟 หมวดหมู่ย่อย (ของว่าง) */}
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Coffee className="h-4 w-4 text-amber-600" />
             หมวดหมู่ (จริงจัง/ของว่าง)
           </Label>
           <RadioGroup 
-            value={filters.snack} 
+            value={filters.snack || 'all'} 
             onValueChange={(val: any) => onFiltersChange({ snack: val })}
             className="flex flex-col gap-2"
           >
@@ -80,14 +90,14 @@ export function FilterPanel({
           </RadioGroup>
         </div>
 
-        {/* 🌟 ใหม่: ประเภทอาหาร (คาว/หวาน) */}
+        {/* 🌟 ประเภทอาหาร (คาว/หวาน) */}
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <IceCreamBowl className="h-4 w-4 text-pink-500" />
             ประเภทอาหาร (คาว/หวาน)
           </Label>
           <RadioGroup 
-            value={filters.dessert} 
+            value={filters.dessert || 'all'} 
             onValueChange={(val: any) => onFiltersChange({ dessert: val })}
             className="flex flex-col gap-2"
           >
@@ -113,7 +123,7 @@ export function FilterPanel({
             ระดับความเผ็ด
           </Label>
           <RadioGroup 
-            value={filters.spicy} 
+            value={filters.spicy || 'all'} 
             onValueChange={(val: any) => onFiltersChange({ spicy: val })}
             className="flex flex-col gap-2"
           >
@@ -139,7 +149,7 @@ export function FilterPanel({
             ความเร็วในการเสิร์ฟ
           </Label>
           <RadioGroup 
-            value={filters.speed} 
+            value={filters.speed || 'all'} 
             onValueChange={(val: any) => onFiltersChange({ speed: val })}
             className="flex flex-col gap-2"
           >
@@ -165,7 +175,7 @@ export function FilterPanel({
             รูปแบบการทาน
           </Label>
           <RadioGroup 
-            value={filters.type} 
+            value={filters.type || 'all'} 
             onValueChange={(val: any) => onFiltersChange({ type: val })}
             className="flex flex-col gap-2"
           >
@@ -180,6 +190,110 @@ export function FilterPanel({
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="shared" id="type-shared" />
               <Label htmlFor="type-shared" className="text-sm text-muted-foreground font-medium cursor-pointer">กินเป็นกับข้าว (แชร์กัน)</Label>
+            </div>
+          </RadioGroup>
+        </div>
+
+        {/* 🥗 ใหม่: อาหารคลีน */}
+        <div className="space-y-3 border-t border-border/50 pt-6 mt-6">
+          <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
+            <Leaf className="h-4 w-4 text-emerald-500" />
+            อาหารคลีน
+          </Label>
+          <RadioGroup 
+            value={filters.clean || 'all'} 
+            onValueChange={(val: any) => onFiltersChange({ clean: val })}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="all" id="clean-all" />
+              <Label htmlFor="clean-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="clean" id="clean-yes" />
+              <Label htmlFor="clean-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">คลีน</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="not_clean" id="clean-no" />
+              <Label htmlFor="clean-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่คลีน</Label>
+            </div>
+          </RadioGroup>
+        </div>
+
+        {/* 🥕 ใหม่: อาหารมังสวิรัติ */}
+        <div className="space-y-3">
+          <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
+            <Carrot className="h-4 w-4 text-orange-500" />
+            อาหารมังสวิรัติ
+          </Label>
+          <RadioGroup 
+            value={filters.vegetarian || 'all'} 
+            onValueChange={(val: any) => onFiltersChange({ vegetarian: val })}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="all" id="veg-all" />
+              <Label htmlFor="veg-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="vegetarian" id="veg-yes" />
+              <Label htmlFor="veg-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">มังสวิรัติ</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="not_vegetarian" id="veg-no" />
+              <Label htmlFor="veg-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่มังสวิรัติ</Label>
+            </div>
+          </RadioGroup>
+        </div>
+
+        {/* 🌱 ใหม่: วีแกน */}
+        <div className="space-y-3">
+          <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
+            <Sprout className="h-4 w-4 text-green-600" />
+            วีแกน
+          </Label>
+          <RadioGroup 
+            value={filters.vegan || 'all'} 
+            onValueChange={(val: any) => onFiltersChange({ vegan: val })}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="all" id="vegan-all" />
+              <Label htmlFor="vegan-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="vegan" id="vegan-yes" />
+              <Label htmlFor="vegan-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">วีแกน</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="not_vegan" id="vegan-no" />
+              <Label htmlFor="vegan-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่วีแกน</Label>
+            </div>
+          </RadioGroup>
+        </div>
+
+        {/* 🧘 ใหม่: อาหารเจ */}
+        <div className="space-y-3">
+          <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
+            <Sprout className="h-4 w-4 text-yellow-600" />
+            อาหารเจ <span className="text-xs font-normal text-muted-foreground ml-1">(ไม่ใส่ผักฉุน 5 อย่าง)</span>
+          </Label>
+          <RadioGroup 
+            value={filters.veganJ || 'all'} 
+            onValueChange={(val: any) => onFiltersChange({ veganJ: val })}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="all" id="veganj-all" />
+              <Label htmlFor="veganj-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="vegan_j" id="veganj-yes" />
+              <Label htmlFor="veganj-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">เจ</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="not_vegan_j" id="veganj-no" />
+              <Label htmlFor="veganj-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่เจ</Label>
             </div>
           </RadioGroup>
         </div>

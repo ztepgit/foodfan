@@ -23,8 +23,12 @@ const defaultFilters: FilterState = {
   speed: 'all',
   type: 'all',
   buffet: 'all',
-  snack: 'all',     // 🌟 เพิ่มค่า default สำหรับหมวดของว่าง
-  dessert: 'all',   // 🌟 เพิ่มค่า default สำหรับหมวดของหวาน
+  snack: 'all',
+  dessert: 'all',
+  clean: 'all',
+  vegetarian: 'all',
+  vegan: 'all',
+  veganJ: 'all',
 };
 
 // ใช้ currying function create<MenuStore>()(immer(...)) เพื่อให้ TypeScript อ่าน Type ได้ถูกต้อง
@@ -72,7 +76,7 @@ export const useMenuStore = create<MenuStore>()(
         if (filters.speed === 'slow' && m.isFast) return false;
         if (filters.type === 'single_dish' && !m.isSingleDish) return false;
         if (filters.type === 'shared' && m.isSingleDish) return false;
-        
+
         // 🌟 กรองของว่าง (Snack)
         if (filters.snack === 'snack' && m.category !== 'ของว่าง') return false;
         if (filters.snack === 'main' && m.category === 'ของว่าง') return false;
@@ -80,12 +84,12 @@ export const useMenuStore = create<MenuStore>()(
         // 🌟 กรองของหวาน (Dessert)
         if (filters.dessert === 'dessert' && m.category !== 'ของหวาน') return false;
         if (filters.dessert === 'savory' && m.category === 'ของหวาน') return false;
-        
+
         // กรองราคา (ดักจับกรณีที่ข้อมูล price_min/max จากฐานข้อมูลเป็น null/undefined)
         const priceMin = m.priceMin ?? 0;
         const priceMax = m.priceMax ?? 0;
         if (priceMax < filters.priceRange.min || priceMin > filters.priceRange.max) return false;
-        
+
         return true;
       });
 
@@ -93,7 +97,7 @@ export const useMenuStore = create<MenuStore>()(
       // กรองเมนูที่เพิ่งได้ออกไป แต่ถ้ากรองแล้วไม่เหลืออะไรเลย ก็ต้องยอมให้สุ่มซ้ำได้ ไม่งั้นจะขึ้น Error
       const poolWithoutHistory = pool.filter(m => !lastResults.includes(m.id));
       if (poolWithoutHistory.length > 0) {
-         pool = poolWithoutHistory; 
+        pool = poolWithoutHistory;
       }
 
       // ถ้าหลังจากกรองทุกอย่างแล้วไม่เจอเมนูเลย ให้เคลียร์ค่า result เป็น null
