@@ -1,7 +1,7 @@
 // src/components/magic-wheel.tsx
 "use client";
 
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { motion, useAnimation, AnimatePresence } from "framer-motion";
 import { Button } from "@/src/components/ui/button";
 import type { Menu } from "@/src/types";
@@ -27,7 +27,8 @@ interface MagicWheelProps {
   targetMenu?: Menu | null;
   onSpinComplete: () => void;
   isSpinning: boolean;
-  onSpinStart: () => void;
+  onSpinStart: (spinId: number) => void; // 🌟 รับ spinId กลับไปให้ Parent ถ้าระบบคุณต้องใช้ (หรือจะไม่ส่งกลับก็ได้)
+  spinId: number; // 🌟 1. รับ spinId จาก Parent เพื่อเป็น Source of Truth ในการหมุน
 }
 
 export function MagicWheel({
@@ -36,21 +37,24 @@ export function MagicWheel({
   onSpinComplete,
   isSpinning,
   onSpinStart,
+  spinId, // รับมา
 }: MagicWheelProps) {
   const { t } = useI18n(); 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controls = useAnimation();
   const currentRotationRef = useRef(0);
   
-  // Guard ป้องกัน useEffect ยิง Animation ซ้ำซ้อนตอนหมุนอยู่
+  // Guard ป้องกัน useEffect ยิง Animation ซ้ำซ้อน
   const isAnimatingRef = useRef(false);
+  const lastHandledSpinRef = useRef<number>(0); // 🌟 2. เพิ่ม Ref จำว่าหมุนตาไหนไปแล้ว
 
   const [hasStarted, setHasStarted] = useState(false);
   const [showLocalReveal, setShowLocalReveal] = useState(false);
   const [isCooldown, setIsCooldown] = useState(false);
 
+  // คำนวณด้วย useMemo เพื่อประสิทธิภาพ
   const segmentCount = WHEEL_CATEGORIES.length;
-  const segmentAngle = 360 / segmentCount;
+  const segmentAngle = useMemo(() => 360 / segmentCount, [segmentCount]);
 
   const drawWheel = useCallback(() => {
     const canvas = canvasRef.current;
@@ -101,6 +105,7 @@ export function MagicWheel({
       ctx.restore();
     }
 
+    // วาดขอบและแกนกลาง
     const gradient = ctx.createLinearGradient(0, 0, displaySize, displaySize);
     gradient.addColorStop(0, "#c084fc"); 
     gradient.addColorStop(1, "#ec4899"); 
@@ -133,11 +138,21 @@ export function MagicWheel({
 
   useEffect(() => {
     const spinWheel = async () => {
-      // ✅ FIX 3: เช็คว่ากำลัง Animate อยู่หรือไม่ จะได้ไม่โดนสั่งหมุนซ้ำกลางอากาศ (ทำให้สะบัด)
-      if (!isSpinning || !targetMenu || isAnimatingRef.current) return;
+      // 🌟 3. GUARD ขั้นเทพ: กัน Re-render ยิง Animation ซ้ำซ้อน 100%
+      if (
+        !isSpinning || 
+        !targetMenu || 
+        isAnimatingRef.current || 
+        lastHandledSpinRef.current === spinId
+      ) {
+        return;
+      }
 
+      // ล็อคว่าตานี้กำลังทำงานแล้ว ห้ามใครแย่ง
+      lastHandledSpinRef.current = spinId;
       isAnimatingRef.current = true;
 
+      // --- Logic หมุนวงล้อของเดิมของคุณ ---
       let winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "random"); 
       const name = targetMenu.name.toLowerCase();
       const cat = targetMenu.category?.toLowerCase() || "";
@@ -162,37 +177,46 @@ export function MagicWheel({
       
       const totalRotation = currentRotationRef.current + (fullSpins * 360) + additionalRotation;
 
-      // ✅ FIX 4: ใช้ Ease แบบ Deceleration นุ่มๆ ไม่มี Bounce ตอนจบ
-      await controls.start({
-        rotate: totalRotation,
-        transition: {
-          duration: 4.2, 
-          ease: "easeOut"
-        },
-      });
+      try {
+        await controls.start({
+          rotate: totalRotation,
+          transition: {
+            duration: 4.2, 
+            ease: "easeOut"
+          },
+        });
 
-      // ✅ FIX 2: อัปเดตแค่ Ref เพื่อให้ครั้งต่อไปมันหมุนต่อจากจุดเดิม ไม่ต้องใช้ setRotation
-      currentRotationRef.current = totalRotation;
-      
-      setTimeout(() => {
-        setShowLocalReveal(true);
+        currentRotationRef.current = totalRotation;
+        
         setTimeout(() => {
-          onSpinComplete();
-          // ปลดล็อค Guard เมื่อโชว์ผลลัพธ์เสร็จ
+          setShowLocalReveal(true);
+          setTimeout(() => {
+            onSpinComplete();
+          }, 700); 
+        }, 300);
+
+      } finally {
+        // ปลดล็อคเมื่อจบ
+        setTimeout(() => {
           isAnimatingRef.current = false;
-        }, 700); 
-      }, 300); 
+        }, 1200); // ดีเลย์เผื่อจังหวะโชว์ผลลัพธ์
+      }
     };
 
     spinWheel();
-  }, [isSpinning, targetMenu, segmentAngle, controls, onSpinComplete]);
+  }, [spinId, isSpinning, targetMenu, segmentAngle, controls, onSpinComplete]);
 
+  // 🌟 4. ฝั่งกดปุ่ม เราไม่ได้เป็นคนสร้าง spinId เอง แต่จะบอก Parent ว่าจะหมุนแล้วนะ
   const handleStartClick = () => {
     if (isSpinning || disabled || isCooldown) return;
+    
     setIsCooldown(true);
     setShowLocalReveal(false);
     if (!hasStarted) setHasStarted(true);
-    onSpinStart();
+
+    // แจ้ง Parent ว่าต้องการหมุน (เดี๋ยว Parent จะ gen spinId ใหม่และส่งลงมาทาง Props เอง)
+    onSpinStart(spinId + 1); 
+
     setTimeout(() => setIsCooldown(false), 1000);
   };
 
@@ -216,9 +240,9 @@ export function MagicWheel({
 
         <div className="absolute inset-0 rounded-full pointer-events-none shadow-[inset_0_0_30px_rgba(0,0,0,0.7)] z-20" />
 
-        {/* ✅ FIX 1: ตัววงล้อหลัก ลบ style={{ rotate: rotation }} ออก ให้ controls จัดการเพียวๆ */}
         <motion.div
           animate={controls}
+          initial={{ rotate: currentRotationRef.current }} // ใส่ initial ให้ Framer Motion รู้ว่าเริ่มจาก 0 (หรือจุดเดิม)
           className={`relative w-full h-full transition-all duration-700 ease-out 
             ${showLocalReveal ? 'scale-95 blur-[3px] opacity-40' : 'scale-100 blur-0 opacity-100'}
           `}

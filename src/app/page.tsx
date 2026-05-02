@@ -1,7 +1,7 @@
 // src/app/page.tsx
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/src/components/header";
 import { FilterPanel } from "@/src/components/filter-panel";
@@ -48,6 +48,10 @@ export default function HomePage() {
   const [isSpinning, setIsSpinning] = useState(false);
   const [showResult, setShowResult] = useState(false);
 
+  // 🌟 สร้าง Ref และ State สำหรับ spinId คอยนับรอบ (แก้ปัญหาวงล้อสะบัด)
+  const spinIdRef = useRef(0);
+  const [currentSpinId, setCurrentSpinId] = useState(0);
+
   const { user, isLoading: isAuthLoading } = useAuth();
   const [isNavigating, setIsNavigating] = useState(false);
 
@@ -55,29 +59,41 @@ export default function HomePage() {
   const leaderboard = useLeaderboardStore((state) => state.leaderboard);
   const topThreeSpenders = leaderboard.slice(0, 3); // สะอาดสุดๆ ไม่ต้องมี useMemo คำนวณเองอีก
 
-  // 💡 Filter Logic ยังคงใช้ useMemo เพื่อป้องกันการคำนวณใหม่โดยไม่จำเป็นเมื่อ state อื่นเปลี่ยน
-  const filteredMenus = menus.filter((m) => {
-    if (filters.nation !== 'all' && m.nation !== filters.nation) return false;
-    if (filters.buffet === 'buffet' && !m.isBuffet) return false;
-    if (filters.buffet === 'non-buffet' && m.isBuffet) return false;
-    if (filters.spicy === 'spicy' && !m.isSpicy) return false;
-    if (filters.spicy === 'not_spicy' && m.isSpicy) return false;
-    if (filters.speed === 'fast' && !m.isFast) return false;
-    if (filters.speed === 'slow' && m.isFast) return false;
-    if (filters.type === 'single_dish' && !m.isSingleDish) return false;
-    if (filters.type === 'shared' && m.isSingleDish) return false;
-    if (m.priceMax < filters.priceRange.min || m.priceMin > filters.priceRange.max) return false;
-    
-    // 🌟 ใหม่: กรองของว่าง (Snack) โดยเช็คจาก Category
-    if (filters.snack === 'snack' && m.category !== 'ของว่าง') return false;
-    if (filters.snack === 'main' && m.category === 'ของว่าง') return false;
+  // 💡 Filter Logic ใช้ useMemo เพื่อป้องกันการคำนวณใหม่โดยไม่จำเป็นเมื่อ state อื่นเปลี่ยน
+  const filteredMenus = useMemo(() => {
+    return menus.filter((m) => {
+      if (filters.nation !== 'all' && m.nation !== filters.nation) return false;
+      if (filters.buffet === 'buffet' && !m.isBuffet) return false;
+      if (filters.buffet === 'non-buffet' && m.isBuffet) return false;
+      if (filters.spicy === 'spicy' && !m.isSpicy) return false;
+      if (filters.spicy === 'not_spicy' && m.isSpicy) return false;
+      if (filters.speed === 'fast' && !m.isFast) return false;
+      if (filters.speed === 'slow' && m.isFast) return false;
+      if (filters.type === 'single_dish' && !m.isSingleDish) return false;
+      if (filters.type === 'shared' && m.isSingleDish) return false;
+      if (m.priceMax < filters.priceRange.min || m.priceMin > filters.priceRange.max) return false;
+      
+      // 🌟 ใหม่: กรองของว่าง (Snack) โดยเช็คจาก Category
+      if (filters.snack === 'snack' && m.category !== 'ของว่าง') return false;
+      if (filters.snack === 'main' && m.category === 'ของว่าง') return false;
 
-    // 🌟 ใหม่: กรองของหวาน (Dessert) โดยเช็คจาก Category
-    if (filters.dessert === 'dessert' && m.category !== 'ของหวาน') return false;
-    if (filters.dessert === 'savory' && m.category === 'ของหวาน') return false;
+      // 🌟 ใหม่: กรองของหวาน (Dessert) โดยเช็คจาก Category
+      if (filters.dessert === 'dessert' && m.category !== 'ของหวาน') return false;
+      if (filters.dessert === 'savory' && m.category === 'ของหวาน') return false;
 
-    return true;
-  });
+      // 🌟 อาหารคลีน วีแกน มังสวิรัติ เจ
+      if (filters.clean === 'clean' && !m.isClean) return false;
+      if (filters.clean === 'not_clean' && m.isClean) return false;
+      if (filters.vegetarian === 'vegetarian' && !m.isVegetarian) return false;
+      if (filters.vegetarian === 'not_vegetarian' && m.isVegetarian) return false;
+      if (filters.vegan === 'vegan' && !m.isVegan) return false;
+      if (filters.vegan === 'not_vegan' && m.isVegan) return false;
+      if (filters.veganJ === 'vegan_j' && !m.isVeganJ) return false;
+      if (filters.veganJ === 'not_vegan_j' && m.isVeganJ) return false;
+
+      return true;
+    });
+  }, [menus, filters]); // อัปเดตก็ต่อเมื่อเมนูตั้งต้นหรือฟิลเตอร์เปลี่ยนเท่านั้น
 
   useEffect(() => {
     // กันไม่ให้บวกรัวๆ ถ้ารีเฟรชหน้าบ่อยๆ ให้บวกแค่ครั้งเดียวต่อ 1 session
@@ -89,6 +105,10 @@ export default function HomePage() {
   }, []);
 
   const handleSpinStart = useCallback(() => {
+    // 🌟 อัปเดต spinId ใหม่ทุกครั้งที่กด เพื่อป้องกัน Animation re-trigger ฝั่งวงล้อ
+    spinIdRef.current += 1;
+    setCurrentSpinId(spinIdRef.current);
+
     spin();
 
     const currentResult = useMenuStore.getState().resultMenu;
@@ -105,7 +125,7 @@ export default function HomePage() {
     setIsSpinning(true);
     setShowResult(false);
 
-   // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที 0ms ไม่ต้องรอ Server
+    // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที 0ms ไม่ต้องรอ Server
     const optimisticItem = {
       id: "temp-" + Date.now(), 
       userName: user?.user_metadata?.name || "คุณ (You)", // Local override
@@ -118,7 +138,8 @@ export default function HomePage() {
     queryClient.setQueryData(["spin-history"], (old: any[] = []) => {
       return [optimisticItem, ...old].slice(0, 5); 
     });
-   // 🚀 BACKGROUND SYNC: ยิงขึ้น Database แบบเงียบๆ ส่งพารามิเตอร์ 3 ตัวแยกกันตามที่ฟังก์ชันต้องการ
+
+    // 🚀 BACKGROUND SYNC: ยิงขึ้น Database แบบเงียบๆ
     logSpin(currentResult.id, currentResult.name, currentResult.nation)
       .then(() => {
         // อัปเดตเสร็จให้ดึงของจริงกลับมาแทนที่ตัว Fake
@@ -197,6 +218,7 @@ export default function HomePage() {
               onSpinComplete={handleResult}
               isSpinning={isSpinning}
               onSpinStart={handleSpinStart}
+              spinId={currentSpinId} // 🌟 โยน Props นี้ไปให้ MagicWheel
             />
 
             <p className="mt-6 text-center text-sm font-semibold text-primary max-w-xs leading-relaxed animate-pulse">
