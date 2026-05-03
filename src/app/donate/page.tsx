@@ -287,7 +287,7 @@ export default function DonatePage() {
                               setAmount(value)
                             }
                           }}
-                          placeholder="เช่น 200"
+                          placeholder="เช่น 40"
                           className="font-black text-2xl h-14 text-center bg-muted/50 border-orange-500/20 focus-visible:ring-orange-500"
                         />
                         <p className="text-xs text-muted-foreground text-center">ขั้นต่ำ 1 บาท</p>

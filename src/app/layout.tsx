@@ -6,6 +6,7 @@ import { QueryProvider } from "@/src/components/query-provider";
 import "flag-icons/css/flag-icons.min.css";
 import { AuthProvider } from "@/src/providers/auth-provider"
 import { HeartbeatProvider } from "@/src/providers/heartbeat-provider";
+import { CookieBanner } from "../components/cookie-banner";
 
 
 const fredoka = Fredoka({
@@ -57,6 +58,7 @@ export default function RootLayout({
             </I18nProvider>
           </QueryProvider>
         </AuthProvider>
+        <CookieBanner />
 
       </body>
     </html>
