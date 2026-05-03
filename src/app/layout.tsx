@@ -50,16 +50,16 @@ export default function RootLayout({
       <body
         suppressHydrationWarning
         className={`${fredoka.variable} ${spaceGrotesk.variable} ${notoSansThai.variable} ${notoSansThai.className} antialiased`}
-      > <AuthProvider>
-          <HeartbeatProvider /> {/* ✅ inject client logic */}
-          <QueryProvider>
-            <I18nProvider defaultLanguage="th">
+      >   <I18nProvider defaultLanguage="th">
+          <AuthProvider>
+            <HeartbeatProvider /> {/* ✅ inject client logic */}
+            <QueryProvider>
               {children}
-            </I18nProvider>
-          </QueryProvider>
-        </AuthProvider>
-        <CookieBanner />
+            </QueryProvider>
+          </AuthProvider>
 
+          <CookieBanner />
+        </I18nProvider>
       </body>
     </html>
   );
