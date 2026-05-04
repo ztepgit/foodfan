@@ -1,10 +1,11 @@
+// src/components/emoji-selector.tsx
 "use client";
 
 import { useEmojiSystem } from "@/src/hooks/use-emoji";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import { Skeleton } from "@/src/components/ui/skeleton";
-import { TIERS } from "@/src/app/actions/donations";
+import { TIERS } from "@/src/lib/emoji-utils";
 
 export function EmojiSelector() {
   const { stats, isLoading, updateEmoji, isUpdating } = useEmojiSystem();
@@ -14,7 +15,10 @@ export function EmojiSelector() {
   }
 
   const handleSelect = (emoji: string | null) => {
-    if (stats.currentEmoji !== emoji && stats.availableEmojis.includes(emoji)) {
+    if (stats.currentEmoji === emoji) return;
+
+    // อนุญาตให้ลบป้าย (null) ได้เสมอ หรือถ้าเลือกป้าย ต้องอยู่ในลิสต์ที่ปลดล็อคแล้ว
+    if (emoji === null || stats.availableEmojis.includes(emoji)) {
       updateEmoji(emoji);
     }
   };
@@ -46,8 +50,8 @@ export function EmojiSelector() {
         </Button>
 
         {/* Option: ป้ายตาม Tier */}
-        {TIERS.filter(t => t.emoji).map((tier) => {
-          const isUnlocked = stats.availableEmojis.includes(tier.emoji);
+        {TIERS.filter(t => t.emoji !== null).map((tier) => {
+          const isUnlocked = stats.availableEmojis.includes(tier.emoji as string);
           const isSelected = stats.currentEmoji === tier.emoji;
 
           return (
