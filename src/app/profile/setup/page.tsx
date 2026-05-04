@@ -14,6 +14,7 @@ import { Loader2, Check, UserCircle, Upload } from "lucide-react"
 import { cn } from "@/lib/utils"
 import Cropper from "react-easy-crop"
 import imageCompression from 'browser-image-compression'
+import { EmojiSelector } from "@/src/components/emoji-selector"
 
 // สร้าง Supabase Client ฝั่ง Browser เพื่อใช้อัปโหลดไฟล์และดึงข้อมูล
 import { createBrowserClient } from "@supabase/ssr"
@@ -381,6 +382,7 @@ function ProfileSetupForm() {
                 required
               />
               <p className="text-xs text-muted-foreground text-right">สูงสุด 30 ตัวอักษร</p>
+              <EmojiSelector />
             </div>
           </CardContent>
 

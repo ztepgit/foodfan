@@ -1,28 +1,27 @@
 // src/db/schema.ts
 import { pgTable, text, integer, boolean, timestamp, uuid, decimal, index } from "drizzle-orm/pg-core";
-import { sql } from 'drizzle-orm';
 
 export const users = pgTable("users", {
-  // ใช้ ID แบบ UUID เพื่อให้ตรงกับ auth.users ของ Supabase
   id: uuid("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name"),
   avatarUrl: text("avatar_url"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(), // 🌟 เพิ่มบรรทัดนี้ให้ตรงกับ SQL Trigger
+  updatedAt: timestamp("updated_at").defaultNow().notNull(), 
+  emoji: text("emoji"), // Nullable - ป้ายประจำตัวปัจจุบัน
 });
 
 export const menus = pgTable("menus", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
-  nation: text("nation").notNull(), // 'thai', 'japanese', 'chinese', etc.
+  nation: text("nation").notNull(), 
   category: text("category").notNull(),
   priceMin: integer("price_min").notNull(),
   priceMax: integer("price_max").notNull(),
   isSpicy: boolean("is_spicy").default(false).notNull(),
   isFast: boolean("is_fast").default(false).notNull(),
   isSingleDish: boolean("is_single_dish").default(true).notNull(),
-  isBuffet: boolean("is_buffet").default(false).notNull(), // 🍲 CRITICAL BUFFET LOGIC
+  isBuffet: boolean("is_buffet").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   isClean: boolean("is_clean").default(false).notNull(),
   isVegetarian: boolean("is_vegetarian").default(false).notNull(),
@@ -30,16 +29,16 @@ export const menus = pgTable("menus", {
   isVeganJ: boolean("is_vegan_j").default(false).notNull(),
 });
 
-// 🔥 อัปเกรดเป็น SNAPSHOT PATTERN
+// 🔥 อัปเกรดเป็น SNAPSHOT PATTERN (สมบูรณ์แบบ)
 export const spinLogs = pgTable("spin_logs", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").references(() => users.id), // เชื่อมกับ User (สามารถ null ได้ถ้าเป็น Anonymous)
+  userId: uuid("user_id").references(() => users.id), 
   menuId: uuid("menu_id").references(() => menus.id).notNull(),
 
-  // 🔥 SNAPSHOT FIELDS (Denormalized for O(1) Reads)
-  // เก็บข้อมูล ณ วินาทีที่สุ่ม เพื่อให้ประวัติไม่เพี้ยนแม้อนาคตจะเปลี่ยนชื่อหรือรูป
+  // 🔥 SNAPSHOT FIELDS 
   userName: text("user_name").notNull().default("ผู้สุ่มลึกลับ"),
   avatarUrl: text("avatar_url"),
+  emoji: text("emoji"), // 🌟 [เพิ่มใหม่] เพื่อให้หน้า Feed แสดงผล Emoji ถูกต้อง
   menuName: text("menu_name").notNull().default("Secret Menu"),
   nation: text("nation").notNull().default("all"),
 
@@ -48,28 +47,25 @@ export const spinLogs = pgTable("spin_logs", {
 
 export const payments = pgTable("payments", {
   id: uuid("id").primaryKey().defaultRandom(),
-  // 🌟 บิลเงินต้องห้าม set null มั่วซั่ว ถ้าลบ User บิลควรเก็บไว้เป็นหลักฐาน หรือให้มันลบตามไป (Cascade)
-  // แต่ในระบบการเงิน มักจะไม่ลบ User ตรงๆ แต่อาจจะแค่ Deactivate ครับ ดังนั้นเราดึง onDelete: 'set null' ออกดีกว่า
   userId: uuid("user_id").references(() => users.id).notNull(),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   slipUrl: text("slip_url"),
-  // สถานะ: pending, verified, rejected
   status: text("status").default("pending").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   verifiedAt: timestamp("verified_at"),
-  // เผื่อเก็บ Reference ID จากธนาคารในอนาคต
   bankRef: text("bank_ref"),
 });
 
-// 🌟 ตาราง donators แบบ Snapshot Pattern (Optimized Read Model)
+// 🌟 ตาราง donators แบบ Snapshot Pattern
 export const donators = pgTable("donators", {
   id: uuid("id").primaryKey().defaultRandom(),
-
-  // 🔥 HYBRID APPROACH: ยอมให้เป็น Null ได้ สำหรับ Fake Seed แต่ยังเก็บความสัมพันธ์ไว้สำหรับ User จริง
+  
+  // 🔥 HYBRID APPROACH
   userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
 
   name: text("name").notNull(),
   avatarUrl: text("avatar_url"),
+  emoji: text("emoji"), // Snapshot ของ Emoji ณ ตอนบริจาคสำเร็จ
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   paymentId: uuid("payment_id").references(() => payments.id),
@@ -79,7 +75,7 @@ export const donators = pgTable("donators", {
 
 export const appConfig = pgTable("app_config", {
   key: text("key").primaryKey(),
-  value: text("value").notNull(), // เก็บเป็น JSON string: {"id":"เบอร์","name":"ชื่อ"}
+  value: text("value").notNull(), 
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -93,7 +89,11 @@ export const stats = pgTable("stats", {
 });
 
 export const onlineUsers = pgTable("online_users", {
-  // ใช้ text ("user_id") เพื่อให้สอดคล้องกับ Type ของ id ในตาราง users ที่คุณมีอยู่
-  userId: text("user_id").primaryKey(),
+  // 🌟 เพิ่ม ID ใหม่เป็น Primary Key สำหรับแต่ละ Session
+  id: uuid("id").primaryKey().defaultRandom(), 
+  
+  // 🌟 แก้เป็น uuid และอ้างอิงกลับไปที่ users.id
+  userId: uuid("user_id").references(() => users.id), 
+  
   lastSeen: timestamp("last_seen", { withTimezone: true }).notNull(),
 });
