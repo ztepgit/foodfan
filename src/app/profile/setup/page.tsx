@@ -10,7 +10,7 @@ import { Input } from "@/src/components/ui/input"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Label } from "@/src/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
-import { Loader2, Check, UserCircle, Upload } from "lucide-react" // 🌟 เอาไอคอน X ออกแล้ว
+import { Loader2, Check, UserCircle, Upload } from "lucide-react"
 import { cn } from "@/lib/utils"
 import Cropper from "react-easy-crop"
 import imageCompression from 'browser-image-compression'

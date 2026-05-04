@@ -274,7 +274,7 @@ export default function DonatePage() {
                       exit={{ opacity: 0, height: 0 }}
                       className="overflow-hidden"
                     >
-                      <div className="space-y-2 mt-2 pt-2">
+                      <div className="space-y-2 mt-2 mx-1 pt-2">
                         <Label htmlFor="custom-amount" className="font-bold text-muted-foreground">ระบุจำนวนเงิน (บาท)</Label>
                         <Input
                           id="custom-amount"

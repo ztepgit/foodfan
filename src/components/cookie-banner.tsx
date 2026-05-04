@@ -45,7 +45,7 @@ export function CookieBanner() {
             </Button>
             <Button 
               onClick={acceptAll}
-              className="flex-1 md:flex-none bg-primary text-primary-foreground hover:bg-primary/90 font-semibold shadow-sm"
+              className="flex-1 md:flex-none bg-black text-primary-foreground hover:bg-primary/90 font-semibold shadow-sm"
             >
               ยอมรับทั้งหมด
             </Button>
