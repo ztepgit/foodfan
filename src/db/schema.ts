@@ -89,11 +89,11 @@ export const stats = pgTable("stats", {
 });
 
 export const onlineUsers = pgTable("online_users", {
-  // 🌟 เพิ่ม ID ใหม่เป็น Primary Key สำหรับแต่ละ Session
-  id: uuid("id").primaryKey().defaultRandom(), 
-  
-  // 🌟 แก้เป็น uuid และอ้างอิงกลับไปที่ users.id
-  userId: uuid("user_id").references(() => users.id), 
-  
+  // 🌟 ใช้ userId เป็น Primary Key ไปเลย และเป็น uuid ให้ตรงกับ users.id
+  // ใส่ onDelete: "cascade" ไว้ด้วย ถ้าลบ User ทิ้ง สถานะออนไลน์ก็จะโดนลบตามอัตโนมัติ
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }), 
+    
   lastSeen: timestamp("last_seen", { withTimezone: true }).notNull(),
 });
