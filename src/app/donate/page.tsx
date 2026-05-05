@@ -25,21 +25,21 @@ export default function DonatePage() {
   const [step, setStep] = useState<'preview' | 'payment'>('preview')
   const [userProfile, setUserProfile] = useState<{ name: string; avatar_url: string } | null>(null)
   const [isLoadingProfile, setIsLoadingProfile] = useState(true)
-  
+
   // สถานะการชำระเงิน
   const [amount, setAmount] = useState<string>("50")
   const [isCustomAmount, setIsCustomAmount] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [donationResult, setDonationResult] = useState<DonationResult | null>(null)
-  
+
   // สถานะเก็บ QR และการตั้งค่าของบัญชีแอดมิน
   const [qr, setQr] = useState<string | null>(null);
   const [promptpay, setPromptpay] = useState<{ id: string; name: string } | null>(null);
 
   const { toast } = useToast()
   const router = useRouter()
-  
+
   // ดึง supabase ออกมาจาก useAuth เพื่อให้ใช้ Connection/Session ตัวเดียวกัน
   const { user, isLoading: isAuthLoading, supabase } = useAuth()
 
@@ -49,7 +49,7 @@ export default function DonatePage() {
     let isMounted = true;
 
     const fetchProfileData = async () => {
-      const userId = user?.id; 
+      const userId = user?.id;
       if (!userId) {
         if (isMounted) setIsLoadingProfile(false);
         return;
@@ -104,7 +104,7 @@ export default function DonatePage() {
     }
 
     setIsVerifying(true)
-    
+
     // TODO: ส่ง URL ของสลิปไปให้ verifyAndSaveDonation เมื่อต่อ SlipOK แล้ว
     const result = await verifyAndSaveDonation(Number(amount))
 
@@ -240,17 +240,17 @@ export default function DonatePage() {
               </CardHeader>
 
               <CardContent className="space-y-6 px-6 sm:px-8 pb-8 pt-4">
-                
+
                 {/* ปุ่มเลือกจำนวนเงิน */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {["20", "50", "100"].map((v) => (
-                    <Button 
-                      key={v} 
-                      variant={!isCustomAmount && amount === v ? "default" : "outline"} 
+                    <Button
+                      key={v}
+                      variant={!isCustomAmount && amount === v ? "default" : "outline"}
                       onClick={() => {
                         setAmount(v)
                         setIsCustomAmount(false)
-                      }} 
+                      }}
                       className="font-bold"
                     >
                       ฿{v}
@@ -268,7 +268,7 @@ export default function DonatePage() {
                 {/* ช่องกรอกจำนวนเงินแบบกำหนดเอง */}
                 <AnimatePresence>
                   {isCustomAmount && (
-                    <motion.div 
+                    <motion.div
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
