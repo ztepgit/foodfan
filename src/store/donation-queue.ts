@@ -1,3 +1,4 @@
+//src/store/donation-queue.ts
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
@@ -8,6 +9,8 @@ export interface TopSpender {
   totalAmount: number;
   avatarUrl?: string | null;
   lastDonatedAt: string;
+  rank?: number;
+  emoji?: string | null;
 }
 
 export interface Donator {
