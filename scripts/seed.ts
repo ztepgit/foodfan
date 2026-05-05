@@ -48,7 +48,7 @@ async function seed() {
             });
 
         // ✅ 3. สร้าง Fake Donors 97 คน (ชื่อไม่ซ้ำ เพื่อไม่ให้ยอดทบกันใน Hall of Fame)
-        const amounts = [10, 20, 22, 25, 48, 50, 100, 150, 200];
+        const amounts = [10, 20, 22, 25, 40, 48, 50, 80, 100,];
 
         // ลิสต์รายชื่อ 97 คนที่ไม่ซ้ำกัน
         const fakeNames = [
@@ -61,7 +61,7 @@ async function seed() {
             "อิโตชิ ริน", "James", "Art", "Big", "Boy", "Dear", "Don", "Eve", "เซี่ยเหลียน", "ฮวาเฉิง",
             "John D.", "สวรรค์ประทานพร", "Human Moke", "Emily W.", "Michael G.", "William", "Mary", "Patricia",
             "Thomas", "Jennifer", "ไก่ย่างบางตาล", "Elizabeth", "Chris T.", "Linda G.", "Matthew", "ม่วนจอยคอยลาส",
-            "Anthony", "Susan", "บาจิระ", "เมจปากแจ๋ว", "แครี่ขี้ตกใจ", "แจมินชินแล้ว", "Yang Yang", "Zhao Min", 
+            "Anthony", "Susan", "บาจิระ", "เมจปากแจ๋ว", "แครี่ขี้ตกใจ", "แจมินชินแล้ว", "Yang Yang", "Zhao Min",
             "Huang Lei", "เกิดมาเพื่อคูลดาวน์", "โรมมิ่งวิ่งหนีเพื่อน", "Xu Jing", "อิลิยามาแน่", "Ma Chao", "แครี่ซอยขี้แตก", "อิโตชิ ซาเอะ", "Lin Tao",
             "Guo Ping", "Tony"
         ];
