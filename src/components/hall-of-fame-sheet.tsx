@@ -18,7 +18,6 @@ import { Trophy, Search, Crown, Medal, Award, Loader2 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/src/hooks/use-currency";
-import { useAuth } from "@/src/providers/auth-provider";
 import { searchDonators } from "@/src/lib/search-donators";
 import type { TopSpender } from "@/src/store/donation-queue";
 import { useDebounce } from "@/src/hooks/use-debounce";
@@ -59,7 +58,6 @@ function useRankBadge() {
 export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProps) {
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
-  const { supabase } = useAuth();
   const getRankBadge = useRankBadge();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -90,7 +88,7 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
   // 🌟 2. ข้อมูลค้นหา: ดึงผ่าน API แยกเฉพาะตอนที่พิมพ์ค้นหา
   const { data: searchResults = [], isFetching: isSearchingLoading } = useQuery({
     queryKey: ["search-donators", debouncedSearchQuery],
-    queryFn: () => searchDonators(supabase, debouncedSearchQuery),
+    queryFn: () => searchDonators(debouncedSearchQuery),
     enabled: isSearching, 
     staleTime: 1000 * 60, 
   });
@@ -161,32 +159,29 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
               </div>
             )}
 
-            {!isSearchingLoading && displayDonators.map((donator, index) => {
-              // ดึง Rank มาโชว์: ถ้าค้นหาให้โชว์เป็นตัวเลข index ไปก่อน (เพราะค้นหาไม่ได้เรียงตาม rank รวมของระบบ)
-              const rank = isSearching ? index + 1 : donator.rank;
-              const isTopThree = typeof rank === "number" && rank > 0 && rank <= 3;
+            {!isSearchingLoading && displayDonators.map((donator) => {
+              // ✅ ใช้ rank จาก Data ล้วนๆ ไม่มีการคำนวณใหม่
+              const rank = donator.rank as number; 
+              const isTopThree = rank > 0 && rank <= 3;
 
               return (
                 <div
                   key={donator.id}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${isTopThree && !isSearching
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${isTopThree
                     ? "bg-secondary/10 hover:bg-secondary/15"
                     : "hover:bg-muted/50"
                     }`}
                 >
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground border border-border/40">
-                    {isSearching ? "3" : rank}
+                    {rank}
                   </div>
 
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${donator.avatarUrl ? "" :
-                      (rank === 1 && !isSearching)
-                        ? "bg-secondary text-secondary-foreground"
-                        : (rank === 2 && !isSearching)
-                          ? "bg-slate-400 text-white"
-                          : (rank === 3 && !isSearching)
-                            ? "bg-amber-700 text-white"
-                            : "bg-muted text-foreground"
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${
+                        donator.avatarUrl ? "" :
+                        (rank === 1) ? "bg-secondary text-secondary-foreground" : 
+                        (rank === 2) ? "bg-slate-400 text-white" : 
+                        (rank === 3) ? "bg-amber-700 text-white" : "bg-muted text-foreground"
                       }`}
                   >
                     {donator.avatarUrl ? (
@@ -202,19 +197,16 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="truncate font-medium text-foreground">
-                        {donator.name || "Anonymous"}
+                        {donator.name || "Anonymous"} {donator.emoji && <span className="ml-1">{donator.emoji}</span>}
                       </p>
-                      {!isSearching && typeof rank === "number" && getRankIcon(rank)}
+                      {getRankIcon(rank)}
                     </div>
-                    {/* 🌟 โชว์ Badge ด้วย (เฉพาะตอนไม่ได้ Search) */}
-                    {!isSearching && typeof rank === "number" && (
-                       <div className="mt-0.5">{getRankBadge(rank)}</div>
-                    )}
+                    {/* 🌟 โชว์ Badge ได้เสมอ เพราะมันคือ Rank จริงๆ แล้ว */}
+                    <div className="mt-0.5">{getRankBadge(rank)}</div>
                   </div>
 
                   <p
-                    className={`shrink-0 font-semibold ${isTopThree && !isSearching ? "text-secondary" : "text-muted-foreground"
-                      }`}
+                    className={`shrink-0 font-semibold ${isTopThree ? "text-secondary" : "text-muted-foreground"}`}
                   >
                     {formatPrice(donator.totalAmount || 0)}
                   </p>
