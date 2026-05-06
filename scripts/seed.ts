@@ -3,9 +3,9 @@ import { config } from 'dotenv';
 config({ path: '.env.local' });
 import { client, db } from "../src/db";
 import { v4 as uuidv4 } from "uuid";
-import { stats, donators } from "../src/db/schema";
+import { stats, payments, users } from "../src/db/schema";
+import { inArray, like } from "drizzle-orm";
 
-// 🌟 นำเข้า DEFAULT_AVATARS จากหน้า setup เพื่อให้สไตล์รูปตรงกัน
 const DEFAULT_AVATARS = [
     "https://api.dicebear.com/7.x/adventurer/svg?seed=Aneka",
     "https://api.dicebear.com/7.x/adventurer/svg?seed=Felix",
@@ -25,11 +25,20 @@ async function seed() {
     console.log("🌱 เริ่มต้นการ Seed ข้อมูล...");
 
     try {
-        // 🌟 1. ล้างข้อมูลเก่าก่อนเสมอ (ป้องกันการรัน Script ซ้ำแล้วข้อมูลเบิ้ลเป็น 200 คน)
-        console.log("🗑️ ล้างข้อมูล donators เดิม...");
-        await db.delete(donators);
+        // ==========================================
+        // 🌟 STEP 1: ล้างข้อมูล Seed เก่า (Idempotent)
+        // ==========================================
+        console.log("🗑️ ล้างข้อมูล Payments จำลองเดิม...");
+        // ลบเฉพาะบิลที่มาจาก seed เท่านั้น (ปกป้องข้อมูลคนโดเนทจริง)
+        await db.delete(payments).where(inArray(payments.source, ['seed', 'migration_seed']));
 
-        // ✅ 2. สร้าง Global Stats แบบ Guarantee (มี Row เดียวเสมอ)
+        console.log("🗑️ ล้างข้อมูล Users จำลองเดิม...");
+        // ลบ Users ที่มีอีเมลลงท้ายด้วย @fake.seed
+        await db.delete(users).where(like(users.email, '%@fake.seed'));
+
+        // ==========================================
+        // 📊 STEP 2: อัปเดตตาราง Stats
+        // ==========================================
         console.log("📊 อัปเดตตาราง Stats...");
         await db
             .insert(stats)
@@ -47,10 +56,10 @@ async function seed() {
                 },
             });
 
-        // ✅ 3. สร้าง Fake Donors 97 คน (ชื่อไม่ซ้ำ เพื่อไม่ให้ยอดทบกันใน Hall of Fame)
-        const amounts = [10, 20, 22, 25, 40, 48, 50, 80, 100,];
-
-        // ลิสต์รายชื่อ 97 คนที่ไม่ซ้ำกัน
+        // ==========================================
+        // 👥 STEP 3: สร้าง Fake Users & Payments
+        // ==========================================
+        const amounts = [10, 20, 22, 25, 40, 48, 50, 80, 100];
         const fakeNames = [
             "Nok", "Beam", "Ploy", "Game", "Mild", "Bank", "Fah", "Ice", "Tee", "Boss",
             "June", "Nine", "Jerry Freeman", "Morgan Wang", "Alice Chen", "อิซากิคริทุกดอก",
@@ -66,42 +75,55 @@ async function seed() {
             "Guo Ping", "Tony"
         ];
 
-        // Map สร้างข้อมูลโดยดึงชื่อตาม index ตรงๆ
-        const fakeData = fakeNames.map((name) => {
-            // 🌟 สุ่มว่าจะให้คนนี้มี Avatar รูปภาพ หรือไม่มี (มีโอกาส 70% ที่จะมีรูป)
-            const hasAvatar = Math.random() > 0.3;
+        const fakeUsers: any[] = [];
+        const fakePayments: any[] = [];
 
-            // 🌟 สุ่มเลือูปจาก DEFAULT_AVATARS ถ้าเข้าเงื่อนไข hasAvatar
+        fakeNames.forEach((name, index) => {
+            const hasAvatar = Math.random() > 0.3;
             let avatarUrl = null;
             if (hasAvatar) {
                 const randomAvatarIndex = Math.floor(Math.random() * DEFAULT_AVATARS.length);
                 avatarUrl = DEFAULT_AVATARS[randomAvatarIndex];
             }
 
-            // 🌟 สุ่มจำนวนเงิน
             const randomAmount = amounts[Math.floor(Math.random() * amounts.length)];
+            const randomDate = new Date(Date.now() - Math.random() * 1000 * 60 * 60 * 24 * 7);
+            
+            // 🌟 3.1 สร้าง User ID ตรงนี้เพื่อใช้เชื่อมต่อระหว่าง 2 ตาราง
+            const userId = uuidv4();
 
-            return {
-                id: uuidv4(),
-                // 🔥 HYBRID: ปล่อยเป็น null สำหรับ Fake Data เพื่อไม่ให้ติด FK Error
-                userId: null,
+            // เตรียมข้อมูลลงตาราง users
+            fakeUsers.push({
+                id: userId,
+                email: `user_${index}_${uuidv4().substring(0, 8)}@fake.seed`, // ป้องกัน Email ซ้ำ
                 name: name,
-                avatarUrl: avatarUrl, // ใช้ avatar ที่สุ่มมาจาก DEFAULT_AVATARS
-                // 🌟 แก้ Intentional String Conversion สำหรับ Database type decimal ให้ถูกต้องและปลอดภัย
+                avatarUrl: avatarUrl,
+                createdAt: randomDate,
+                updatedAt: randomDate,
+            });
+
+            // เตรียมข้อมูลลงตาราง payments (Single Source of Truth)
+            fakePayments.push({
+                id: uuidv4(),
+                userId: userId,
                 amount: randomAmount.toString(),
-                paymentId: null, // 🌟 สำคัญ: เปลี่ยนเป็น null เพื่อไม่ให้ติด Error Foreign Key ของตาราง payments
-                createdAt: new Date(Date.now() - Math.random() * 1000 * 60 * 60 * 24 * 7), // สุ่มย้อนหลัง 7 วัน
-            };
+                status: 'verified', // ✅ โดเนทสำเร็จแล้ว
+                source: 'seed',     // ✅ เป็นข้อมูลจำลอง เพื่อให้ลบง่ายในอนาคต
+                createdAt: randomDate,
+                verifiedAt: randomDate,
+            });
         });
 
-        console.log("👥 กำลัง Insert ข้อมูล 97 รายการลง Database...");
-        await db.insert(donators).values(fakeData);
+        console.log(`👤 กำลัง Insert ${fakeUsers.length} Users...`);
+        await db.insert(users).values(fakeUsers);
+
+        console.log(`💳 กำลัง Insert ${fakePayments.length} Payments...`);
+        await db.insert(payments).values(fakePayments);
 
         console.log("✅ Seed ข้อมูลสำเร็จทั้งหมด!");
     } catch (error) {
-        console.error("❌ เกิดข้อผิดพลาด:", error);
+        console.error("❌ เกิดข้อผิดพลาดในการ Seed:", error);
     } finally {
-        // 🌟 4. ปิด Connection ตอนจบเสมอ ป้องกัน Process ค้างใน CI/CD
         console.log("🔌 ปิด Connection Database...");
         await client.end();
         process.exit(0);

@@ -51,6 +51,7 @@ export const payments = pgTable("payments", {
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   slipUrl: text("slip_url"),
   status: text("status").default("pending").notNull(),
+  source: text("source").default("web").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   verifiedAt: timestamp("verified_at"),
   bankRef: text("bank_ref"),

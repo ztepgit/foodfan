@@ -1,0 +1,1 @@
+ALTER TABLE "payments" ADD COLUMN "source" text DEFAULT 'web' NOT NULL;
