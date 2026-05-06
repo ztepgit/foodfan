@@ -2,76 +2,133 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLeaderboardStore } from "@/src/store/donation-queue";
 import { useAuth } from "@/src/providers/auth-provider";
-import { groupDonators } from "@/src/lib/group-donators";
+// 🌟 ลบการ import groupDonators ทิ้งแบบถาวร!
+import { getLeaderboard } from "@/src/app/actions/donations"; 
 
 export function useDonationsHybrid() {
   const { supabase, user } = useAuth();
+  const queryClient = useQueryClient();
   
   const setLeaderboard = useLeaderboardStore((s) => s.setLeaderboard);
   const setRecentQueue = useLeaderboardStore((s) => s.setRecentQueue);
   const addHighlight = useLeaderboardStore((s) => s.addHighlight);
 
-  // 🌟 ใช้ Object แทน Set ในการทำ Highlight Data
   const prevIdsRef = useRef<Record<string, boolean>>({});
   const isInitialLoadRef = useRef(true);
 
-  const { data: rawLeaderboard, isLoading } = useQuery({
-    queryKey: ["donation-leaderboard"],
+  // ==========================================
+  // 1. LEADERBOARD (Single Source of Truth จาก Backend)
+  // ==========================================
+  const { data: leaderboardData, isLoading: isLeaderboardLoading } = useQuery({
+    queryKey: ["leaderboard"], // ✅ เปลี่ยน Query Key ตามคำแนะนำ
     queryFn: async () => {
-      // 🌟 ดึงข้อมูลและ JOIN เข้าตาราง users เพื่อบังคับใช้ Profile Avatar ล่าสุด
-      const { data, error } = await supabase
-        .from("donators")
-        .select(`
-          id,
-          amount,
-          created_at,
-          user_id,
-          name,
-          avatar_url,
-          users (
-            avatar_url
-          )
-        `)
-        .order("created_at", { ascending: false })
-        .limit(100); 
-
-      if (error) throw error;
+      // 🌟 ใช้ Database Ranking จาก Server Action ตรงๆ
+      const data = await getLeaderboard();
       return data;
     },
-    // 🔥 Polling ทุก 5 วินาที (ประหยัดค่า Quota Realtime Connections อย่างชาญฉลาด)
-    refetchInterval: 5000, 
+    refetchInterval: 15000, 
     staleTime: 4000,
     refetchOnWindowFocus: true,
   });
 
-  useEffect(() => {
-    if (!rawLeaderboard) return;
+  // ==========================================
+  // 2. RECENT DONATIONS (แยก Query สำหรับคิวล่าสุด)
+  // ==========================================
+  const { data: recentData, isLoading: isRecentLoading } = useQuery({
+    queryKey: ["recent-donations"], // ✅ แยกวง ไม่ยุ่งกับ Leaderboard
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("payments")
+        .select(`
+          id,
+          amount,
+          created_at,
+          verified_at,
+          user_id,
+          users (
+            name,
+            avatar_url,
+            emoji
+          )
+        `)
+        .eq('status', 'verified')
+        .order("verified_at", { ascending: false })
+        .limit(30); 
 
-    // 1. ตกแต่งข้อมูลให้สมบูรณ์
-    const normalizedData = rawLeaderboard.map((d: any) => ({
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: 15000, 
+    staleTime: 4000,
+    refetchOnWindowFocus: true,
+  });
+
+  // ==========================================
+  // 3. REALTIME SUBSCRIPTION (ทำหน้าที่แค่ "สะกิด" ให้ Refetch)
+  // ==========================================
+  useEffect(() => {
+    // ✅ แก้ไข Syntax ให้ถูกต้องตามคำแนะนำ ป้องกัน Bug "cannot add postgres_changes"
+    const channel = supabase.channel('payments-updates');
+
+    channel.on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'payments',
+        filter: 'status=eq.verified'
+      },
+      () => {
+        // ทันทีที่มีการ Verify บิล -> สั่ง Invalidate เพื่อดึงข้อมูลสดๆ จาก DB ใหม่
+        queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
+        queryClient.invalidateQueries({ queryKey: ["recent-donations"] });
+      }
+    );
+
+    channel.subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [supabase, queryClient]);
+
+  // ==========================================
+  // 4. อัปเดต Leaderboard ลง Store (NO TRANSFORMATION)
+  // ==========================================
+  useEffect(() => {
+    if (leaderboardData) {
+      // ✅ ส่งเข้า Store ตรงๆ ไม่มีการ Group, ไม่มี Reduce, ไม่คิด Rank บน Frontend
+      setLeaderboard(leaderboardData as any);
+    }
+  }, [leaderboardData, setLeaderboard]);
+
+  // ==========================================
+  // 5. อัปเดต Recent Queue ลง Store (พร้อมระบบ Highlight)
+  // ==========================================
+  useEffect(() => {
+    if (!recentData) return;
+
+    // Normalize ข้อมูลสำหรับ Feed กิจกรรมล่าสุด
+    const normalizedRecent = recentData.map((d: any) => ({
       id: d.id,
       userId: d.user_id,
-      name: d.name || "ผู้สนับสนุนใจดี",
-      avatarUrl: d.users?.avatar_url || d.avatar_url || null,
+      name: d.users?.name || "ผู้สนับสนุนใจดี",
+      avatarUrl: d.users?.avatar_url || null,
+      emoji: d.users?.emoji || null,
       amount: Number(d.amount) || 0,
-      createdAt: d.created_at,
+      createdAt: d.verified_at || d.created_at,
     }));
 
-    // 2. จัดเรียงข้อมูลลง Store (เอาไปผ่านฟังก์ชัน Grouping ก่อนเพื่อรวมยอด)
-    setLeaderboard(groupDonators(normalizedData));
-    
-    // 3. ตรวจจับข้อมูลเข้าใหม่ (Highlight Logic) ด้วย Object 
     const currentIds: Record<string, boolean> = {};
-    normalizedData.forEach((d) => {
+    normalizedRecent.forEach((d: any) => {
       currentIds[d.id] = true;
     });
 
-    // ถ้าไม่ใช่การโหลดครั้งแรก และมียอดบริจาคใหม่ที่เป็นของ User ตัวเอง ให้ทำ Highlight
     if (!isInitialLoadRef.current) {
-      normalizedData.forEach((d) => {
+      normalizedRecent.forEach((d: any) => {
         if (!prevIdsRef.current[d.id] && d.userId === user?.id) {
           addHighlight(d.id);
         }
@@ -81,8 +138,8 @@ export function useDonationsHybrid() {
     prevIdsRef.current = currentIds;
     isInitialLoadRef.current = false;
 
-    setRecentQueue(normalizedData);
-  }, [rawLeaderboard, setLeaderboard, setRecentQueue, addHighlight, user?.id]);
+    setRecentQueue(normalizedRecent);
+  }, [recentData, setRecentQueue, addHighlight, user?.id]);
 
-  return { isLoading };
+  return { isLoading: isLeaderboardLoading || isRecentLoading };
 }

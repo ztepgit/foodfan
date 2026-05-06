@@ -2,29 +2,28 @@
 "use server"
 
 import { db } from "@/src/db";
-import { donators } from "@/src/db/schema";
-import { desc, sql, ilike } from "drizzle-orm";
+import { payments, users } from "@/src/db/schema";
+import { desc, sql, ilike, eq } from "drizzle-orm";
 
-// 🌟 เปลี่ยนมารับแค่ query ไม่ต้องรับ supabase client แล้ว
 export async function searchDonators(query: string) {
-  // เช็ค length ขั้นต่ำเหมือนที่คุณเขียนไว้
   if (!query || query.length < 2) return [];
 
-  // 1. Subquery ชั้นที่ 1: รวมยอดโดเนทของทุกคนในระบบ (GROUP + SUM)
-  // นำ userId เข้ามา Group ด้วยเพื่อรองรับคนที่มีไอดี และคนที่ไม่มี (Guest/Fake)
+  // 1. รวมยอดจาก payments ที่ verified แล้ว และดึงชื่อจาก users
   const aggregated = db
     .select({
-      userId: donators.userId,
-      name: donators.name,
-      avatarUrl: donators.avatarUrl,
-      emoji: donators.emoji,
-      totalAmount: sql<number>`CAST(SUM(${donators.amount}) AS FLOAT)`.as('total_amount'),
+      userId: payments.userId,
+      name: sql<string>`COALESCE(${users.name}, 'Anonymous')`.as('name'),
+      avatarUrl: users.avatarUrl,
+      emoji: users.emoji,
+      totalAmount: sql<number>`CAST(SUM(${payments.amount}) AS FLOAT)`.as('total_amount'),
     })
-    .from(donators)
-    .groupBy(donators.userId, donators.name, donators.avatarUrl, donators.emoji)
+    .from(payments)
+    .leftJoin(users, eq(payments.userId, users.id)) // 🌟 JOIN กับตาราง users
+    .where(eq(payments.status, 'verified')) // 🌟 เอาเฉพาะที่โดเนทสำเร็จ
+    .groupBy(payments.userId, users.name, users.avatarUrl, users.emoji)
     .as('aggregated');
 
-  // 2. Subquery ชั้นที่ 2: จัดอันดับ (Global Rank) ด้วย DENSE_RANK
+  // 2. จัดอันดับ (Global Rank) ด้วย DENSE_RANK อิงจากยอดรวมทั้งเซิร์ฟเวอร์
   const ranked = db
     .select({
       userId: aggregated.userId,
@@ -37,7 +36,7 @@ export async function searchDonators(query: string) {
     .from(aggregated)
     .as('ranked');
 
-  // 3. Query ชั้นนอกสุด: ค้นหาชื่อจากข้อมูลที่ถูกจัดอันดับโลกเรียบร้อยแล้ว
+  // 3. ค้นหาชื่อจากข้อมูลที่ถูกจัดอันดับโลกเรียบร้อยแล้ว
   const results = await db
     .select()
     .from(ranked)

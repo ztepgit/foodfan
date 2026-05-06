@@ -7,7 +7,6 @@ import { cookies } from 'next/headers'
 import { revalidatePath } from "next/cache"
 import { z } from "zod";
 
-// ✅ Import จากไฟล์ Utils แทน เพื่อไม่ให้ขัดกับกฎของ "use server"
 import {
   getUserTier,
   getAvailableEmojis,
@@ -16,7 +15,7 @@ import {
 } from "@/src/lib/emoji-utils";
 
 // ==========================================
-// 🚀 Main Server Actions (โดเนท)
+// 🚀 Main Server Actions (โดเนท & Leaderboard)
 // ==========================================
 
 export async function getUserTotalDonation(userId: string, supabaseAdminClient: any): Promise<number> {
@@ -73,23 +72,30 @@ export async function verifyAndSaveDonation(amount: number) {
       .eq('id', user.id)
       .maybeSingle()
 
-    // Step 1: สร้าง Payment Request
+    // ==========================================
+    // 📝 Step 1: สร้าง Payment Request (สถานะ Pending)
+    // ==========================================
     const { data: paymentRecord, error: paymentError } = await supabase
       .from('payments')
       .insert({
         user_id: user.id,
         amount: amount,
         status: 'pending',
+        source: 'web' // ระบุว่ามาจากหน้าเว็บจริงๆ
       })
       .select()
       .single()
 
     if (paymentError) throw paymentError;
 
-    // Step 2: จำลองการ Verify
+    // ==========================================
+    // 🔍 Step 2: จำลองการ Verify (หน่วงเวลา 1.5 วิ)
+    // ==========================================
     await new Promise(resolve => setTimeout(resolve, 1500));
 
-    // Step 3: อัปเดต Payment และเพิ่มลง Donators
+    // ==========================================
+    // ✅ Step 3: อัปเดต Payment เป็น Verified อย่างเดียว! (STOP)
+    // ==========================================
     const { error: updateError } = await supabaseAdmin
       .from('payments')
       .update({ status: 'verified', verified_at: new Date().toISOString() })
@@ -97,19 +103,8 @@ export async function verifyAndSaveDonation(amount: number) {
 
     if (updateError) throw updateError;
 
-    const { error: donatorError } = await supabaseAdmin
-      .from('donators')
-      .insert({
-        user_id: user.id,
-        name: profile?.name || "ผู้สนับสนุนใจดี",
-        avatar_url: profile?.avatar_url,
-        amount: amount,
-        payment_id: paymentRecord.id,
-        emoji: profile?.emoji || null, // Snapshot Emoji ลงประวัติการบริจาค
-        created_at: new Date().toISOString()
-      });
-
-    if (donatorError) throw donatorError;
+    // ❌ ถอดการ Insert ลง donators ออกอย่างสมบูรณ์แบบ
+    // ปล่อยให้ระบบใช้ตาราง payments เป็น Source of truth
 
     revalidatePath('/');
 
@@ -125,11 +120,47 @@ export async function verifyAndSaveDonation(amount: number) {
   }
 }
 
+// 🌟 ฟังก์ชันสำหรับดึง Hall of Fame (ดึงจาก Database RPC โดยตรง!)
+export async function getLeaderboard() {
+  const cookieStore = await cookies();
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() { return cookieStore.getAll() },
+        setAll() {},
+      },
+    }
+  );
+
+  // 🌟 เรียกใช้ Database Function จัดการเรื่อง Ranking ทั้งหมดให้จบใน DB
+  const { data, error } = await supabase.rpc("get_top_donators", {
+    limit_count: 100,
+  });
+
+  if (error) {
+    console.error("Leaderboard error:", error);
+    return [];
+  }
+
+  // Map ข้อมูลให้ตรงกับ Interface Frontend
+  return data.map((row: any) => ({
+    userId: row.user_id,
+    name: row.name,
+    avatarUrl: row.avatar_url,
+    emoji: row.emoji,
+    totalAmount: Number(row.total_amount),
+    rank: Number(row.rank),
+    lastDonatedAt: row.last_donated_at,
+  }));
+}
+
 // ==========================================
 // 🎨 Emoji Selection Actions
 // ==========================================
 
-// ✅ แก้ไข Zod Schema ป้องกันการยิง API มั่วซั่ว
 const emojiSchema = z.object({
   emoji: z.union([
     z.enum(ALL_EMOJIS as [string, ...string[]]),
@@ -164,7 +195,6 @@ export async function fetchEmojiStats() {
 
   const total = await getUserTotalDonation(user.id, supabaseAdmin);
 
-  // เรียกใช้ฟังก์ชันจาก emoji-utils
   const currentTier = getUserTier(total);
   const availableEmojis = getAvailableEmojis(total);
   const nextTier = getNextTier(total);
@@ -209,7 +239,6 @@ export async function updateUserEmoji(rawEmoji: string | null) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Unauthorized");
 
-  // ตรวจสอบรูปแบบผ่าน Zod
   const { emoji } = emojiSchema.parse({ emoji: rawEmoji });
 
   const total = await getUserTotalDonation(user.id, supabaseAdmin);
