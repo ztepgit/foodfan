@@ -59,7 +59,7 @@ async function seed() {
         // ==========================================
         // 👥 STEP 3: สร้าง Fake Users & Payments
         // ==========================================
-        const amounts = [10, 20, 22, 25, 40, 48, 50, 80, 100];
+        const amounts = [9,10, 20, 22, 25, 40, 48, 50, 80, 100];
         const fakeNames = [
             "Nok", "Beam", "Ploy", "Game", "Mild", "Bank", "Fah", "Ice", "Tee", "Boss",
             "June", "Nine", "Jerry Freeman", "Morgan Wang", "Alice Chen", "อิซากิคริทุกดอก",
