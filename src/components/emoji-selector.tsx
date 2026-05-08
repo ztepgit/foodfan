@@ -1,7 +1,7 @@
 // src/components/emoji-selector.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useEmojiSystem } from "@/src/hooks/use-emoji";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
@@ -11,34 +11,36 @@ import { Loader2 } from "lucide-react";
 
 export function EmojiSelector() {
   const { stats, isLoading, updateEmoji, isUpdating } = useEmojiSystem();
+
   
-  // 🌟 เพิ่ม Local State ไว้เก็บค่าที่ผู้ใช้กดเลือก แต่ยังไม่ได้เซฟ
-  const [selectedEmoji, setSelectedEmoji] = useState<string | null | undefined>(undefined);
+  const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null);
+
+  // Sync ค่าเริ่มต้นเมื่อโหลดข้อมูลจาก Backend เสร็จ
+  useEffect(() => {
+    if (stats) {
+      setSelectedEmoji(stats.currentEmoji);
+    }
+  }, [stats?.currentEmoji]);
 
   if (isLoading || !stats) {
     return <Skeleton className="w-full h-32 rounded-xl" />;
   }
 
-  // 🌟 ถ้ายูสเซอร์มีการคลิกเลือกป้ายใหม่ ให้แสดงผลป้ายนั้น แต่ถ้ายังไม่คลิก ให้ยึดตามค่าใน DB (stats.currentEmoji)
-  const activeEmoji = selectedEmoji !== undefined ? selectedEmoji : stats.currentEmoji;
-  
-  // 🌟 เช็คว่ามีการเปลี่ยนป้ายหรือไม่ เพื่อใช้เปิด/ปิด ปุ่มบันทึก
-  const hasChanged = selectedEmoji !== undefined && selectedEmoji !== stats.currentEmoji;
-
   const handleSelect = (emoji: string | null) => {
-    // เก็บค่าลง state ธรรมดา ยังไม่ต้องยิง API
+ 
     if (emoji === null || stats.availableEmojis.includes(emoji)) {
       setSelectedEmoji(emoji);
     }
   };
 
-  const handleSave = () => {
-    if (hasChanged) {
-      updateEmoji(activeEmoji);
-      // รีเซ็ต Local State เพื่อให้ตัวแปรกลับไปยึดค่าหลักจาก DB อีกครั้ง
-      setSelectedEmoji(undefined);
-    }
+
+  const handleSubmit = async () => {
+    if (selectedEmoji === stats.currentEmoji) return;
+    await updateEmoji(selectedEmoji);
   };
+
+  // เช็คว่าผู้ใช้ได้เลือกป้ายใหม่ที่ต่างจากของเดิมใน DB หรือไม่
+  const hasChanged = selectedEmoji !== stats.currentEmoji;
 
   return (
     <div className="p-5 border border-border rounded-xl bg-card space-y-4">
@@ -58,7 +60,8 @@ export function EmojiSelector() {
       <div className="flex flex-wrap gap-3 pt-2">
         {/* Option: ไม่มีป้าย */}
         <Button
-          variant={activeEmoji === null ? "default" : "outline"}
+        
+          variant={selectedEmoji === null ? "default" : "outline"}
           onClick={() => handleSelect(null)}
           disabled={isUpdating}
           className="rounded-full"
@@ -69,8 +72,8 @@ export function EmojiSelector() {
         {/* Option: ป้ายตาม Tier */}
         {TIERS.filter(t => t.emoji !== null).map((tier) => {
           const isUnlocked = stats.availableEmojis.includes(tier.emoji as string);
-          // 🌟 ให้ UI ไฮไลท์ตามค่า activeEmoji ที่ดักไว้
-          const isSelected = activeEmoji === tier.emoji;
+          // 3. ใช้ selectedEmoji ในการเช็คสถานะ UI
+          const isSelected = selectedEmoji === tier.emoji;
 
           return (
             <Button
@@ -87,19 +90,18 @@ export function EmojiSelector() {
         })}
       </div>
 
-      <div className="flex items-center justify-between pt-4 border-t border-border mt-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-4 border-t border-border mt-4">
         {/* Helper Text: Next Tier */}
         <div>
           {stats.nextTier && (
-            <div className="text-sm text-primary/80 font-medium bg-primary/10 py-1.5 px-3 rounded-lg w-max">
-              อีก ฿{(stats.nextTier.min - stats.total).toLocaleString()} → ปลดล็อคป้าย {stats.nextTier.emoji}
+            <div className="text-sm text-primary/80 font-medium bg-primary/10 py-2 px-3 rounded-lg w-max">
+              อีก ฿{(stats.nextTier.min - stats.total).toLocaleString()} → ปลดล็อคป้าย {stats.nextTier.emoji} ({stats.nextTier.label})
             </div>
           )}
         </div>
 
-        {/* 🌟 Option: ปุ่มบันทึก (จะกดได้ก็ต่อเมื่อมีการเปลี่ยนแปลงเท่านั้น) */}
-        <Button 
-          onClick={handleSave} 
+        <Button
+          onClick={handleSubmit}
           disabled={!hasChanged || isUpdating}
           className="min-w-[120px]"
         >
