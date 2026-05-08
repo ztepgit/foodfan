@@ -16,10 +16,13 @@ export function useEmojiSystem() {
   });
 
   const mutation = useMutation({
-    mutationFn: (emoji: string | null) => updateUserEmoji(emoji),
+    mutationFn: async (emoji: string | null) => {
+      return await updateUserEmoji(emoji);
+    },
     
-    // ❌ ถอด onMutate (Optimistic Update) จากไฟล์เก่าออก
-    // เพื่อป้องกันไม่ให้ข้อมูลใน Cache โดนเปลี่ยนล่วงหน้าโดยพลการ (แก้ปัญหา Auto-save)
+    // ❌ ไม่มี onMutate (Optimistic Update) อย่างเด็ดขาด
+    // ❌ ไม่มีการยุ่งกับ queryClient.setQueryData 
+    // เพื่อป้องกัน Implicit / Auto-save behavior แบบซ่อนเร้น
 
     onSuccess: () => {
       // ✅ เพิ่ม Toast แจ้งเตือนเมื่อบันทึกสำเร็จ เพื่อให้ User รู้ว่าเซฟแล้วจริงๆ
@@ -28,16 +31,16 @@ export function useEmojiSystem() {
         description: "อัปเดตป้ายประจำตัวเรียบร้อยแล้ว",
       });
     },
-    onError: (err) => {
-      // ✅ เก็บ Toast แจ้งเตือน Error แบบไฟล์เก่าไว้
+    onError: (err: any) => {
+      // ✅ แจ้งเตือน Error
       toast({ 
         title: "ข้อผิดพลาด", 
-        description: err.message, 
+        description: err.message || "เกิดข้อผิดพลาดในการอัปเดตป้าย", 
         variant: "destructive" 
       });
     },
     onSettled: () => {
-      // ✅ ดึง onSettled จากไฟล์เก่ามาใช้ (ดีมาก!)
+      // ✅ ใช้ onSettled จากไฟล์เก่าของคุณ (ดีมาก!)
       // รับประกันว่าไม่ว่าจะ Success หรือ Error ระบบก็จะเคลียร์ Cache
       // เพื่อไปดึงความจริง (Single Source of Truth) จาก DB มาแสดงผลเสมอ
       queryClient.invalidateQueries({ queryKey: ["user-emoji-stats"] });
@@ -47,7 +50,8 @@ export function useEmojiSystem() {
   return { 
     stats, 
     isLoading, 
-    updateEmoji: mutation.mutate, 
+    // 🌟 เปลี่ยนเป็น mutateAsync เพื่อให้ await ในฟังก์ชัน handleSubmit ได้สมบูรณ์
+    updateEmoji: mutation.mutateAsync, 
     isUpdating: mutation.isPending 
   };
 }

@@ -1,4 +1,3 @@
-// src/components/donator-marquee.tsx
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -7,7 +6,7 @@ import { Heart, Loader2, Sparkles } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/src/hooks/use-currency";
 import { useLeaderboardStore } from "@/src/store/donation-queue"; 
-import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime";
+import { useDonationsHybrid} from "@/src/hooks/use-donations-realtime";
 import { cn } from "@/lib/utils";
 
 const MAX_VISIBLE = 12;
@@ -21,22 +20,16 @@ const EMPTY_ITEMS = [
 export function DonatorMarquee() {
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
+
   const { isLoading } = useDonationsHybrid();
 
-  const [mounted, setMounted] = useState(false);
+  const queue = useLeaderboardStore((s) => s.recentQueue);
+  // ❌ clearHighlights is removed
+
   const [containerWidth, setContainerWidth] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const rawQueue = useLeaderboardStore((s) => s.recentQueue);
-  const queue = mounted ? (rawQueue ?? []) : [];
-
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
-
     if (containerRef.current) {
       setContainerWidth(containerRef.current.offsetWidth);
     }
@@ -44,25 +37,9 @@ export function DonatorMarquee() {
     const handleResize = () => {
       if (containerRef.current) setContainerWidth(containerRef.current.offsetWidth);
     };
-    
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, [mounted]);
-
-  if (!mounted) {
-    return (
-      <div className="relative w-full h-[52px] overflow-hidden bg-gradient-to-r from-primary/5 via-secondary/5 to-primary/5 rounded-xl border border-border/50 flex items-center">
-        <div className="pointer-events-none absolute left-0 top-0 z-10 h-full w-16 bg-gradient-to-r from-background to-transparent" />
-        <div className="pointer-events-none absolute right-0 top-0 z-10 h-full w-16 bg-gradient-to-l from-background to-transparent" />
-        <div className="absolute left-4 top-1/2 z-20 -translate-y-1/2 flex items-center gap-1.5 bg-background/90 backdrop-blur-sm px-2 py-1 rounded-full border border-border/50">
-          <Heart className="h-3.5 w-3.5 text-primary fill-primary" />
-          <span className="text-xs font-medium text-muted-foreground" suppressHydrationWarning>
-            {t("marquee.supporters")}
-          </span>
-        </div>
-      </div>
-    );
-  }
+  }, []);
 
   let visible = queue.slice(0, MAX_VISIBLE);
   if (visible.length === 0) {
@@ -82,9 +59,7 @@ export function DonatorMarquee() {
 
       <div className="absolute left-4 top-1/2 z-20 -translate-y-1/2 flex items-center gap-1.5 bg-background/90 backdrop-blur-sm px-2 py-1 rounded-full border border-border/50">
         <Heart className="h-3.5 w-3.5 text-primary fill-primary animate-pulse" />
-        <span className="text-xs font-medium text-muted-foreground" suppressHydrationWarning>
-          {t("marquee.supporters")}
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">{t("marquee.supporters")}</span>
       </div>
 
       {isLoading && (
@@ -117,7 +92,7 @@ export function DonatorMarquee() {
                 : "bg-card border-border/40 z-10"
             )}
           >
-            {/* Glow Pulse Effect */}
+            {/* 🔥 Glow Pulse Effect */}
             {donator.highlight && (
               <div className="absolute inset-0 rounded-full bg-white/30 blur-md animate-pulse -z-10" />
             )}
@@ -134,7 +109,7 @@ export function DonatorMarquee() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className={cn("text-xs font-bold", donator.highlight ? "text-white" : "text-primary")} suppressHydrationWarning>
+                <span className={cn("text-xs font-bold", donator.highlight ? "text-white" : "text-primary")}>
                   {donator.name ? donator.name.charAt(0).toUpperCase() : "?"}
                 </span>
               )}
@@ -143,7 +118,7 @@ export function DonatorMarquee() {
             <span className={cn(
               "text-sm whitespace-nowrap flex items-center gap-1.5", 
               donator.highlight ? "text-white font-extrabold tracking-wide drop-shadow-md" : "text-foreground font-medium"
-            )} suppressHydrationWarning>
+            )}>
               {donator.highlight && <Sparkles className="h-4 w-4 text-white animate-pulse drop-shadow-lg" />}
               {donator.name || "Anonymous"}
             </span>
@@ -152,7 +127,7 @@ export function DonatorMarquee() {
               <span className={cn(
                 "text-xs", 
                 donator.highlight ? "text-white bg-black/30 px-2 py-0.5 rounded-full font-bold backdrop-blur-sm" : "text-muted-foreground"
-              )} suppressHydrationWarning>
+              )}>
                 {formatPrice(donator.amount)}
               </span>
             )}

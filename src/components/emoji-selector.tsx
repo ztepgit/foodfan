@@ -15,7 +15,7 @@ export function EmojiSelector() {
   const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null);
 
   useEffect(() => {
-    if (stats) {
+    if (stats?.currentEmoji !== undefined) {
       setSelectedEmoji(stats.currentEmoji);
     }
   }, [stats?.currentEmoji]);
@@ -55,9 +55,13 @@ export function EmojiSelector() {
       <div className="flex flex-wrap gap-3 pt-2">
         {/* Option: ไม่มีป้าย */}
         <Button
-          type="button" // 🌟 FIXED: ป้องกัน Form Auto Submit
+          type="button" // 🌟 บังคับไม่ให้เป็น submit
           variant={selectedEmoji === null ? "default" : "outline"}
-          onClick={() => handleSelect(null)}
+          onClick={(e) => {
+            e.preventDefault(); // 🌟 กันไม่ให้ยิง submit
+            e.stopPropagation(); // 🌟 กันไม่ให้ event เด้งไปหา form ตัวแม่
+            handleSelect(null);
+          }}
           disabled={isUpdating}
           className="rounded-full"
         >
@@ -72,9 +76,13 @@ export function EmojiSelector() {
           return (
             <Button
               key={tier.label}
-              type="button" // 🌟 FIXED: ป้องกัน Form Auto Submit
+              type="button" // 🌟 บังคับไม่ให้เป็น submit
               variant={isSelected ? "default" : "outline"}
-              onClick={() => handleSelect(tier.emoji)}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleSelect(tier.emoji);
+              }}
               disabled={!isUnlocked || isUpdating}
               className={`rounded-full text-lg ${!isUnlocked ? "opacity-40 grayscale" : ""}`}
               title={isUnlocked ? tier.label : `ปลดล็อคที่ ฿${tier.min}`}
@@ -97,8 +105,12 @@ export function EmojiSelector() {
 
         {/* Option: ปุ่มบันทึก */}
         <Button
-          type="button" // 🌟 FIXED: ให้ควบคุมด้วย onClick อย่างเดียว ห้ามพึ่งพา form action
-          onClick={handleSubmit}
+          type="button" // 🌟 บังคับไม่ให้เป็น submit
+          onClick={async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            await handleSubmit(); // อัปเดต DB ตรงนี้จุดเดียว
+          }}
           disabled={!hasChanged || isUpdating}
           className="min-w-[120px]"
         >
