@@ -12,10 +12,8 @@ import { Loader2 } from "lucide-react";
 export function EmojiSelector() {
   const { stats, isLoading, updateEmoji, isUpdating } = useEmojiSystem();
 
-  
   const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null);
 
-  // Sync ค่าเริ่มต้นเมื่อโหลดข้อมูลจาก Backend เสร็จ
   useEffect(() => {
     if (stats) {
       setSelectedEmoji(stats.currentEmoji);
@@ -27,19 +25,16 @@ export function EmojiSelector() {
   }
 
   const handleSelect = (emoji: string | null) => {
- 
     if (emoji === null || stats.availableEmojis.includes(emoji)) {
       setSelectedEmoji(emoji);
     }
   };
-
 
   const handleSubmit = async () => {
     if (selectedEmoji === stats.currentEmoji) return;
     await updateEmoji(selectedEmoji);
   };
 
-  // เช็คว่าผู้ใช้ได้เลือกป้ายใหม่ที่ต่างจากของเดิมใน DB หรือไม่
   const hasChanged = selectedEmoji !== stats.currentEmoji;
 
   return (
@@ -60,7 +55,7 @@ export function EmojiSelector() {
       <div className="flex flex-wrap gap-3 pt-2">
         {/* Option: ไม่มีป้าย */}
         <Button
-        
+          type="button" // 🌟 FIXED: ป้องกัน Form Auto Submit
           variant={selectedEmoji === null ? "default" : "outline"}
           onClick={() => handleSelect(null)}
           disabled={isUpdating}
@@ -72,12 +67,12 @@ export function EmojiSelector() {
         {/* Option: ป้ายตาม Tier */}
         {TIERS.filter(t => t.emoji !== null).map((tier) => {
           const isUnlocked = stats.availableEmojis.includes(tier.emoji as string);
-          // 3. ใช้ selectedEmoji ในการเช็คสถานะ UI
           const isSelected = selectedEmoji === tier.emoji;
 
           return (
             <Button
               key={tier.label}
+              type="button" // 🌟 FIXED: ป้องกัน Form Auto Submit
               variant={isSelected ? "default" : "outline"}
               onClick={() => handleSelect(tier.emoji)}
               disabled={!isUnlocked || isUpdating}
@@ -100,7 +95,9 @@ export function EmojiSelector() {
           )}
         </div>
 
+        {/* Option: ปุ่มบันทึก */}
         <Button
+          type="button" // 🌟 FIXED: ให้ควบคุมด้วย onClick อย่างเดียว ห้ามพึ่งพา form action
           onClick={handleSubmit}
           disabled={!hasChanged || isUpdating}
           className="min-w-[120px]"
