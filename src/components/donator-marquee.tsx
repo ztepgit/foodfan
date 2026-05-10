@@ -1,3 +1,4 @@
+//src/components/donator-marquee.tsx
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -5,8 +6,8 @@ import { motion } from "framer-motion";
 import { Heart, Loader2, Sparkles } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/src/hooks/use-currency";
-import { useLeaderboardStore } from "@/src/store/donation-queue"; 
-import { useDonationsHybrid} from "@/src/hooks/use-donations-realtime";
+import { useLeaderboardStore } from "@/src/store/donation-queue";
+import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime";
 import { cn } from "@/lib/utils";
 
 const MAX_VISIBLE = 12;
@@ -33,7 +34,7 @@ export function DonatorMarquee() {
     if (containerRef.current) {
       setContainerWidth(containerRef.current.offsetWidth);
     }
-    
+
     const handleResize = () => {
       if (containerRef.current) setContainerWidth(containerRef.current.offsetWidth);
     };
@@ -46,11 +47,11 @@ export function DonatorMarquee() {
     visible = EMPTY_ITEMS as any;
   }
 
-  const items = [...visible, ...visible, ...visible, ...visible]; 
+  const items = [...visible, ...visible, ...visible, ...visible];
   const duration = Math.max(visible.length * 3, 15);
 
   return (
-    <div 
+    <div
       ref={containerRef}
       className="relative w-full h-[52px] overflow-hidden bg-gradient-to-r from-primary/5 via-secondary/5 to-primary/5 rounded-xl border border-border/50 flex items-center"
     >
@@ -69,11 +70,11 @@ export function DonatorMarquee() {
       )}
 
       <motion.div
-        className="flex items-center gap-6 pl-40 w-max" 
+        className="flex items-center gap-6 pl-40 w-max"
         animate={
-          containerWidth > 0 
-            ? { x: [0, -((containerWidth * visible.length) / 3)] } 
-            : { x: [0, -1000] } 
+          containerWidth > 0
+            ? { x: [0, -((containerWidth * visible.length) / 3)] }
+            : { x: [0, -1000] }
         }
         transition={{
           x: { duration: duration, repeat: Infinity, ease: "linear" },
@@ -116,16 +117,22 @@ export function DonatorMarquee() {
             </div>
 
             <span className={cn(
-              "text-sm whitespace-nowrap flex items-center gap-1.5", 
+              "text-sm whitespace-nowrap flex items-center gap-1.5",
               donator.highlight ? "text-white font-extrabold tracking-wide drop-shadow-md" : "text-foreground font-medium"
-            )}>
+            )} suppressHydrationWarning>
               {donator.highlight && <Sparkles className="h-4 w-4 text-white animate-pulse drop-shadow-lg" />}
+              {/* 🌟 ประกอบ Name กับ Emoji ให้อยู่ข้างกัน */}
               {donator.name || "Anonymous"}
+              {donator.emoji && (
+                <span className="inline-block">
+                  {donator.emoji}
+                </span>
+              )}
             </span>
-            
+
             {donator.amount !== undefined && (
               <span className={cn(
-                "text-xs", 
+                "text-xs",
                 donator.highlight ? "text-white bg-black/30 px-2 py-0.5 rounded-full font-bold backdrop-blur-sm" : "text-muted-foreground"
               )}>
                 {formatPrice(donator.amount)}

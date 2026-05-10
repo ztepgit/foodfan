@@ -56,7 +56,7 @@ export function I18nProvider({ children, defaultLanguage = "th" }: I18nProviderP
 // English translations
 const enTranslations: Record<string, string> = {
   // Header
-  "app.title": "Magic Food Wheel",
+  "app.title": "Foodfann",
   "app.subtitle": "Spin to discover your next meal",
   "nav.hallOfFame": "Hall of Fame",
   "nav.signIn": "Sign In",
@@ -169,8 +169,8 @@ const enTranslations: Record<string, string> = {
 // Thai translations
 const thTranslations: Record<string, string> = {
   // Header
-  "app.title": "วงล้อมหัศจรรย์",
-  "app.subtitle": "หมุนเพื่อค้นหามื้ออาหารถัดไป",
+  "app.title": "ฟู้ดแฟน",
+  "app.subtitle": "วงล้อมหัศจรรย์",
   "nav.hallOfFame": "หอเกียรติยศ",
   "nav.signIn": "เข้าสู่ระบบ",
   "nav.signOut": "ออกจากระบบ",

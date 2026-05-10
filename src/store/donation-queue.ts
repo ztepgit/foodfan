@@ -1,4 +1,4 @@
-//src/store/donation-queue.ts
+// src/store/donation-queue.ts
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
@@ -20,15 +20,16 @@ export interface Donator {
   amount: number;
   avatarUrl?: string | null;
   createdAt: string;
-  highlight?: boolean; 
+  highlight?: boolean;
+  emoji?: string | null; // 🌟 เพิ่ม emoji เข้ามาในคิวบริจาคล่าสุด (Marquee)
 }
 
 interface LeaderboardState {
   leaderboard: TopSpender[];
-  recentQueue: Donator[]; 
+  recentQueue: Donator[];
   highlightMap: Record<string, boolean>; // 🌟 Safe immutable map
   isLoading: boolean;
-  
+
   // Actions
   setLeaderboard: (data: TopSpender[]) => void;
   setRecentQueue: (items: Donator[]) => void;
@@ -53,7 +54,7 @@ export const useLeaderboardStore = create<LeaderboardState>()(
         // 🌟 Rehydrate highlight status using the current map
         state.recentQueue = items.slice(0, 30).map((d) => ({
           ...d,
-          highlight: !!state.highlightMap[d.id], 
+          highlight: !!state.highlightMap[d.id],
         }));
       });
     },
@@ -61,7 +62,7 @@ export const useLeaderboardStore = create<LeaderboardState>()(
     addHighlight: (id) =>
       set((state) => {
         state.highlightMap[id] = true; // 🌟 Persist forever
-        
+
         // Instantly update the current queue item if it exists
         const item = state.recentQueue.find(d => d.id === id);
         if (item) item.highlight = true;
