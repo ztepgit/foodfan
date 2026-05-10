@@ -169,7 +169,7 @@ const enTranslations: Record<string, string> = {
 // Thai translations
 const thTranslations: Record<string, string> = {
   // Header
-  "app.title": "ฟู้ดแฟน",
+  "app.title": "Foodfann",
   "app.subtitle": "วงล้อมหัศจรรย์",
   "nav.hallOfFame": "หอเกียรติยศ",
   "nav.signIn": "เข้าสู่ระบบ",
