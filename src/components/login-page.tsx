@@ -2,6 +2,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Link from "next/link" // 🌟 1. อิมพอร์ต Link สำหรับทำระบบ Routing ของ Next.js
 import { Button } from "@/src/components/ui/button"
 import { Input } from "@/src/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/src/components/ui/card"
@@ -9,7 +10,7 @@ import { Label } from "@/src/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { Mail, Loader2, Utensils } from "lucide-react"
 import { useSearchParams } from "next/navigation"
-import { useAuth } from "@/src/providers/auth-provider" // 🌟 เปลี่ยนมาใช้ Provider แทนการอิมพอร์ตตรงๆ
+import { useAuth } from "@/src/providers/auth-provider"
 
 export function LoginPage() {
   const searchParams = useSearchParams()
@@ -19,7 +20,6 @@ export function LoginPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const { toast } = useToast()
 
-  // 🌟 ดึง supabase มาจาก AuthProvider เพื่อให้ State Sync กันทั้งแอป
   const { supabase } = useAuth()
 
   useEffect(() => {
@@ -84,10 +84,8 @@ export function LoginPage() {
   }
 
   return (
-    // เปลี่ยนสีพื้นหลังเป็น bg-background เพื่อให้รองรับ Dark mode
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md shadow-xl border-border/60 overflow-hidden bg-card">
-        {/* แถบสีด้านบนปรับเป็นโทนสีอาหาร (ส้ม-แดง-เหลือง) */}
         <div className="h-1.5 w-full bg-gradient-to-r from-orange-400 via-red-500 to-yellow-500"></div>
 
         <CardHeader className="space-y-2 text-center pb-6 pt-8">
@@ -101,11 +99,11 @@ export function LoginPage() {
         </CardHeader>
         <CardContent className="space-y-6 px-6 sm:px-8 pb-8">
 
-          {/* 🌟 ส่วนที่ 1: ปุ่ม Google Login */}
+          {/* ปุ่ม Google Login */}
           <Button
             type="button"
             className="w-full h-12 text-white text-base font-medium shadow-md transition-transform hover:-translate-y-0.5"
-            style={{ backgroundColor: '#4285F4' }} // สีน้ำเงิน Google ยังคงไว้
+            style={{ backgroundColor: '#4285F4' }}
             onClick={handleGoogleLogin}
             disabled={isMagicLinkLoading || isGoogleLoading}
           >
@@ -136,7 +134,7 @@ export function LoginPage() {
             </div>
           </div>
 
-          {/* 🌟 ส่วนที่ 2: Magic Link */}
+          {/* Magic Link */}
           <form onSubmit={handleMagicLink} className="space-y-4">
             <div className="space-y-2 text-left">
               <Label htmlFor="email" className="text-foreground font-medium">ระบุอีเมลของคุณ</Label>
@@ -164,6 +162,18 @@ export function LoginPage() {
               เข้าสู่ระบบผ่านลิงก์อีเมล
             </Button>
           </form>
+
+          {/* 🌟 2. เพิ่มข้อความ Privacy Policy ตรงนี้ (วางไว้ล่างสุดของ CardContent) */}
+          <div className="pt-2 text-center text-xs text-muted-foreground">
+            การเข้าสู่ระบบแสดงว่าคุณยอมรับ{" "}
+            <Link 
+              href="/privacy-policy" 
+              className="underline underline-offset-4 hover:text-primary transition-colors"
+            >
+              นโยบายความเป็นส่วนตัว
+            </Link>
+            {" "}ของเรา
+          </div>
 
         </CardContent>
       </Card>
