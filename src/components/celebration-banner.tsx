@@ -99,7 +99,11 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
             className="relative z-10"
           >
             <p className="text-sm font-bold text-orange-600 uppercase tracking-widest mb-2">
-              ขอขอบคุณผู้สนับสนุนใจดี
+              ขอบคุณผู้สนับสนุนใจดี
+              <br/>
+              [มนาปทายี ลภเต มนาปํ]
+              <br/>
+              [ผู้ให้สิ่งที่ชอบใจ ย่อมได้สิ่งที่ชอบใจ]
             </p>
             <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white mb-2 leading-tight">
               คุณ {name}
