@@ -1,14 +1,14 @@
 // src/components/header.tsx
 "use client";
 
-import { UtensilsCrossed, LogIn, LogOut } from "lucide-react";
+import { UtensilsCrossed, LogIn, LogOut, User } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { HallOfFameSheet } from "@/src/components/hall-of-fame-sheet";
 import { LanguageSwitcher } from "@/src/components/language-switcher";
 import { useI18n } from "@/src/i18n/context";
 import Link from "next/link";
 import { useAuth } from "@/src/providers/auth-provider";
-import type { TopSpender } from "@/src/store/donation-queue"; // 🌟 เปลี่ยน Type ตรงนี้
+import type { TopSpender } from "@/src/store/donation-queue";
 
 interface HeaderProps {
   donators: TopSpender[]; // 🌟 รับค่าเป็น TopSpender[]
@@ -48,15 +48,28 @@ export function Header({ donators }: HeaderProps) {
         {isLoading ? (
           <div className="h-9 w-[100px] animate-pulse rounded-md bg-muted" />
         ) : user ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            onClick={handleLogout}
-          >
-            <LogOut className="h-4 w-4" />
-            <span className="hidden sm:inline">{t("nav.signOut")}</span>
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              asChild
+            >
+              <Link href="/profile">
+                <User className="h-4 w-4" />
+                <span className="hidden sm:inline">อัปเดตโปรไฟล์</span>
+              </Link>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={handleLogout}
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">{t("nav.signOut")}</span>
+            </Button>
+          </>
         ) : (
           <Button
             variant="outline"
