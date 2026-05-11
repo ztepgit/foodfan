@@ -234,9 +234,10 @@ export default function DonatePage() {
                   <ArrowLeft className="w-5 h-5" />
                 </Button>
                 <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2 pt-4 text-orange-500">
-                  โดเนทขึ้นจอ!
+                  สนับสนุนเซิร์ฟเวอร์
                 </CardTitle>
-                 <CardDescription className="text-center">สนับสนุนเซิร์ฟเวอร์เพื่อนำชื่อขึ้นจอครับ</CardDescription>
+                <CardDescription className="text-center">รายได้ 10% หลังหักค่าใช้จ่าย จะนำไปช่วยเหลือผู้ด้อยโอกาส</CardDescription>
+                 <CardDescription className="text-center">ชื่อของท่านจะปรากฏขึ้นจอและได้รับป้ายขอบคุณ</CardDescription>
               </CardHeader>
 
               <CardContent className="space-y-6 px-6 sm:px-8 pb-8 pt-4">
