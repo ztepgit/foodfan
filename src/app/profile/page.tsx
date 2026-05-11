@@ -11,17 +11,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/src/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/src/providers/auth-provider"
-import { 
-  Loader2, 
-  Check, 
-  UserCircle, 
-  Upload, 
-  ArrowLeft, 
-  Home, 
-  Heart, 
-  LogOut,
-  Sparkles
-} from "lucide-react"
+import { useEmojiSystem } from "@/src/hooks/use-emoji"
+import { Loader2, Check, UserCircle, Upload, ArrowLeft, Home, Heart, LogOut, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
 import Cropper from "react-easy-crop"
 import imageCompression from 'browser-image-compression'
@@ -46,12 +37,21 @@ const DEFAULT_AVATARS = [
 
 export default function ProfilePage() {
   const { user, isLoading: isAuthLoading, signOut } = useAuth()
+  const router = useRouter()
+  const { toast } = useToast()
+
+  // 🌟 ดึงข้อมูลและ Action ของ Emoji มาควบคุมจาก Parent
+  const { stats, isLoading: isEmojiLoading, updateEmoji, isUpdating: isEmojiUpdating } = useEmojiSystem()
+  
   const [name, setName] = useState("")
+  const [originalName, setOriginalName] = useState("") // 🌟 ไว้เช็คการเปลี่ยนแปลง
   const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATARS[0])
+  const [originalAvatar, setOriginalAvatar] = useState(DEFAULT_AVATARS[0]) // 🌟 ไว้เช็คการเปลี่ยนแปลง
+  const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null)
+  
   const [isLoading, setIsLoading] = useState(false)
   const [isFetchingProfile, setIsFetchingProfile] = useState(true)
-  const { toast } = useToast()
-  const router = useRouter()
+  const [initialEmojiLoaded, setInitialEmojiLoaded] = useState(false)
 
   // ระบบ Crop รูป
   const [imageSrc, setImageSrc] = useState<string | null>(null)
@@ -70,15 +70,16 @@ export default function ProfilePage() {
     const fetchProfile = async () => {
       if (!user) return
       try {
-        const { data } = await supabase
-          .from('users')
-          .select('name, avatar_url')
-          .eq('id', user.id)
-          .single()
-
+        const { data } = await supabase.from('users').select('name, avatar_url').eq('id', user.id).single()
         if (data) {
-          if (data.name) setName(data.name)
-          if (data.avatar_url) setSelectedAvatar(data.avatar_url)
+          if (data.name) {
+            setName(data.name)
+            setOriginalName(data.name)
+          }
+          if (data.avatar_url) {
+            setSelectedAvatar(data.avatar_url)
+            setOriginalAvatar(data.avatar_url)
+          }
         }
       } catch (error) {
         console.error("Error fetching profile:", error)
@@ -86,13 +87,17 @@ export default function ProfilePage() {
         setIsFetchingProfile(false)
       }
     }
-
-    if (!isAuthLoading && user) {
-      fetchProfile()
-    } else if (!isAuthLoading && !user) {
-      router.push("/")
-    }
+    if (!isAuthLoading && user) fetchProfile()
+    else if (!isAuthLoading && !user) router.push("/")
   }, [user, isAuthLoading, supabase, router])
+
+  // ดึงค่า Emoji ครั้งแรกเมื่อโหลดเสร็จ
+  useEffect(() => {
+    if (stats && !initialEmojiLoaded) {
+      setSelectedEmoji(stats.currentEmoji);
+      setInitialEmojiLoaded(true);
+    }
+  }, [stats, initialEmojiLoaded]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -106,9 +111,7 @@ export default function ProfilePage() {
     reader.readAsDataURL(file)
   }
 
-  const onCropComplete = useCallback((_: any, croppedPixels: any) => {
-    setCroppedAreaPixels(croppedPixels)
-  }, [])
+  const onCropComplete = useCallback((_: any, croppedPixels: any) => setCroppedAreaPixels(croppedPixels), [])
 
   const createCroppedImage = async () => {
     if (!imageSrc || !croppedAreaPixels) return
@@ -151,6 +154,7 @@ export default function ProfilePage() {
       toast({ title: "กรุณากรอกชื่อของคุณ", variant: "destructive" })
       return
     }
+    
     setIsLoading(true)
     let avatarUrl = selectedAvatar
 
@@ -170,18 +174,38 @@ export default function ProfilePage() {
     const formData = new FormData()
     formData.append("name", name.trim())
     formData.append("avatar_url", avatarUrl)
-    const result = await updateProfile(formData)
 
-    if (result.success) {
+    // 🌟 Promise.all รัน Profile และ Emoji ไปพร้อมกัน!
+    const profilePromise = updateProfile(formData);
+    const emojiPromise = (stats && selectedEmoji !== stats.currentEmoji) 
+      ? updateEmoji(selectedEmoji).catch(console.error) 
+      : Promise.resolve();
+
+    const [profileResult] = await Promise.all([profilePromise, emojiPromise]);
+
+    if (profileResult && profileResult.success) {
       toast({ title: "🎉 สำเร็จ!", description: "อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว" })
+      // อัปเดต Reference กลับเป็นของใหม่ จะได้ Disable ปุ่มลงอัตโนมัติ
+      setOriginalName(name.trim())
+      setOriginalAvatar(avatarUrl)
+      if (selectedAvatar === customAvatarUrl) setSelectedAvatar(avatarUrl)
       setIsLoading(false)
     } else {
-      toast({ title: "❌ ผิดพลาด", description: result.error, variant: "destructive" })
+      toast({ title: "❌ ผิดพลาด", description: profileResult?.error || "เกิดข้อผิดพลาด", variant: "destructive" })
       setIsLoading(false)
     }
   }
 
-  if (isAuthLoading || isFetchingProfile) {
+  // 🌟 Logic เพื่อ Disable ปุ่มเมื่อไม่มีอะไรเปลี่ยนแปลงเลย
+  const hasChanged = 
+    name.trim() !== originalName || 
+    selectedAvatar !== originalAvatar || 
+    (stats && selectedEmoji !== stats.currentEmoji);
+  
+  const isAnyUpdating = isLoading || isEmojiUpdating;
+  const isReady = !isFetchingProfile && !isEmojiLoading;
+
+  if (isAuthLoading || !isReady) {
     return (
       <div className="max-w-2xl mx-auto p-6 space-y-6 mt-10">
         <Skeleton className="h-12 w-1/3" />
@@ -192,7 +216,6 @@ export default function ProfilePage() {
 
   return (
     <main className="min-h-screen bg-background pb-20">
-      {/* 🌟 Navigation Bar */}
       <nav className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-border mb-6">
         <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -216,12 +239,9 @@ export default function ProfilePage() {
       </nav>
 
       <div className="max-w-3xl mx-auto px-4 space-y-6">
-        {/* 🌟 แสดงข้อมูล Email ปัจจุบัน */}
         <div className="bg-card border border-border p-4 rounded-xl flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-muted rounded-full">
-              <UserCircle className="w-6 h-6 text-muted-foreground" />
-            </div>
+            <div className="p-2 bg-muted rounded-full"><UserCircle className="w-6 h-6 text-muted-foreground" /></div>
             <div>
               <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">อีเมลของคุณ</p>
               <p className="font-semibold">{user?.email}</p>
@@ -229,11 +249,10 @@ export default function ProfilePage() {
           </div>
           <div className="text-right">
              <p className="text-xs text-muted-foreground">ชื่อปัจจุบัน</p>
-             <p className="font-bold text-primary">{name || "ยังไม่ได้ตั้งชื่อ"}</p>
+             <p className="font-bold text-primary">{originalName || "ยังไม่ได้ตั้งชื่อ"}</p>
           </div>
         </div>
 
-        {/* 🌟 Main Form */}
         <div className="relative">
           {imageSrc && (
             <div className="absolute inset-0 z-50 bg-background/95 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-4 min-h-[400px]">
@@ -250,32 +269,23 @@ export default function ProfilePage() {
           <Card className="border-border/60 shadow-lg">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-orange-500" />
-                แก้ไขข้อมูลส่วนตัว
+                <Sparkles className="w-5 h-5 text-orange-500" /> แก้ไขข้อมูลส่วนตัว
               </CardTitle>
-              <CardDescription>ปรับแต่งชื่อและรูปประจำตัวของคุณให้น่าจดจำ</CardDescription>
+              <CardDescription>ปรับแต่งชื่อ, รูปประจำตัว และเหรียญตราของคุณให้น่าจดจำ</CardDescription>
             </CardHeader>
             <form onSubmit={handleSubmit}>
               <CardContent className="space-y-8">
                 <div className="space-y-4">
                   <Label className="text-sm font-semibold">รูปประจำตัว (Avatar)</Label>
-                  
-                  {/* 🌟 จุดที่เพิ่ม: วงกลมแสดง Avatar ปัจจุบันที่ถูกเลือก */}
                   <div className="flex flex-col items-center justify-center gap-4 mb-6">
                     <div className="relative h-28 w-28 rounded-full overflow-hidden border-4 border-background shadow-lg ring-2 ring-primary/20 bg-muted flex items-center justify-center">
-                       {selectedAvatar ? (
-                         <img src={selectedAvatar} alt="Current Avatar" className="h-full w-full object-cover" />
-                       ) : (
-                         <UserCircle className="h-12 w-12 text-muted-foreground" />
-                       )}
+                       {selectedAvatar ? <img src={selectedAvatar} alt="Avatar" className="h-full w-full object-cover" /> : <UserCircle className="h-12 w-12 text-muted-foreground" />}
                     </div>
-                    
                     <Label htmlFor="avatar-upload-profile" className="cursor-pointer flex items-center gap-2 bg-orange-100 hover:bg-orange-200 text-orange-700 px-6 py-2.5 rounded-full font-bold transition-all border border-orange-200">
                       <Upload className="h-4 w-4" /> อัปโหลดรูปใหม่
-                      <input id="avatar-upload-profile" type="file" accept="image/*" className="hidden" onChange={handleFileChange} disabled={isLoading} />
+                      <input id="avatar-upload-profile" type="file" accept="image/*" className="hidden" onChange={handleFileChange} disabled={isAnyUpdating} />
                     </Label>
                   </div>
-
                   <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
                     {customAvatarUrl && (
                       <button type="button" onClick={() => setSelectedAvatar(customAvatarUrl)} className={cn("relative h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all", selectedAvatar === customAvatarUrl ? "border-orange-500 scale-110 shadow-md" : "border-transparent opacity-60 hover:opacity-100")}>
@@ -294,28 +304,29 @@ export default function ProfilePage() {
 
                 <div className="space-y-3">
                   <Label htmlFor="profile-name">ชื่อที่ใช้แสดง (Display Name)</Label>
-                  <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-lg focus-visible:ring-orange-500" maxLength={30} disabled={isLoading} required />
+                  <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-lg focus-visible:ring-orange-500" maxLength={30} disabled={isAnyUpdating} required />
                 </div>
 
-                {/* 🌟 ระบบเลือก Emoji Badge (Logic แยกกด Save เองในตัว) */}
+                {/* 🌟 ใช้งานเป็น Controlled Component แท้ 100% */}
                 <div className="pt-4 border-t border-dashed">
-                  <EmojiSelector />
+                  <EmojiSelector value={selectedEmoji} onChange={setSelectedEmoji} />
                 </div>
               </CardContent>
 
               <CardFooter className="flex flex-col gap-4">
-                <Button type="submit" className="w-full h-12 text-lg font-bold bg-orange-500 hover:bg-orange-600 shadow-md" disabled={isLoading}>
-                  {isLoading ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> กำลังบันทึก...</> : "บันทึกข้อมูลส่วนตัว"}
+                <Button 
+                  type="submit" 
+                  // 🌟 ป้องกันไม่ให้กดถ้าไม่มีอะไรเปลี่ยน
+                  disabled={!hasChanged || isAnyUpdating}
+                  className="w-full h-12 text-lg font-bold bg-orange-500 hover:bg-orange-600 shadow-md transition-all" 
+                >
+                  {isAnyUpdating ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> กำลังบันทึกข้อมูล...</> : "บันทึกการเปลี่ยนแปลงทั้งหมด"}
                 </Button>
                 
-                {/* 🌟 การกระตุ้นให้โดเนท (เหมือนหน้า Setup) */}
                 <div className="w-full bg-primary/5 border border-primary/20 rounded-xl p-5 text-center mt-2">
-                  <p className="text-primary/80 font-medium mb-3 text-sm italic">
-                     "ยิ่งสนับสนุนมาก ยิ่งปลดล็อค Badge สุดพิเศษได้มากขึ้น!"
-                  </p>
+                  <p className="text-primary/80 font-medium mb-3 text-sm italic">"ยิ่งสนับสนุนมาก ยิ่งปลดล็อค Badge สุดพิเศษได้มากขึ้น!"</p>
                   <Button type="button" variant="outline" size="sm" className="border-primary text-primary hover:bg-primary/10" onClick={() => router.push('/donate')}>
-                    <Heart className="w-4 h-4 mr-2 fill-current" />
-                    ไปที่หน้าโดเนท
+                    <Heart className="w-4 h-4 mr-2 fill-current" /> ไปที่หน้าโดเนท
                   </Button>
                 </div>
               </CardFooter>
@@ -323,11 +334,9 @@ export default function ProfilePage() {
           </Card>
         </div>
 
-        {/* 🌟 ปุ่มกลับหน้าแรกเด่นๆ ด้านล่างสุด */}
         <div className="flex justify-center pt-4">
           <Button variant="ghost" onClick={() => router.push('/')} className="text-muted-foreground gap-2">
-            <Home className="w-4 h-4" />
-            กลับไปหน้าแรกของ FoodFann
+            <Home className="w-4 h-4" /> กลับไปหน้าแรกของ FoodFann
           </Button>
         </div>
       </div>
