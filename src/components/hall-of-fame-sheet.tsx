@@ -163,6 +163,7 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
               // ✅ ใช้ rank จาก Data ล้วนๆ ไม่มีการคำนวณใหม่
               const rank = donator.rank as number; 
               const isTopThree = rank > 0 && rank <= 3;
+              const isLargeRank = rank >= 101;
 
               return (
                 <div
@@ -172,9 +173,11 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                     : "hover:bg-muted/50"
                     }`}
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground border border-border/40">
-                    {rank}
-                  </div>
+                  {!isLargeRank && (
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground border border-border/40">
+                      {rank}
+                    </div>
+                  )}
 
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${
@@ -196,10 +199,16 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="truncate font-medium text-foreground">
-                        {donator.name || "Anonymous"} {donator.emoji && <span className="ml-1">{donator.emoji}</span>}
+                      <p className="truncate font-medium text-foreground flex items-center gap-1">
+                        {donator.name || "Anonymous"} 
+                        {donator.emoji && <span>{donator.emoji}</span>}
                       </p>
                       {getRankIcon(rank)}
+                      {isLargeRank && (
+                        <span className="inline-flex w-fit shrink-0 items-center rounded-full border border-border/50 bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                          #{rank.toLocaleString()}
+                        </span>
+                      )}
                     </div>
                     {/* 🌟 โชว์ Badge ได้เสมอ เพราะมันคือ Rank จริงๆ แล้ว */}
                     <div className="mt-0.5">{getRankBadge(rank)}</div>

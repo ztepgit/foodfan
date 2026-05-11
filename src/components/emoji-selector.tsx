@@ -53,13 +53,12 @@ export function EmojiSelector() {
       </div>
 
       <div className="flex flex-wrap gap-3 pt-2">
-        {/* Option: ไม่มีป้าย */}
         <Button
-          type="button" // 🌟 บังคับไม่ให้เป็น submit
+          type="button" 
           variant={selectedEmoji === null ? "default" : "outline"}
           onClick={(e) => {
-            e.preventDefault(); // 🌟 กันไม่ให้ยิง submit
-            e.stopPropagation(); // 🌟 กันไม่ให้ event เด้งไปหา form ตัวแม่
+            e.preventDefault(); 
+            e.stopPropagation(); 
             handleSelect(null);
           }}
           disabled={isUpdating}
@@ -68,7 +67,6 @@ export function EmojiSelector() {
           🚫 ไม่ใส่ป้าย
         </Button>
 
-        {/* Option: ป้ายตาม Tier */}
         {TIERS.filter(t => t.emoji !== null).map((tier) => {
           const isUnlocked = stats.availableEmojis.includes(tier.emoji as string);
           const isSelected = selectedEmoji === tier.emoji;
@@ -76,7 +74,7 @@ export function EmojiSelector() {
           return (
             <Button
               key={tier.label}
-              type="button" // 🌟 บังคับไม่ให้เป็น submit
+              type="button"
               variant={isSelected ? "default" : "outline"}
               onClick={(e) => {
                 e.preventDefault();
@@ -93,31 +91,33 @@ export function EmojiSelector() {
         })}
       </div>
 
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-4 border-t border-border mt-4">
-        {/* Helper Text: Next Tier */}
-        <div>
+      {/* 🌟 ปรับ Layout ของกล่องด้านล่าง ให้ยืดหยุ่นขึ้น */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-border mt-4">
+        
+        {/* Helper Text: บีบให้หดได้ถ้าที่แคบ และแสดงคำแบบ Wrap */}
+        <div className="flex-1 min-w-0">
           {stats.nextTier && (
-            <div className="text-sm text-primary/80 font-medium bg-primary/10 py-2 px-3 rounded-lg w-max">
+            <div className="text-sm text-primary/80 font-medium bg-primary/10 py-1.5 px-3 rounded-lg w-fit max-w-full break-words">
               อีก ฿{(stats.nextTier.min - stats.total).toLocaleString()} → ปลดล็อคป้าย {stats.nextTier.emoji} ({stats.nextTier.label})
             </div>
           )}
         </div>
 
-        {/* Option: ปุ่มบันทึก */}
+        {/* Option: ปุ่มบันทึก ที่จะไม่โดนบีบจนพัง */}
         <Button
-          type="button" // 🌟 บังคับไม่ให้เป็น submit
+          type="button" 
           onClick={async (e) => {
             e.preventDefault();
             e.stopPropagation();
-            await handleSubmit(); // อัปเดต DB ตรงนี้จุดเดียว
+            await handleSubmit(); 
           }}
           disabled={!hasChanged || isUpdating}
-          className="min-w-[120px]"
+          className="w-full sm:w-auto shrink-0" 
         >
           {isUpdating ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              กำลังบันทึก...
+              บันทึก...
             </>
           ) : (
             "บันทึกป้าย"

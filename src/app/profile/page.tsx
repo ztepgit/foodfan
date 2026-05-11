@@ -1,73 +1,336 @@
 // src/app/profile/page.tsx
-"use client";
+"use client"
 
-import { useAuth } from "@/src/providers/auth-provider";
-import { EmojiSelector } from "@/src/components/emoji-selector";
-import { Button } from "@/src/components/ui/button";
-import { useRouter } from "next/navigation";
-import { Skeleton } from "@/src/components/ui/skeleton";
-import { LogOut, ArrowLeft } from "lucide-react";
+import { useState, useCallback, useEffect } from "react"
+import { useRouter } from "next/navigation"
+import { motion } from "framer-motion"
+import { updateProfile } from "@/src/app/actions/profile"
+import { Button } from "@/src/components/ui/button"
+import { Input } from "@/src/components/ui/input"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/src/components/ui/card"
+import { Label } from "@/src/components/ui/label"
+import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/src/providers/auth-provider"
+import { 
+  Loader2, 
+  Check, 
+  UserCircle, 
+  Upload, 
+  ArrowLeft, 
+  Home, 
+  Heart, 
+  LogOut,
+  Sparkles
+} from "lucide-react"
+import { cn } from "@/lib/utils"
+import Cropper from "react-easy-crop"
+import imageCompression from 'browser-image-compression'
+import { EmojiSelector } from "@/src/components/emoji-selector"
+import { createBrowserClient } from "@supabase/ssr"
+import { Skeleton } from "@/src/components/ui/skeleton"
+
+const DEFAULT_AVATARS = [
+  "https://api.dicebear.com/7.x/adventurer/svg?seed=Aneka",
+  "https://api.dicebear.com/7.x/adventurer/svg?seed=Felix",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Oliver",
+  "https://api.dicebear.com/7.x/adventurer/svg?seed=Milo",
+  "https://api.dicebear.com/7.x/adventurer/svg?seed=Jasper",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Jocelyn",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Mason",
+  "https://api.dicebear.com/7.x/adventurer/svg?seed=Jameson",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Andrea",
+  "https://api.dicebear.com/7.x/adventurer/svg?seed=Cookie",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Annabelle",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Jude"
+]
 
 export default function ProfilePage() {
-  const { user, isLoading, signOut } = useAuth();
-  const router = useRouter();
+  const { user, isLoading: isAuthLoading, signOut } = useAuth()
+  const [name, setName] = useState("")
+  const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATARS[0])
+  const [isLoading, setIsLoading] = useState(false)
+  const [isFetchingProfile, setIsFetchingProfile] = useState(true)
+  const { toast } = useToast()
+  const router = useRouter()
 
-  // ป้องกันหน้ากระตุกตอนกำลังโหลด
-  if (isLoading) {
+  // ระบบ Crop รูป
+  const [imageSrc, setImageSrc] = useState<string | null>(null)
+  const [crop, setCrop] = useState({ x: 0, y: 0 })
+  const [zoom, setZoom] = useState(1)
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null)
+  const [finalAvatarFile, setFinalAvatarFile] = useState<File | null>(null)
+  const [customAvatarUrl, setCustomAvatarUrl] = useState<string | null>(null)
+
+  const supabase = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  )
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      if (!user) return
+      try {
+        const { data } = await supabase
+          .from('users')
+          .select('name, avatar_url')
+          .eq('id', user.id)
+          .single()
+
+        if (data) {
+          if (data.name) setName(data.name)
+          if (data.avatar_url) setSelectedAvatar(data.avatar_url)
+        }
+      } catch (error) {
+        console.error("Error fetching profile:", error)
+      } finally {
+        setIsFetchingProfile(false)
+      }
+    }
+
+    if (!isAuthLoading && user) {
+      fetchProfile()
+    } else if (!isAuthLoading && !user) {
+      router.push("/")
+    }
+  }, [user, isAuthLoading, supabase, router])
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "ไฟล์ใหญ่เกินไป", description: "กรุณาเลือกรูปขนาดไม่เกิน 5MB", variant: "destructive" })
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => setImageSrc(reader.result as string)
+    reader.readAsDataURL(file)
+  }
+
+  const onCropComplete = useCallback((_: any, croppedPixels: any) => {
+    setCroppedAreaPixels(croppedPixels)
+  }, [])
+
+  const createCroppedImage = async () => {
+    if (!imageSrc || !croppedAreaPixels) return
+    try {
+      const image = new Image()
+      image.src = imageSrc
+      await new Promise((resolve) => { image.onload = resolve })
+      const canvas = document.createElement("canvas")
+      const ctx = canvas.getContext("2d")!
+      const size = 256
+      canvas.width = size
+      canvas.height = size
+      ctx.drawImage(image, croppedAreaPixels.x, croppedAreaPixels.y, croppedAreaPixels.width, croppedAreaPixels.height, 0, 0, size, size)
+      
+      return new Promise<void>((resolve, reject) => {
+        canvas.toBlob(async (blob) => {
+          if (!blob) return reject(new Error("Canvas empty"))
+          let file = new File([blob], "avatar.webp", { type: "image/webp" })
+          const options = { maxSizeMB: 0.1, maxWidthOrHeight: 256, useWebWorker: true }
+          try {
+            const compressedBlob = await imageCompression(file, options)
+            file = new File([compressedBlob], "avatar.webp", { type: "image/webp" })
+          } catch (e) {}
+          setFinalAvatarFile(file)
+          const newUrl = URL.createObjectURL(file)
+          setCustomAvatarUrl(newUrl)
+          setSelectedAvatar(newUrl)
+          setImageSrc(null)
+          resolve()
+        }, "image/webp", 0.9)
+      })
+    } catch (e) {
+      toast({ title: "เกิดข้อผิดพลาดในการตัดรูป", variant: "destructive" })
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) {
+      toast({ title: "กรุณากรอกชื่อของคุณ", variant: "destructive" })
+      return
+    }
+    setIsLoading(true)
+    let avatarUrl = selectedAvatar
+
+    if (finalAvatarFile && selectedAvatar === customAvatarUrl) {
+      const fileName = `avatar-${Date.now()}.webp`
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from("avatars").upload(fileName, finalAvatarFile, { cacheControl: '3600', upsert: false })
+      if (uploadError) {
+        setIsLoading(false)
+        toast({ title: "อัปโหลดรูปไม่สำเร็จ", variant: "destructive", description: uploadError.message })
+        return
+      }
+      const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(fileName)
+      avatarUrl = publicUrlData.publicUrl
+    }
+
+    const formData = new FormData()
+    formData.append("name", name.trim())
+    formData.append("avatar_url", avatarUrl)
+    const result = await updateProfile(formData)
+
+    if (result.success) {
+      toast({ title: "🎉 สำเร็จ!", description: "อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว" })
+      setIsLoading(false)
+    } else {
+      toast({ title: "❌ ผิดพลาด", description: result.error, variant: "destructive" })
+      setIsLoading(false)
+    }
+  }
+
+  if (isAuthLoading || isFetchingProfile) {
     return (
       <div className="max-w-2xl mx-auto p-6 space-y-6 mt-10">
         <Skeleton className="h-12 w-1/3" />
-        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-64 w-full" />
       </div>
-    );
-  }
-
-  // ถ้าไม่ได้ล็อกอิน ให้เด้งกลับหน้าแรก
-  if (!user) {
-    router.push("/");
-    return null;
+    )
   }
 
   return (
-    <main className="min-h-screen bg-background pb-12">
-      <div className="max-w-3xl mx-auto px-4 pt-8 space-y-8">
-        
-        {/* Header Section */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => router.push('/')}>
-              <ArrowLeft className="w-5 h-5" />
+    <main className="min-h-screen bg-background pb-20">
+      {/* 🌟 Navigation Bar */}
+      <nav className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-border mb-6">
+        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => router.push('/')} className="gap-2">
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">หน้าหลัก</span>
             </Button>
-            <h1 className="text-3xl font-bold">โปรไฟล์ของฉัน</h1>
+            <div className="w-[1px] h-4 bg-border mx-2 hidden sm:block" />
+            <h1 className="font-bold text-lg">จัดการโปรไฟล์</h1>
           </div>
-          
-          <Button variant="destructive" onClick={signOut}>
-            <LogOut className="w-4 h-4 mr-2" />
-            ออกจากระบบ
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => router.push('/donate')} className="text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100">
+              <Heart className="w-4 h-4 mr-1 fill-orange-600" />
+              โดเนท
+            </Button>
+            <Button variant="ghost" size="sm" onClick={signOut} className="text-muted-foreground">
+              <LogOut className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </nav>
+
+      <div className="max-w-3xl mx-auto px-4 space-y-6">
+        {/* 🌟 แสดงข้อมูล Email ปัจจุบัน */}
+        <div className="bg-card border border-border p-4 rounded-xl flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-muted rounded-full">
+              <UserCircle className="w-6 h-6 text-muted-foreground" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">อีเมลของคุณ</p>
+              <p className="font-semibold">{user?.email}</p>
+            </div>
+          </div>
+          <div className="text-right">
+             <p className="text-xs text-muted-foreground">ชื่อปัจจุบัน</p>
+             <p className="font-bold text-primary">{name || "ยังไม่ได้ตั้งชื่อ"}</p>
+          </div>
+        </div>
+
+        {/* 🌟 Main Form */}
+        <div className="relative">
+          {imageSrc && (
+            <div className="absolute inset-0 z-50 bg-background/95 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-4 min-h-[400px]">
+              <div className="relative h-64 w-full bg-black rounded-lg overflow-hidden mb-4">
+                <Cropper image={imageSrc} crop={crop} zoom={zoom} aspect={1} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onCropComplete} />
+              </div>
+              <div className="flex gap-2 w-full max-w-sm">
+                <Button type="button" variant="outline" onClick={() => setImageSrc(null)} className="flex-1">ยกเลิก</Button>
+                <Button type="button" onClick={createCroppedImage} className="flex-1 bg-orange-500 text-white">ยืนยัน</Button>
+              </div>
+            </div>
+          )}
+
+          <Card className="border-border/60 shadow-lg">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-orange-500" />
+                แก้ไขข้อมูลส่วนตัว
+              </CardTitle>
+              <CardDescription>ปรับแต่งชื่อและรูปประจำตัวของคุณให้น่าจดจำ</CardDescription>
+            </CardHeader>
+            <form onSubmit={handleSubmit}>
+              <CardContent className="space-y-8">
+                <div className="space-y-4">
+                  <Label className="text-sm font-semibold">รูปประจำตัว (Avatar)</Label>
+                  
+                  {/* 🌟 จุดที่เพิ่ม: วงกลมแสดง Avatar ปัจจุบันที่ถูกเลือก */}
+                  <div className="flex flex-col items-center justify-center gap-4 mb-6">
+                    <div className="relative h-28 w-28 rounded-full overflow-hidden border-4 border-background shadow-lg ring-2 ring-primary/20 bg-muted flex items-center justify-center">
+                       {selectedAvatar ? (
+                         <img src={selectedAvatar} alt="Current Avatar" className="h-full w-full object-cover" />
+                       ) : (
+                         <UserCircle className="h-12 w-12 text-muted-foreground" />
+                       )}
+                    </div>
+                    
+                    <Label htmlFor="avatar-upload-profile" className="cursor-pointer flex items-center gap-2 bg-orange-100 hover:bg-orange-200 text-orange-700 px-6 py-2.5 rounded-full font-bold transition-all border border-orange-200">
+                      <Upload className="h-4 w-4" /> อัปโหลดรูปใหม่
+                      <input id="avatar-upload-profile" type="file" accept="image/*" className="hidden" onChange={handleFileChange} disabled={isLoading} />
+                    </Label>
+                  </div>
+
+                  <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
+                    {customAvatarUrl && (
+                      <button type="button" onClick={() => setSelectedAvatar(customAvatarUrl)} className={cn("relative h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all", selectedAvatar === customAvatarUrl ? "border-orange-500 scale-110 shadow-md" : "border-transparent opacity-60 hover:opacity-100")}>
+                        <img src={customAvatarUrl} alt="Custom" className="h-full w-full object-cover" />
+                        {selectedAvatar === customAvatarUrl && <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center"><Check className="text-white w-6 h-6 drop-shadow-md" /></div>}
+                      </button>
+                    )}
+                    {DEFAULT_AVATARS.map((url) => (
+                      <button key={url} type="button" onClick={() => setSelectedAvatar(url)} className={cn("relative h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all", selectedAvatar === url ? "border-orange-500 scale-110 shadow-md" : "border-transparent opacity-60 hover:opacity-100")}>
+                        <img src={url} alt="Option" className="h-full w-full object-cover" />
+                        {selectedAvatar === url && <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center"><Check className="text-white w-6 h-6" /></div>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="profile-name">ชื่อที่ใช้แสดง (Display Name)</Label>
+                  <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-lg focus-visible:ring-orange-500" maxLength={30} disabled={isLoading} required />
+                </div>
+
+                {/* 🌟 ระบบเลือก Emoji Badge (Logic แยกกด Save เองในตัว) */}
+                <div className="pt-4 border-t border-dashed">
+                  <EmojiSelector />
+                </div>
+              </CardContent>
+
+              <CardFooter className="flex flex-col gap-4">
+                <Button type="submit" className="w-full h-12 text-lg font-bold bg-orange-500 hover:bg-orange-600 shadow-md" disabled={isLoading}>
+                  {isLoading ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> กำลังบันทึก...</> : "บันทึกข้อมูลส่วนตัว"}
+                </Button>
+                
+                {/* 🌟 การกระตุ้นให้โดเนท (เหมือนหน้า Setup) */}
+                <div className="w-full bg-primary/5 border border-primary/20 rounded-xl p-5 text-center mt-2">
+                  <p className="text-primary/80 font-medium mb-3 text-sm italic">
+                     "ยิ่งสนับสนุนมาก ยิ่งปลดล็อค Badge สุดพิเศษได้มากขึ้น!"
+                  </p>
+                  <Button type="button" variant="outline" size="sm" className="border-primary text-primary hover:bg-primary/10" onClick={() => router.push('/donate')}>
+                    <Heart className="w-4 h-4 mr-2 fill-current" />
+                    ไปที่หน้าโดเนท
+                  </Button>
+                </div>
+              </CardFooter>
+            </form>
+          </Card>
+        </div>
+
+        {/* 🌟 ปุ่มกลับหน้าแรกเด่นๆ ด้านล่างสุด */}
+        <div className="flex justify-center pt-4">
+          <Button variant="ghost" onClick={() => router.push('/')} className="text-muted-foreground gap-2">
+            <Home className="w-4 h-4" />
+            กลับไปหน้าแรกของ FoodFann
           </Button>
         </div>
-
-        {/* ข้อมูลเบื้องต้น */}
-        <div className="p-6 border border-border rounded-xl bg-card flex items-center gap-6">
-          <img 
-            src={user.user_metadata?.avatar_url || "/placeholder-user.jpg"} 
-            alt="Avatar" 
-            className="w-20 h-20 rounded-full object-cover border-2 border-primary/20"
-          />
-          <div>
-            <h2 className="text-xl font-bold">{user.user_metadata?.name || "ไม่ระบุชื่อ"}</h2>
-            <p className="text-muted-foreground">{user.email}</p>
-          </div>
-        </div>
-
-        {/* 🌟 ระบบเลือก Emoji Badge มาโผล่ตรงนี้! */}
-        <div className="pt-4">
-          <EmojiSelector />
-        </div>
-
-        {/* ในอนาคตคุณอาจจะเพิ่ม Spin History ของตัวเองมาไว้ตรงนี้ได้ด้วย! */}
-
       </div>
     </main>
-  );
+  )
 }
