@@ -148,7 +148,7 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
           disabled={isSaving}
           className="w-full h-12 text-muted-foreground hover:text-foreground font-medium"
         >
-          <ArrowLeft className="w-4 h-4 mr-2" /> กลับไปสุ่มอาหารต่อ
+          <ArrowLeft className="w-4 h-4 mr-2" /> กลับไปดูผลงาน
         </Button>
       </motion.div>
 

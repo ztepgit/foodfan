@@ -234,10 +234,9 @@ export default function DonatePage() {
                   <ArrowLeft className="w-5 h-5" />
                 </Button>
                 <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2 pt-4 text-orange-500">
-                  โดเนทสนับสนุนเซิร์ฟเวอร์
+                  โดเนทขึ้นจอ!
                 </CardTitle>
-                <CardDescription className="text-center">รายได้ส่วนหนึ่งนำไปช่วยเหลือผู้ด้อยโอกาส</CardDescription>
-                 <CardDescription className="text-center">ขอบคุณสำหรับการสนับสนุนเซิร์ฟเวอร์ครับ</CardDescription>
+                 <CardDescription className="text-center">สนับสนุนเซิร์ฟเวอร์เพื่อนำชื่อขึ้นจอครับ</CardDescription>
               </CardHeader>
 
               <CardContent className="space-y-6 px-6 sm:px-8 pb-8 pt-4">
@@ -288,7 +287,7 @@ export default function DonatePage() {
                               setAmount(value)
                             }
                           }}
-                          placeholder="เช่น 9 บาท"
+                          placeholder="เช่น 20"
                           className="font-black text-2xl h-14 text-center bg-muted/50 border-orange-500/20 focus-visible:ring-orange-500"
                         />
                         <p className="text-xs text-muted-foreground text-center">ขั้นต่ำ 1 บาท</p>

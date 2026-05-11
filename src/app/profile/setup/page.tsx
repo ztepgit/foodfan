@@ -10,7 +10,7 @@ import { Input } from "@/src/components/ui/input"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Label } from "@/src/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
-import { Loader2, Check, UserCircle, Upload } from "lucide-react"
+import { Loader2, Check, UserCircle, Upload, ArrowLeft } from "lucide-react"
 import { cn } from "@/lib/utils"
 import Cropper from "react-easy-crop"
 import imageCompression from 'browser-image-compression'
@@ -41,7 +41,7 @@ function ProfileSetupForm() {
   const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATARS[0])
   const [originalAvatar, setOriginalAvatar] = useState(DEFAULT_AVATARS[0])
   const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null)
-  
+
   const [isLoading, setIsLoading] = useState(false)
   const [isFetchingProfile, setIsFetchingProfile] = useState(true)
   const [initialEmojiLoaded, setInitialEmojiLoaded] = useState(false)
@@ -115,7 +115,7 @@ function ProfileSetupForm() {
       canvas.width = size
       canvas.height = size
       ctx.drawImage(image, croppedAreaPixels.x, croppedAreaPixels.y, croppedAreaPixels.width, croppedAreaPixels.height, 0, 0, size, size)
-      
+
       return new Promise<void>((resolve, reject) => {
         canvas.toBlob(async (blob) => {
           if (!blob) return reject(new Error("Canvas is empty"))
@@ -124,7 +124,7 @@ function ProfileSetupForm() {
           try {
             const compressedBlob = await imageCompression(file, options)
             file = new File([compressedBlob], "avatar.webp", { type: "image/webp" })
-          } catch (e) {}
+          } catch (e) { }
           setFinalAvatarFile(file)
           const newUrl = URL.createObjectURL(file)
           setCustomAvatarUrl(newUrl)
@@ -167,8 +167,8 @@ function ProfileSetupForm() {
 
     // 🌟 Run together
     const profilePromise = updateProfile(formData);
-    const emojiPromise = (stats && selectedEmoji !== stats.currentEmoji) 
-      ? updateEmoji(selectedEmoji).catch(console.error) 
+    const emojiPromise = (stats && selectedEmoji !== stats.currentEmoji)
+      ? updateEmoji(selectedEmoji).catch(console.error)
       : Promise.resolve();
 
     const [profileResult] = await Promise.all([profilePromise, emojiPromise]);
@@ -182,17 +182,17 @@ function ProfileSetupForm() {
     }
   }
 
-  const hasChanged = 
-    name.trim() !== originalName || 
-    selectedAvatar !== originalAvatar || 
+  const hasChanged =
+    name.trim() !== originalName ||
+    selectedAvatar !== originalAvatar ||
     (stats && selectedEmoji !== stats.currentEmoji);
-  
+
   const isAnyUpdating = isLoading || isEmojiUpdating;
   const isReady = !isFetchingProfile && !isEmojiLoading;
 
   if (!isReady) {
     return (
-      <div className="flex flex-col items-center justify-center space-y-4">
+      <div className="flex flex-col items-center justify-center space-y-4 min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
         <p className="text-sm text-muted-foreground animate-pulse">กำลังเตรียมข้อมูล...</p>
       </div>
@@ -200,96 +200,105 @@ function ProfileSetupForm() {
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="w-full max-w-xl relative"
-    >
-      {imageSrc && (
-        <div className="absolute inset-0 z-50 bg-background/95 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-4">
-          <div className="relative h-64 w-full bg-black rounded-lg overflow-hidden mb-4">
-            <Cropper image={imageSrc} crop={crop} zoom={zoom} aspect={1} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onCropComplete} />
+    <div className="w-full max-w-xl mx-auto flex flex-col pt-6 pb-12">
+      {/* 🌟 ปุ่มย้อนกลับ แบบคลีนๆ */}
+      <div className="mb-4">
+        <button type="button" onClick={() => router.push('/donate')} className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" >
+          <ArrowLeft className="w-4 h-4" /> กลับไปหน้าโดเนท
+        </button>
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full relative"
+      >
+        {imageSrc && (
+          <div className="absolute inset-0 z-50 bg-background/95 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-4">
+            <div className="relative h-64 w-full bg-black rounded-lg overflow-hidden mb-4">
+              <Cropper image={imageSrc} crop={crop} zoom={zoom} aspect={1} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onCropComplete} />
+            </div>
+            <div className="flex gap-2 w-full">
+              <Button type="button" variant="outline" onClick={() => setImageSrc(null)} className="flex-1">ยกเลิก</Button>
+              <Button type="button" onClick={createCroppedImage} className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"><Check className="mr-2 h-4 w-4" /> ยืนยันการตัดรูป</Button>
+            </div>
           </div>
-          <div className="flex gap-2 w-full">
-            <Button type="button" variant="outline" onClick={() => setImageSrc(null)} className="flex-1">ยกเลิก</Button>
-            <Button type="button" onClick={createCroppedImage} className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"><Check className="mr-2 h-4 w-4" /> ยืนยันการตัดรูป</Button>
-          </div>
-        </div>
-      )}
+        )}
 
-      <Card className="shadow-2xl border-border/60">
-        <div className="h-2 w-full bg-gradient-to-r from-orange-400 via-red-500 to-yellow-500 rounded-t-xl"></div>
+        <Card className="shadow-2xl border-border/60">
+          <div className="h-2 w-full bg-gradient-to-r from-orange-400 via-red-500 to-yellow-500 rounded-t-xl"></div>
 
-        <CardHeader className="space-y-1 text-center">
-          <CardTitle className="text-3xl font-extrabold tracking-tight">ตั้งค่าโปรไฟล์</CardTitle>
-          <CardDescription className="text-base">
-            {nextRoute === '/donate'
-              ? "เตรียมความพร้อมก่อนนำชื่อขึ้นจอ Hall of Fame!"
-              : "อีกขั้นตอนเดียว! บอกให้เพื่อนๆ รู้ว่าคุณคือใคร"}
-          </CardDescription>
-        </CardHeader>
+          <CardHeader className="space-y-1 text-center">
+            <CardTitle className="text-3xl font-extrabold tracking-tight">ตั้งค่าโปรไฟล์</CardTitle>
+            <CardDescription className="text-base">
+              {nextRoute === '/donate'
+                ? "เตรียมความพร้อมก่อนนำชื่อขึ้นจอ Hall of Fame!"
+                : "อีกขั้นตอนเดียว! บอกให้เพื่อนๆ รู้ว่าคุณคือใคร"}
+            </CardDescription>
+          </CardHeader>
 
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-8 px-6 sm:px-10">
-            <div className="space-y-4">
-              <Label className="text-base font-semibold block text-center">เลือกหรืออัปโหลดรูปประจำตัว</Label>
-              
-              <div className="flex flex-col items-center justify-center gap-4 mb-6">
-                <div className="relative h-28 w-28 rounded-full overflow-hidden border-4 border-background shadow-lg ring-2 ring-primary/20 bg-muted flex items-center justify-center">
-                   {selectedAvatar ? <img src={selectedAvatar} alt="Current Avatar" className="h-full w-full object-cover" /> : <UserCircle className="h-12 w-12 text-muted-foreground" />}
+          <form onSubmit={handleSubmit}>
+            <CardContent className="space-y-8 px-6 sm:px-10">
+              <div className="space-y-4">
+                <Label className="text-base font-semibold block text-center">เลือกหรืออัปโหลดรูปประจำตัว</Label>
+
+                <div className="flex flex-col items-center justify-center gap-4 mb-6">
+                  <div className="relative h-28 w-28 rounded-full overflow-hidden border-4 border-background shadow-lg ring-2 ring-primary/20 bg-muted flex items-center justify-center">
+                    {selectedAvatar ? <img src={selectedAvatar} alt="Current Avatar" className="h-full w-full object-cover" /> : <UserCircle className="h-12 w-12 text-muted-foreground" />}
+                  </div>
+                  <Label htmlFor="avatar-upload" className="cursor-pointer flex items-center justify-center gap-2 bg-orange-100 hover:bg-orange-200 text-orange-700 px-6 py-2.5 rounded-full font-bold transition-all border border-orange-200">
+                    <Upload className="h-4 w-4" /> อัปโหลดรูปใหม่
+                    <input id="avatar-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} disabled={isAnyUpdating} />
+                  </Label>
                 </div>
-                <Label htmlFor="avatar-upload" className="cursor-pointer flex items-center justify-center gap-2 bg-orange-100 hover:bg-orange-200 text-orange-700 px-6 py-2.5 rounded-full font-bold transition-all border border-orange-200">
-                  <Upload className="h-4 w-4" /> อัปโหลดรูปใหม่
-                  <input id="avatar-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} disabled={isAnyUpdating} />
+
+                <div className="flex flex-wrap justify-center gap-4">
+                  {customAvatarUrl && (
+                    <button type="button" onClick={() => setSelectedAvatar(customAvatarUrl)} className={cn("relative group h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted", selectedAvatar === customAvatarUrl ? "border-orange-500 ring-4 ring-orange-500/20" : "border-transparent hover:border-muted-foreground/30")}>
+                      <img src={customAvatarUrl} alt="Your Uploaded Avatar" className="h-full w-full object-cover" />
+                      {selectedAvatar === customAvatarUrl && <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center"><Check className="h-6 w-6 text-white drop-shadow-md" /></div>}
+                    </button>
+                  )}
+                  {DEFAULT_AVATARS.map((url) => (
+                    <button key={url} type="button" onClick={() => setSelectedAvatar(url)} className={cn("relative group h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted", selectedAvatar === url ? "border-orange-500 ring-4 ring-orange-500/20" : "border-transparent hover:border-muted-foreground/30")}>
+                      <img src={url} alt="Avatar option" className="h-full w-full object-cover" />
+                      {selectedAvatar === url && <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center"><Check className="h-6 w-6 text-white" /></div>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <Label htmlFor="name" className="text-base font-semibold flex items-center gap-2">
+                  <UserCircle className="h-5 w-5 text-orange-500" />
+                  ชื่อที่ใช้แสดง (Display Name) <span className="text-red-500">*</span>
                 </Label>
+                <Input id="name" placeholder="เช่น พี่ปิ๊กสายกิน" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-lg px-4 focus-visible:ring-orange-500" maxLength={30} disabled={isAnyUpdating} autoComplete="off" required />
+                <p className="text-xs text-muted-foreground text-right">สูงสุด 30 ตัวอักษร</p>
               </div>
 
-              <div className="flex flex-wrap justify-center gap-4">
-                {customAvatarUrl && (
-                  <button type="button" onClick={() => setSelectedAvatar(customAvatarUrl)} className={cn("relative group h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted", selectedAvatar === customAvatarUrl ? "border-orange-500 ring-4 ring-orange-500/20" : "border-transparent hover:border-muted-foreground/30")}>
-                    <img src={customAvatarUrl} alt="Your Uploaded Avatar" className="h-full w-full object-cover" />
-                    {selectedAvatar === customAvatarUrl && <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center"><Check className="h-6 w-6 text-white drop-shadow-md" /></div>}
-                  </button>
-                )}
-                {DEFAULT_AVATARS.map((url) => (
-                  <button key={url} type="button" onClick={() => setSelectedAvatar(url)} className={cn("relative group h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted", selectedAvatar === url ? "border-orange-500 ring-4 ring-orange-500/20" : "border-transparent hover:border-muted-foreground/30")}>
-                    <img src={url} alt="Avatar option" className="h-full w-full object-cover" />
-                    {selectedAvatar === url && <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center"><Check className="h-6 w-6 text-white" /></div>}
-                  </button>
-                ))}
+              <div className="pt-4 border-t border-dashed">
+                <EmojiSelector value={selectedEmoji} onChange={setSelectedEmoji} />
               </div>
-            </div>
 
-            <div className="space-y-3">
-              <Label htmlFor="name" className="text-base font-semibold flex items-center gap-2">
-                <UserCircle className="h-5 w-5 text-orange-500" />
-                ชื่อที่ใช้แสดง (Display Name) <span className="text-red-500">*</span>
-              </Label>
-              <Input id="name" placeholder="เช่น พี่ปิ๊กสายกิน" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-lg px-4 focus-visible:ring-orange-500" maxLength={30} disabled={isAnyUpdating} autoComplete="off" required />
-              <p className="text-xs text-muted-foreground text-right">สูงสุด 30 ตัวอักษร</p>
-            </div>
-            
-            <div className="pt-4 border-t border-dashed">
-               <EmojiSelector value={selectedEmoji} onChange={setSelectedEmoji} />
-            </div>
+            </CardContent>
 
-          </CardContent>
-
-          <CardFooter className="px-6 sm:px-10 pb-10 pt-4">
-            <Button type="submit" disabled={!hasChanged || isAnyUpdating} className="w-full h-14 text-lg font-bold bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 shadow-lg transition-all">
-              {isAnyUpdating ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> กำลังบันทึก...</> : (nextRoute === '/donate' ? "บันทึกข้อมูลแล้วไปเปย์กันเลย!" : "บันทึกและเริ่มหาของอร่อย!")}
-            </Button>
-          </CardFooter>
-        </form>
-      </Card>
-    </motion.div>
+            <CardFooter className="px-6 sm:px-10 pb-10 pt-4">
+              <Button type="submit" disabled={!hasChanged || isAnyUpdating} className="w-full h-14 text-lg font-bold bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 shadow-lg transition-all">
+                {isAnyUpdating ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> กำลังบันทึก...</> : (nextRoute === '/donate' ? "บันทึกข้อมูลแล้วไปเปย์กันเลย!" : "บันทึกและเริ่มหาของอร่อย!")}
+              </Button>
+            </CardFooter>
+          </form>
+        </Card>
+      </motion.div>
+    </div>
   )
 }
 
 export default function ProfileSetupPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background py-10 px-4">
-      <Suspense fallback={<Loader2 className="h-10 w-10 animate-spin text-orange-500" />}>
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-orange-500" /></div>}>
         <ProfileSetupForm />
       </Suspense>
     </div>
