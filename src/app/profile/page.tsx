@@ -40,20 +40,18 @@ export default function ProfilePage() {
   const router = useRouter()
   const { toast } = useToast()
 
-  // 🌟 ดึงข้อมูลและ Action ของ Emoji มาควบคุมจาก Parent
   const { stats, isLoading: isEmojiLoading, updateEmoji, isUpdating: isEmojiUpdating } = useEmojiSystem()
   
   const [name, setName] = useState("")
-  const [originalName, setOriginalName] = useState("") // 🌟 ไว้เช็คการเปลี่ยนแปลง
+  const [originalName, setOriginalName] = useState("") 
   const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATARS[0])
-  const [originalAvatar, setOriginalAvatar] = useState(DEFAULT_AVATARS[0]) // 🌟 ไว้เช็คการเปลี่ยนแปลง
+  const [originalAvatar, setOriginalAvatar] = useState(DEFAULT_AVATARS[0]) 
   const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null)
   
   const [isLoading, setIsLoading] = useState(false)
   const [isFetchingProfile, setIsFetchingProfile] = useState(true)
   const [initialEmojiLoaded, setInitialEmojiLoaded] = useState(false)
 
-  // ระบบ Crop รูป
   const [imageSrc, setImageSrc] = useState<string | null>(null)
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
@@ -91,7 +89,6 @@ export default function ProfilePage() {
     else if (!isAuthLoading && !user) router.push("/")
   }, [user, isAuthLoading, supabase, router])
 
-  // ดึงค่า Emoji ครั้งแรกเมื่อโหลดเสร็จ
   useEffect(() => {
     if (stats && !initialEmojiLoaded) {
       setSelectedEmoji(stats.currentEmoji);
@@ -175,7 +172,6 @@ export default function ProfilePage() {
     formData.append("name", name.trim())
     formData.append("avatar_url", avatarUrl)
 
-    // 🌟 Promise.all รัน Profile และ Emoji ไปพร้อมกัน!
     const profilePromise = updateProfile(formData);
     const emojiPromise = (stats && selectedEmoji !== stats.currentEmoji) 
       ? updateEmoji(selectedEmoji).catch(console.error) 
@@ -185,7 +181,6 @@ export default function ProfilePage() {
 
     if (profileResult && profileResult.success) {
       toast({ title: "🎉 สำเร็จ!", description: "อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว" })
-      // อัปเดต Reference กลับเป็นของใหม่ จะได้ Disable ปุ่มลงอัตโนมัติ
       setOriginalName(name.trim())
       setOriginalAvatar(avatarUrl)
       if (selectedAvatar === customAvatarUrl) setSelectedAvatar(avatarUrl)
@@ -196,7 +191,6 @@ export default function ProfilePage() {
     }
   }
 
-  // 🌟 Logic เพื่อ Disable ปุ่มเมื่อไม่มีอะไรเปลี่ยนแปลงเลย
   const hasChanged = 
     name.trim() !== originalName || 
     selectedAvatar !== originalAvatar || 
@@ -287,14 +281,15 @@ export default function ProfilePage() {
                     </Label>
                   </div>
                   <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
+                    {/* 🌟 นำ opacity-60 hover:opacity-100 ออก */}
                     {customAvatarUrl && (
-                      <button type="button" onClick={() => setSelectedAvatar(customAvatarUrl)} className={cn("relative h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all", selectedAvatar === customAvatarUrl ? "border-orange-500 scale-110 shadow-md" : "border-transparent opacity-60 hover:opacity-100")}>
+                      <button type="button" onClick={() => setSelectedAvatar(customAvatarUrl)} className={cn("relative h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted", selectedAvatar === customAvatarUrl ? "border-orange-500 ring-4 ring-orange-500/20" : "border-transparent hover:border-muted-foreground/30")}>
                         <img src={customAvatarUrl} alt="Custom" className="h-full w-full object-cover" />
                         {selectedAvatar === customAvatarUrl && <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center"><Check className="text-white w-6 h-6 drop-shadow-md" /></div>}
                       </button>
                     )}
                     {DEFAULT_AVATARS.map((url) => (
-                      <button key={url} type="button" onClick={() => setSelectedAvatar(url)} className={cn("relative h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all", selectedAvatar === url ? "border-orange-500 scale-110 shadow-md" : "border-transparent opacity-60 hover:opacity-100")}>
+                      <button key={url} type="button" onClick={() => setSelectedAvatar(url)} className={cn("relative h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted", selectedAvatar === url ? "border-orange-500 ring-4 ring-orange-500/20" : "border-transparent hover:border-muted-foreground/30")}>
                         <img src={url} alt="Option" className="h-full w-full object-cover" />
                         {selectedAvatar === url && <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center"><Check className="text-white w-6 h-6" /></div>}
                       </button>
@@ -307,7 +302,6 @@ export default function ProfilePage() {
                   <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-lg focus-visible:ring-orange-500" maxLength={30} disabled={isAnyUpdating} required />
                 </div>
 
-                {/* 🌟 ใช้งานเป็น Controlled Component แท้ 100% */}
                 <div className="pt-4 border-t border-dashed">
                   <EmojiSelector value={selectedEmoji} onChange={setSelectedEmoji} />
                 </div>
@@ -316,7 +310,6 @@ export default function ProfilePage() {
               <CardFooter className="flex flex-col gap-4">
                 <Button 
                   type="submit" 
-                  // 🌟 ป้องกันไม่ให้กดถ้าไม่มีอะไรเปลี่ยน
                   disabled={!hasChanged || isAnyUpdating}
                   className="w-full h-12 text-lg font-bold bg-orange-500 hover:bg-orange-600 shadow-md transition-all" 
                 >
