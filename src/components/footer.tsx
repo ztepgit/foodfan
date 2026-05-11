@@ -1,12 +1,11 @@
-// src/components/footer.tsx
 "use client";
 
 import Link from "next/link";
-import { useCookieConsent } from "@/src/hooks/useCookieConsent";
+import { useCookieStore } from "@/src/store/useCookieStore";
 
 export function Footer() {
-  // 🌟 เรียกใช้ Hook สำหรับจัดการ Cookie Modal ในระดับ Component
-  const { setShowSettings } = useCookieConsent();
+  // 🌟 เรียก action เปิด Modal จาก Zustand โดยตรงเลย (Single Source of Truth)
+  const openSettings = useCookieStore(state => state.openSettings);
 
   const currentYear = new Date().getFullYear();
 
@@ -22,7 +21,7 @@ export function Footer() {
         <span className="w-1 h-1 rounded-full bg-border" />
         <button 
           type="button"
-          onClick={() => setShowSettings(true)} 
+          onClick={openSettings} 
           className="hover:text-primary transition-colors underline-offset-4 hover:underline"
         >
           ตั้งค่าคุกกี้

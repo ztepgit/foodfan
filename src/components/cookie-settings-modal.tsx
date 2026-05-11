@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useCookieConsent, ConsentState } from "@/src/hooks/useCookieConsent";
+import { useCookieStore, CookiePreferences } from "@/src/store/useCookieStore";
 import { Button } from "@/src/components/ui/button";
 import { Switch } from "@/src/components/ui/switch";
 import { 
@@ -15,24 +15,22 @@ import {
 } from "@/src/components/ui/dialog";
 
 export function CookieSettingsModal() {
-  const { showSettings, setShowSettings, consent, saveConsent } = useCookieConsent();
+  const { showSettings, closeSettings, preferences, savePreferences } = useCookieStore();
   
-  // Local state for modal toggles (แยกจาก store เผื่อ user กดยกเลิก)
-  const [localConsent, setLocalConsent] = useState<ConsentState>(consent);
+  const [localConsent, setLocalConsent] = useState<CookiePreferences>(preferences);
 
-  // Sync local state when modal opens
   useEffect(() => {
     if (showSettings) {
-      setLocalConsent(consent);
+      setLocalConsent(preferences);
     }
-  }, [showSettings, consent]);
+  }, [showSettings, preferences]);
 
   const handleSave = () => {
-    saveConsent(localConsent);
+    savePreferences(localConsent);
   };
 
   return (
-    <Dialog open={showSettings} onOpenChange={setShowSettings}>
+    <Dialog open={showSettings} onOpenChange={(open) => !open && closeSettings()}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="text-xl">ตั้งค่าคุกกี้</DialogTitle>
@@ -42,7 +40,6 @@ export function CookieSettingsModal() {
         </DialogHeader>
 
         <div className="flex flex-col gap-6 py-4">
-          {/* Essential (Always On) */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
               <h4 className="font-semibold text-sm">คุกกี้ที่จำเป็น (Essential)</h4>
@@ -50,10 +47,10 @@ export function CookieSettingsModal() {
                 คุกกี้พื้นฐานที่ขาดไม่ได้ เพื่อให้ระบบ Login และระบบความปลอดภัย (Security/CSRF) ทำงานได้ปกติ
               </p>
             </div>
-            <Switch checked={true} disabled className="data-[state=checked]:bg-primary/50" />
+            {/* 🌟 บังคับ Switch เป็นสีดำผ่าน data-[state=checked] */}
+            <Switch checked={true} disabled className="data-[state=checked]:bg-foreground/50" />
           </div>
 
-          {/* Functional */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
               <h4 className="font-semibold text-sm">คุกกี้เพื่อการทำงาน (Functional)</h4>
@@ -61,13 +58,14 @@ export function CookieSettingsModal() {
                 ช่วยให้เราจดจำตัวเลือกการกรองอาหาร (Filters) และการตั้งค่าหน้าจอ เพื่อความสะดวกในการใช้งานครั้งถัดไป
               </p>
             </div>
+             {/* 🌟 บังคับ Switch เป็นสีดำผ่าน data-[state=checked] */}
             <Switch 
               checked={localConsent.functional} 
               onCheckedChange={(c) => setLocalConsent(prev => ({ ...prev, functional: c }))} 
+              className="data-[state=checked]:bg-foreground"
             />
           </div>
 
-          {/* Analytics */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
               <h4 className="font-semibold text-sm">คุกกี้เพื่อการวิเคราะห์ (Analytics)</h4>
@@ -75,18 +73,24 @@ export function CookieSettingsModal() {
                 ช่วยให้เราเข้าใจการใช้งานเว็บไซต์ เช่น สถิติการสุ่มเมนู เพื่อนำไปพัฒนา FoodWheel ให้ดียิ่งขึ้น
               </p>
             </div>
+             {/* 🌟 บังคับ Switch เป็นสีดำผ่าน data-[state=checked] */}
             <Switch 
               checked={localConsent.analytics} 
-              onCheckedChange={(c) => setLocalConsent(prev => ({ ...prev, analytics: c }))} 
+              onCheckedChange={(c) => setLocalConsent(prev => ({ ...prev, analytics: c }))}
+              className="data-[state=checked]:bg-foreground" 
             />
           </div>
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0 mt-2">
-          <Button variant="ghost" onClick={() => setShowSettings(false)}>
+          <Button variant="ghost" onClick={closeSettings}>
             ยกเลิก
           </Button>
-          <Button onClick={handleSave}>
+          {/* 🌟 บังคับปุ่มบันทึกให้เป็นสีดำ */}
+          <Button 
+            onClick={handleSave} 
+            className="bg-black text-white hover:bg-blue-600"
+          >
             บันทึกการตั้งค่า
           </Button>
         </DialogFooter>
