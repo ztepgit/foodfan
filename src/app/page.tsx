@@ -28,8 +28,9 @@ import { useLeaderboardStore } from "@/src/store/donation-queue";
 import { useQueryClient } from "@tanstack/react-query";
 import { logSpin } from "@/src/app/actions/spin";
 import { incrementVisit } from "@/src/app/actions/stats";
-import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime"; 
+import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime";
 import type { Menu } from "@/src/types";
+import { Footer } from "@/src/components/footer";
 
 export default function HomePage() {
   const { t } = useI18n();
@@ -46,7 +47,7 @@ export default function HomePage() {
   const spin = useMenuStore((state) => state.spin);
 
   // 🌟 FIX 3: ล็อคเป้าหมายไม่ให้เปลี่ยนกลางอากาศ
-  const [lockedMenu, setLockedMenu] = useState<Menu | null>(null); 
+  const [lockedMenu, setLockedMenu] = useState<Menu | null>(null);
 
   const [isSpinning, setIsSpinning] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -59,7 +60,7 @@ export default function HomePage() {
   const [isNavigating, setIsNavigating] = useState(false);
 
   const leaderboard = useLeaderboardStore((state) => state.leaderboard);
-  const topThreeSpenders = leaderboard.slice(0, 3); 
+  const topThreeSpenders = leaderboard.slice(0, 3);
 
   const filteredMenus = useMemo(() => {
     return menus.filter((m) => {
@@ -73,7 +74,7 @@ export default function HomePage() {
       if (filters.type === 'single_dish' && !m.isSingleDish) return false;
       if (filters.type === 'shared' && m.isSingleDish) return false;
       if (m.priceMax < filters.priceRange.min || m.priceMin > filters.priceRange.max) return false;
-      
+
       if (filters.snack === 'snack' && m.category !== 'ของว่าง') return false;
       if (filters.snack === 'main' && m.category === 'ของว่าง') return false;
 
@@ -91,7 +92,7 @@ export default function HomePage() {
 
       return true;
     });
-  }, [menus, filters]); 
+  }, [menus, filters]);
 
   useEffect(() => {
     const hasVisited = sessionStorage.getItem("has_visited");
@@ -118,7 +119,7 @@ export default function HomePage() {
     }
 
     // ✅ FIX 3: ล็อคค่าลง State ของ Parent เลย (ลูกจะได้รับค่านิ่งๆ)
-    setLockedMenu(currentResult); 
+    setLockedMenu(currentResult);
     setIsSpinning(true);
     setShowResult(false);
 
@@ -128,8 +129,8 @@ export default function HomePage() {
 
     // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที
     const optimisticItem = {
-      id: "temp-" + Date.now(), 
-      userName: user?.user_metadata?.name || "คุณ (You)", 
+      id: "temp-" + Date.now(),
+      userName: user?.user_metadata?.name || "คุณ (You)",
       avatarUrl: user?.user_metadata?.avatar_url || null,
       menuName: currentResult.name, // ใช้ currentResult ที่เราดึงมาและล็อคไว้
       nation: currentResult.nation,
@@ -137,7 +138,7 @@ export default function HomePage() {
     };
 
     queryClient.setQueryData(["spin-history"], (old: any[] = []) => {
-      return [optimisticItem, ...old].slice(0, 5); 
+      return [optimisticItem, ...old].slice(0, 5);
     });
 
     // 🚀 BACKGROUND SYNC: ยิงขึ้น Database
@@ -160,8 +161,8 @@ export default function HomePage() {
 
   const handleDonateClick = () => {
     if (isAuthLoading) return;
-    
-    setIsNavigating(true); 
+
+    setIsNavigating(true);
 
     if (!user) {
       router.push('/login?next=/donate');
@@ -173,11 +174,11 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-6xl px-4 pb-12">
-        <Header donators={leaderboard} /> 
+        <Header donators={leaderboard} />
 
         <div className="mb-4"><LiveStatsBar /></div>
-        
-        <div className="mb-4"><DonatorMarquee /></div> 
+
+        <div className="mb-4"><DonatorMarquee /></div>
 
         <div className="mb-6"><QuickStatsCards menus={menus} /></div>
         <div className="mb-6"><BannerAd position="middle" /></div>
@@ -192,11 +193,11 @@ export default function HomePage() {
 
             <Button
               onClick={handleDonateClick}
-              disabled={isAuthLoading || isNavigating} 
+              disabled={isAuthLoading || isNavigating}
               className="w-full h-14 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold text-lg shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 rounded-xl disabled:opacity-70"
             >
               {isAuthLoading || isNavigating ? (
-                <Loader2 className="w-5 h-5 animate-spin" /> 
+                <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
                 <Heart className="w-5 h-5 fill-white animate-pulse" />
               )}
@@ -223,6 +224,7 @@ export default function HomePage() {
             </p>
           </section>
         </div>
+        <Footer />
       </div>
 
       <ResultBanner
@@ -234,5 +236,6 @@ export default function HomePage() {
       <FunFactToast />
       <StickyFooterAd />
     </main>
+
   );
 }
