@@ -301,11 +301,8 @@ export default function DonatePage() {
                   }`}>
 
                   {/* 🏷️ Branding Badge */}
-                  <div className="mb-4 flex items-center gap-2 bg-[#113566]/5 px-3 py-1.5 rounded-full border border-[#113566]/10">
-                    <div className="w-2 h-2 rounded-full bg-[#113566] animate-pulse" />
-                    <span className="text-xs font-bold text-[#113566] tracking-wide">
-                      PromptPay สแกนจ่าย
-                    </span>
+                  <div className="mb-4 flex items-center gap-2 bg-[#003D7C] text-white text-xs px-3 py-1.5 rounded-md border border-[#113566]/10">
+                    PromptPay
                   </div>
 
                   {/* 📱 QR Code Container with Pulse Ring */}
@@ -316,6 +313,8 @@ export default function DonatePage() {
                         {/* ขยาย QR ให้เต็มกล่องขึ้นเล็กน้อย (105%) เพื่อลดขอบขาวที่กว้างเกินไป */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={qr} alt="PromptPay QR" className="w-[105%] h-[105%] object-contain mix-blend-multiply" />
+
+
                       </>
                     ) : (
                       <span className="text-xs font-semibold text-zinc-400 text-center px-4">
