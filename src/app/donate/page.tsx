@@ -236,7 +236,7 @@ export default function DonatePage() {
                 <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2 pt-4 text-orange-500">
                   โดเนทขึ้นจอ!
                 </CardTitle>
-                 <CardDescription className="text-center">ชื่อของท่านจะปรากฏบนเว็บ และได้รับป้ายขอบคุณ</CardDescription>
+                <CardDescription className="text-center">ชื่อของท่านจะปรากฏบนเว็บ และได้รับป้ายขอบคุณ</CardDescription>
               </CardHeader>
 
               <CardContent className="space-y-6 px-6 sm:px-8 pb-8 pt-4">
@@ -296,12 +296,27 @@ export default function DonatePage() {
                   )}
                 </AnimatePresence>
 
-                {/* 🌟 กล่องแสดง QR Code ของจริง */}
-                <div className="bg-white w-full p-6 rounded-3xl flex flex-col items-center border-2 border-dashed border-zinc-200 shadow-inner">
-                  <div className="w-48 h-48 flex items-center justify-center rounded-xl overflow-hidden bg-zinc-50 border relative">
+                {/* 🌟 กล่องแสดง QR Code ของจริง (Enhanced UI) */}
+                <div className={`bg-white w-full p-6 rounded-3xl flex flex-col items-center border-2 transition-all duration-500 ${qr ? "border-[#113566]/20 shadow-[0_0_40px_rgba(17,53,102,0.08)]" : "border-dashed border-zinc-200 shadow-inner"
+                  }`}>
+
+                  {/* 🏷️ Branding Badge */}
+                  <div className="mb-4 flex items-center gap-2 bg-[#113566]/5 px-3 py-1.5 rounded-full border border-[#113566]/10">
+                    <div className="w-2 h-2 rounded-full bg-[#113566] animate-pulse" />
+                    <span className="text-xs font-bold text-[#113566] tracking-wide">
+                      PromptPay สแกนจ่าย
+                    </span>
+                  </div>
+
+                  {/* 📱 QR Code Container with Pulse Ring */}
+                  <div className={`w-48 h-48 flex items-center justify-center rounded-2xl relative transition-all duration-500 ${qr ? "bg-white ring-4 ring-[#113566]/5 shadow-xl" : "bg-zinc-50 border overflow-hidden"
+                    }`}>
                     {qr ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={qr} alt="PromptPay QR" className="w-full h-full object-contain mix-blend-multiply" />
+                      <>
+                        {/* ขยาย QR ให้เต็มกล่องขึ้นเล็กน้อย (105%) เพื่อลดขอบขาวที่กว้างเกินไป */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={qr} alt="PromptPay QR" className="w-[105%] h-[105%] object-contain mix-blend-multiply" />
+                      </>
                     ) : (
                       <span className="text-xs font-semibold text-zinc-400 text-center px-4">
                         {Number(amount) > 0 ? "กำลังสร้าง QR Code..." : "กรุณาระบุจำนวนเงิน"}
@@ -309,6 +324,7 @@ export default function DonatePage() {
                     )}
                   </div>
 
+                  {/* 📇 Account & Amount Details */}
                   <div className="mt-4 text-center w-full">
                     <p className="text-sm font-bold text-zinc-800 truncate px-2">
                       {promptpay?.name || "กำลังโหลดข้อมูลบัญชี..."}
