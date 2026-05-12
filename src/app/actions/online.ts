@@ -6,7 +6,7 @@ import { onlineUsers } from "@/src/db/schema";
 import { sql } from "drizzle-orm";
 
 export async function heartbeat(userId: string) {
-  if (!userId) return;
+  if (typeof userId !== "string" || userId.length === 0) return;
 
   try {
     await db

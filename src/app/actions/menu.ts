@@ -24,11 +24,11 @@ const FoodNationSchema = z.enum([
 
 const MenuSchema = z.object({
   id: z.string(),
-  name: z.string(),
+  name: z.string().min(1),
   nation: FoodNationSchema,
   category: z.string().nullable(), // 👈 ใช้ .nullable() รองรับค่าว่าง
-  priceMin: z.number(),
-  priceMax: z.number(),
+  priceMin: z.number().min(0),
+  priceMax: z.number().min(0),
   isSpicy: z.boolean(),
   isFast: z.boolean(),
   isSingleDish: z.boolean(),

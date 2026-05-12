@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/src/providers/auth-provider";
 import { useRouter } from "next/navigation";
 
+// Zod สำหรับ Frontend UX Only
 const formSchema = z.object({
   promptpayId: z.string().min(10, "ระบุเบอร์โทรหรือเลขบัตรปชช.ที่ผูกพร้อมเพย์ (10-13 หลัก)"),
   accountName: z.string().min(2, "ระบุชื่อบัญชี"),
@@ -36,17 +37,14 @@ export default function SuperAdminPage() {
 
   // 🔥 1. Frontend Auth Guard (UX Only)
   useEffect(() => {
-    if (isAuthLoading) return;
-
-    if (!user || user.email !== process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
+    if (!isAuthLoading && !user) {
       router.push("/");
     }
   }, [user, isAuthLoading, router]);
 
-  // 2. Load existing config
+  // 2. Load existing config 
   useEffect(() => {
-    // Only fetch if we passed the auth check
-    if (user && user.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
+    if (user) {
       fetch("/api/public/promptpay")
         .then(res => res.json())
         .then(data => {
@@ -61,25 +59,31 @@ export default function SuperAdminPage() {
 
   const onSubmit = async (data: FormValues) => {
     setIsSaving(true);
+    // วิ่งไปเช็ค Security แบบเข้มข้นที่ Server Action
     const result = await savePromptPayConfig(data.promptpayId, data.accountName);
     setIsSaving(false);
 
     if (result.success) {
       toast({ title: "บันทึกสำเร็จ", description: "ตั้งค่าบัญชีรับเงินเรียบร้อยแล้ว" });
     } else {
-      toast({ title: "เกิดข้อผิดพลาด", description: result.error, variant: "destructive" });
+      toast({ 
+        title: "เกิดข้อผิดพลาด", 
+        description: result.error || "เกิดข้อผิดพลาดไม่ทราบสาเหตุ", 
+        variant: "destructive" 
+      });
+      
+      if (result.error?.includes("Unauthorized")) {
+        router.push("/");
+      }
     }
   };
 
-  // Show a general loader while checking auth OR fetching initial data
   if (isAuthLoading || isLoading) {
     return <div className="flex h-screen items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-orange-500" /></div>;
   }
 
-  // Safety return if not admin (prevents flashing content before redirect)
-  if (!user || user.email !== process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
-    return null; 
-  }
+  // ถ้ายืดเยื้อมาถึงตรงนี้โดยไม่มี User ก็ return null เลย
+  if (!user) return null;
 
   return (
     <div className="max-w-xl mx-auto mt-10 p-4">
