@@ -1,4 +1,4 @@
-//src/components/donator-marquee.tsx
+// src/components/donator-marquee.tsx
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -25,7 +25,6 @@ export function DonatorMarquee() {
   const { isLoading } = useDonationsHybrid();
 
   const queue = useLeaderboardStore((s) => s.recentQueue);
-  // ❌ clearHighlights is removed
 
   const [containerWidth, setContainerWidth] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -84,18 +83,18 @@ export function DonatorMarquee() {
           <motion.div
             key={`${donator.id}-${index}`}
             initial={donator.highlight ? { scale: 0.6, opacity: 0 } : false}
-            animate={donator.highlight ? { scale: 1.25, opacity: 1 } : false}
+            animate={donator.highlight ? { scale: 1.15, opacity: 1 } : false}
             transition={donator.highlight ? { type: "spring", stiffness: 300, damping: 15 } : undefined}
             className={cn(
               "relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 border transition-all duration-500",
               donator.highlight
-                ? "bg-[linear-gradient(270deg,#ff0000,#ff9900,#33ff00,#00ccff,#6633ff,#ff00cc,#ff0000)] bg-[length:400%_400%] animate-[rainbow_3s_linear_infinite] text-white shadow-[0_0_20px_rgba(255,255,255,0.8)] z-50 overflow-visible"
+                ? "bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-[length:200%_auto] animate-gradient-fast text-white shadow-[0_0_15px_rgba(168,85,247,0.5)] z-50 border-white/30"
                 : "bg-card border-border/40 z-10"
             )}
           >
             {/* 🔥 Glow Pulse Effect */}
             {donator.highlight && (
-              <div className="absolute inset-0 rounded-full bg-white/30 blur-md animate-pulse -z-10" />
+              <div className="absolute inset-0 rounded-full bg-white/20 blur-md animate-pulse -z-10" />
             )}
 
             <div className={cn(
@@ -121,7 +120,6 @@ export function DonatorMarquee() {
               donator.highlight ? "text-white font-extrabold tracking-wide drop-shadow-md" : "text-foreground font-medium"
             )} suppressHydrationWarning>
               {donator.highlight && <Sparkles className="h-4 w-4 text-white animate-pulse drop-shadow-lg" />}
-              {/* 🌟 ประกอบ Name กับ Emoji ให้อยู่ข้างกัน */}
               {donator.name || "Anonymous"}
               {donator.emoji && (
                 <span className="inline-block">
