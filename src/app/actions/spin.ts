@@ -30,6 +30,15 @@ export async function logSpin(
       },
     }
   );
+  // ✅ กัน input เพี้ยนแบบเบาๆ
+  if (
+    typeof menuId !== "string" ||
+    typeof menuName !== "string" ||
+    typeof nation !== "string"
+  ) {
+    return;
+  }
+
 
   // 1. Get current user
   const {
@@ -64,8 +73,8 @@ export async function logSpin(
     user_name: userName, // NEVER NULL / NEVER EMPTY
     avatar_url: avatarUrl,
 
-    menu_name: menuName?.trim() || "Secret Menu",
-    nation: nation || "all",
+    menu_name: menuName.trim() || "Secret Menu",
+    nation: nation.trim() || "all",
   });
 
   if (error) {
