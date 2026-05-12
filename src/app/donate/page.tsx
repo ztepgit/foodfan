@@ -222,26 +222,30 @@ export default function DonatePage() {
             exit={{ opacity: 0, x: -20 }}
             className="w-full max-w-md"
           >
-            <Card className="border-border/60 shadow-2xl overflow-hidden rounded-[2rem]">
-              <div className="h-2 w-full bg-gradient-to-r from-orange-400 via-red-500 to-yellow-500" />
+            <Card className="border-slate-200/80 shadow-xl overflow-hidden rounded-[2rem] bg-white">
+              {/* Header Gradient: Calming Trust Theme */}
+              <div className="h-2 w-full bg-gradient-to-r from-blue-600 via-teal-500 to-emerald-500" />
+
               <CardHeader className="relative pb-2">
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="absolute left-4 top-4 rounded-full"
+                  className="absolute left-4 top-4 rounded-full text-slate-500 hover:bg-slate-100"
                   onClick={() => setStep('preview')}
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </Button>
-                <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2 pt-4 text-orange-500">
+                <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2 pt-4 text-slate-800">
                   โดเนทขึ้นจอ!
                 </CardTitle>
-                <CardDescription className="text-center">ชื่อของท่านจะปรากฏบนเว็บ และได้รับป้ายขอบคุณ</CardDescription>
+                <CardDescription className="text-center text-slate-500">
+                  ชื่อของท่านจะปรากฏบนเว็บ และได้รับป้ายขอบคุณ
+                </CardDescription>
               </CardHeader>
 
               <CardContent className="space-y-6 px-6 sm:px-8 pb-8 pt-4">
 
-                {/* ปุ่มเลือกจำนวนเงิน */}
+                {/* ปุ่มเลือกจำนวนเงิน - Minimal / Fintech styling */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {["20", "50", "100"].map((v) => (
                     <Button
@@ -251,7 +255,11 @@ export default function DonatePage() {
                         setAmount(v)
                         setIsCustomAmount(false)
                       }}
-                      className="font-bold"
+                      className={
+                        !isCustomAmount && amount === v
+                          ? "bg-slate-800 hover:bg-slate-900 font-bold shadow-sm"
+                          : "font-semibold text-slate-600 border-slate-200 hover:bg-slate-50"
+                      }
                     >
                       ฿{v}
                     </Button>
@@ -259,7 +267,11 @@ export default function DonatePage() {
                   <Button
                     variant={isCustomAmount ? "default" : "outline"}
                     onClick={() => setIsCustomAmount(true)}
-                    className="font-bold"
+                    className={
+                      isCustomAmount
+                        ? "bg-slate-800 hover:bg-slate-900 font-bold shadow-sm"
+                        : "font-semibold text-slate-600 border-slate-200 hover:bg-slate-50"
+                    }
                   >
                     ระบุเอง
                   </Button>
@@ -275,7 +287,7 @@ export default function DonatePage() {
                       className="overflow-hidden"
                     >
                       <div className="space-y-2 mt-2 mx-1 pt-2">
-                        <Label htmlFor="custom-amount" className="font-bold text-muted-foreground">ระบุจำนวนเงิน (บาท)</Label>
+                        <Label htmlFor="custom-amount" className="font-semibold text-slate-600">ระบุจำนวนเงิน (บาท)</Label>
                         <Input
                           id="custom-amount"
                           type="text"
@@ -288,75 +300,78 @@ export default function DonatePage() {
                             }
                           }}
                           placeholder="เช่น 20"
-                          className="font-black text-2xl h-14 text-center bg-muted/50 border-orange-500/20 focus-visible:ring-orange-500"
+                          className="font-black text-2xl h-14 text-center bg-slate-50 border-slate-200 focus-visible:ring-emerald-500 text-slate-800"
                         />
-                        <p className="text-xs text-muted-foreground text-center">ขั้นต่ำ 1 บาท</p>
+                        <p className="text-xs text-slate-400 text-center">ขั้นต่ำ 1 บาท</p>
                       </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
 
-                {/* 🌟 กล่องแสดง QR Code ของจริง (Enhanced UI) */}
-                <div className={`bg-white w-full p-6 rounded-3xl flex flex-col items-center border-2 transition-all duration-500 ${qr ? "border-[#113566]/20 shadow-[0_0_40px_rgba(17,53,102,0.08)]" : "border-dashed border-zinc-200 shadow-inner"
-                  }`}>
+                {/* 🌟 กล่องแสดง QR Code ของจริง (Clean, Trust-First UI) */}
+                <div className="bg-slate-50/50 w-full p-6 rounded-3xl flex flex-col items-center border border-slate-200 shadow-sm">
 
-                  {/* 🏷️ Branding Badge */}
-                  <div className="mb-4 flex items-center gap-2 bg-[#003D7C] text-white text-xs px-3 py-1.5 rounded-md border border-[#113566]/10">
+                  {/* 🏷️ PromptPay Badge */}
+                  <div className="mb-4 flex items-center gap-2 bg-[#003D7C] text-white text-sm px-3 py-1.5 rounded-full border border-[#113566]/10">
                     PromptPay
                   </div>
 
-                  {/* 📱 QR Code Container with Pulse Ring */}
-                  <div className={`w-48 h-48 flex items-center justify-center rounded-2xl relative transition-all duration-500 ${qr ? "bg-white ring-4 ring-[#113566]/5 shadow-xl" : "bg-zinc-50 border overflow-hidden"
+                  {/* 📱 QR Code Container (No glowing rings, pure scan focus) */}
+                  <div className={`w-48 h-48 flex items-center justify-center rounded-2xl relative transition-all duration-300 ${qr ? "bg-white p-2 shadow-sm border border-slate-200" : "bg-slate-100 border border-dashed border-slate-300"
                     }`}>
                     {qr ? (
                       <>
-                        {/* ขยาย QR ให้เต็มกล่องขึ้นเล็กน้อย (105%) เพื่อลดขอบขาวที่กว้างเกินไป */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={qr} alt="PromptPay QR" className="w-[105%] h-[105%] object-contain mix-blend-multiply" />
-
-
+                        <img src={qr} alt="PromptPay QR" className="w-full h-full object-contain mix-blend-multiply" />
                       </>
                     ) : (
-                      <span className="text-xs font-semibold text-zinc-400 text-center px-4">
+                      <span className="text-xs font-medium text-slate-400 text-center px-4">
                         {Number(amount) > 0 ? "กำลังสร้าง QR Code..." : "กรุณาระบุจำนวนเงิน"}
                       </span>
                     )}
                   </div>
 
                   {/* 📇 Account & Amount Details */}
-                  <div className="mt-4 text-center w-full">
-                    <p className="text-sm font-bold text-zinc-800 truncate px-2">
+                  <div className="mt-5 text-center w-full">
+                    <p className="text-sm font-semibold text-slate-500 truncate px-2">
                       {promptpay?.name || "กำลังโหลดข้อมูลบัญชี..."}
                     </p>
                     {Number(amount) > 0 && (
-                      <p className="text-2xl font-black text-blue-600 mt-1">
+                      <p className="text-3xl font-black text-slate-800 mt-1">
                         ฿ {Number(amount).toLocaleString()}
                       </p>
                     )}
+                    {/* Trust Enhancer Text */}
+                    <p className="text-[11px] font-medium text-slate-400 mt-2">
+                      สแกนเพื่อชำระเงินอย่างปลอดภัย
+                    </p>
                   </div>
                 </div>
 
                 {/* UI อัปโหลดสลิป */}
-                <div className="space-y-2 text-center">
-                  <Label className="font-semibold block mb-1">อัปโหลดสลิปเพื่อยืนยัน</Label>
+                <div className="space-y-2 text-center pt-2">
+                  <Label className="font-semibold text-slate-700 block mb-1">อัปโหลดสลิปเพื่อยืนยัน</Label>
                   <div className="relative group cursor-pointer">
                     <Input type="file" className="hidden" id="slip-upload" accept="image/*" />
-                    <label htmlFor="slip-upload" className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-muted-foreground/30 rounded-xl hover:bg-muted/50 transition-colors cursor-pointer">
-                      <Upload className="w-6 h-6 text-muted-foreground mb-2 group-hover:text-primary transition-colors" />
-                      <span className="text-sm text-muted-foreground font-medium">คลิกเพื่อเลือกไฟล์สลิปโอนเงิน</span>
+                    <label htmlFor="slip-upload" className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-300 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer bg-white">
+                      <Upload className="w-6 h-6 text-slate-400 mb-2 group-hover:text-emerald-600 transition-colors" />
+                      <span className="text-sm text-slate-500 font-medium">คลิกเพื่อเลือกไฟล์สลิปโอนเงิน</span>
                     </label>
                   </div>
                 </div>
 
-                {/* ปุ่ม ยืนยัน */}
+                {/* ปุ่ม ยืนยัน (Safe Primary Action) */}
                 <Button
-                  className="w-full h-14 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 font-bold text-lg shadow-lg text-white rounded-xl"
+                  className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 font-bold text-lg shadow-md text-white rounded-xl transition-all"
                   onClick={handleMockVerify}
                   disabled={isVerifying || !qr}
                 >
-                  {isVerifying ? <><Loader2 className="mr-2 animate-spin" /> กำลังตรวจสอบสลิป...</> : "แจ้งโอนเงิน"}
+                  {isVerifying ? <><Loader2 className="mr-2 w-5 h-5 animate-spin" /> กำลังตรวจสอบ...</> : "แจ้งโอนเงิน"}
                 </Button>
-                <p className="text-xs text-center text-muted-foreground mt-3">
+
+                {/* Secondary Trust Note */}
+                <p className="text-xs text-center text-slate-400 mt-3 flex items-center justify-center gap-1.5 font-medium">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                   ระบบจะตรวจสอบความถูกต้องของสลิปโดยอัตโนมัติ
                 </p>
               </CardContent>
