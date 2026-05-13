@@ -21,10 +21,11 @@ export type SpeedType = 'all' | 'fast' | 'slow';
 export type DishType = 'all' | 'single_dish' | 'shared';
 export type SnackType = 'all' | 'main' | 'snack';
 export type DessertType = 'all' | 'savory' | 'dessert';
-export type CleanType = 'all' | 'clean' | 'not_clean';// 🌟 ใหม่
-export type VegetarianType = 'all' | 'vegetarian' | 'not_vegetarian';// 🌟 ใหม่
-export type VeganType = 'all' | 'vegan' | 'not_vegan';// 🌟 ใหม่
-export type VeganJType = 'all' | 'vegan_j' | 'not_vegan_j';// 🌟 ใหม่
+export type CleanType = 'all' | 'clean' | 'not_clean';
+export type VegetarianType = 'all' | 'vegetarian' | 'not_vegetarian';
+export type VeganType = 'all' | 'vegan' | 'not_vegan';
+export type VeganJType = 'all' | 'vegan_j' | 'not_vegan_j';
+export type NoodleType = 'all' | 'noodle' | 'not_noodle';
 
 // 3. ช่วงราคา
 export interface PriceRange {
@@ -40,12 +41,13 @@ export interface FilterState {
   spicy: SpicyType;
   speed: SpeedType;
   type: DishType;
-  snack: SnackType;    
-  dessert: DessertType; 
-  clean: CleanType;     // 🌟 ใหม่
-  vegetarian: VegetarianType; // 🌟 ใหม่
-  vegan: VeganType;     // 🌟 ใหม่
-  veganJ: VeganJType;   // 🌟 ใหม่
+  snack: SnackType;
+  dessert: DessertType;
+  clean: CleanType;
+  vegetarian: VegetarianType;
+  vegan: VeganType;
+  veganJ: VeganJType;
+  noodle: NoodleType;
 
 }
 
@@ -62,10 +64,10 @@ export interface Menu {
   isSingleDish: boolean;
   isBuffet: boolean;
   createdAt?: string | Date;
-  isClean: boolean;       // 🌟 ใหม
-  isVegetarian: boolean; // 🌟 ใหม่
-  isVegan: boolean;     // 🌟 ใหม่
-  isVeganJ: boolean;   // 🌟 ใหม่
+  isClean: boolean;
+  isVegetarian: boolean;
+  isVegan: boolean;
+  isVeganJ: boolean;
 }
 
 // 6. ข้อมูลผู้สนับสนุน (Donation System)

@@ -251,7 +251,7 @@ const thTranslations: Record<string, string> = {
   "hallOfFame.total": "รวม",
   "hallOfFame.noResults": "ไม่พบผู้สนับสนุน",
   "hallOfFame.champion": "แชมป์",
-  "hallOfFame.runnerUp": "รองแชมป์",
+  "hallOfFame.runnerUp": "อันดับ 2",
   "hallOfFame.thirdPlace": "อันดับ 3",
   "hallOfFame.top10": "10 อันดับแรก",
 

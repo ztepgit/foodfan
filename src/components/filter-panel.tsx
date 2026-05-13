@@ -10,7 +10,8 @@ import {
   IceCreamBowl,
   Leaf, 
   Carrot, 
-  Sprout 
+  Sprout,
+  Soup
 } from "lucide-react";
 import { NationFilter } from "@/src/components/nation-filter";
 import { PriceRangeFilter } from "@/src/components/price-range-filter";
@@ -112,6 +113,32 @@ export function FilterPanel({
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="dessert" id="dessert-only" />
               <Label htmlFor="dessert-only" className="text-sm text-muted-foreground font-medium cursor-pointer">ของหวาน</Label>
+            </div>
+          </RadioGroup>
+        </div>
+
+        {/* 🍜 หมวดหมู่: ก๋วยเตี๋ยว */}
+        <div className="space-y-3">
+          <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
+            <Soup className="h-4 w-4 text-orange-400" />
+            ก๋วยเตี๋ยว
+          </Label>
+          <RadioGroup 
+            value={filters.noodle || 'all'} 
+            onValueChange={(val: any) => onFiltersChange({ noodle: val })}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="all" id="noodle-all" />
+              <Label htmlFor="noodle-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="noodle" id="noodle-yes" />
+              <Label htmlFor="noodle-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">กินเส้น</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="not_noodle" id="noodle-no" />
+              <Label htmlFor="noodle-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่กินเส้น</Label>
             </div>
           </RadioGroup>
         </div>
