@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
 export interface TopSpender {
-  id: string; // The user_id
+  //id: string; // The user_id
   userId: string;
   name: string;
   totalAmount: number;

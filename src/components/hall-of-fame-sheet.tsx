@@ -57,6 +57,7 @@ function useRankBadge() {
 
 export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProps) {
   const { t } = useI18n();
+  console.log("DONATOR SAMPLE", donators[0]);
   const { formatPrice } = useCurrency();
   const getRankBadge = useRankBadge();
 
@@ -89,8 +90,8 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
   const { data: searchResults = [], isFetching: isSearchingLoading } = useQuery({
     queryKey: ["search-donators", debouncedSearchQuery],
     queryFn: () => searchDonators(debouncedSearchQuery),
-    enabled: isSearching, 
-    staleTime: 1000 * 60, 
+    enabled: isSearching,
+    staleTime: 1000 * 60,
   });
 
   // 🌟 สลับข้อมูลระหว่างโหมดค้นหา และ โหมดปกติ
@@ -161,13 +162,13 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
             {!isSearchingLoading && displayDonators.map((donator) => {
               // ✅ ใช้ rank จาก Data ล้วนๆ ไม่มีการคำนวณใหม่
-              const rank = donator.rank as number; 
+              const rank = donator.rank as number;
               const isTopThree = rank > 0 && rank <= 3;
               const isLargeRank = rank >= 101;
 
               return (
                 <div
-                  key={donator.id}
+                  key={donator.userId}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${isTopThree
                     ? "bg-secondary/10 hover:bg-secondary/15"
                     : "hover:bg-muted/50"
@@ -180,11 +181,10 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                   )}
 
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${
-                        donator.avatarUrl ? "" :
-                        (rank === 1) ? "bg-secondary text-secondary-foreground" : 
-                        (rank === 2) ? "bg-slate-400 text-white" : 
-                        (rank === 3) ? "bg-amber-700 text-white" : "bg-muted text-foreground"
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${donator.avatarUrl ? "" :
+                        (rank === 1) ? "bg-secondary text-secondary-foreground" :
+                          (rank === 2) ? "bg-slate-400 text-white" :
+                            (rank === 3) ? "bg-amber-700 text-white" : "bg-muted text-foreground"
                       }`}
                   >
                     {donator.avatarUrl ? (
@@ -200,7 +200,7 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="truncate font-medium text-foreground flex items-center gap-1">
-                        {donator.name || "Anonymous"} 
+                        {donator.name || "Anonymous"}
                         {donator.emoji && <span>{donator.emoji}</span>}
                       </p>
                       {getRankIcon(rank)}
