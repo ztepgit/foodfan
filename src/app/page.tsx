@@ -180,19 +180,19 @@ export default function HomePage() {
   }, []);
 
   // 🌟 Handler สำหรับ Custom Mode (ใหม่)
-  const handleCustomSpinStart = () => {
+  const handleCustomSpinStart = useCallback(() => {
     if (isSpinning) return;
     setIsSpinning(true);
     setCurrentSpinId(Date.now());
     setShowCustomResult(false);
     setCustomResult(null);
-  };
+  }, [isSpinning]);
 
-  const handleCustomSpinComplete = (result: string) => {
+  const handleCustomSpinComplete = useCallback((result: string) => {
     setCustomResult(result);
     setShowCustomResult(true);
     setIsSpinning(false);
-  };
+  }, []);
 
   const handleDonateClick = () => {
     if (isAuthLoading) return;
@@ -248,7 +248,10 @@ export default function HomePage() {
             </Button>
 
             <TopSpendersPodium topThree={topThreeSpenders} />
-            <SpinHistoryFeed maxItems={5} />
+            
+            {/* 🌟 ซ่อน SpinHistoryFeed ถ้าอยู่ในโหมด Custom */}
+            {mode === "random" && <SpinHistoryFeed maxItems={5} />}
+            
             <NativeAdCard variant="sidebar" />
             <SponsoredTip />
           </aside>
