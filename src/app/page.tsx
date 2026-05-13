@@ -32,6 +32,12 @@ import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime";
 import type { Menu } from "@/src/types";
 import { Footer } from "@/src/components/footer";
 
+// 🌟 Import สำหรับ Custom Wheel Mode
+import { useWheelModeStore } from "@/src/store/useWheelModeStore";
+import { CustomWheel } from "@/src/components/custom-wheel";
+import { CustomWheelInput } from "@/src/components/custom-wheel-input";
+import { CustomResultBanner } from "@/src/components/custom-result-banner";
+
 export default function HomePage() {
   const { t } = useI18n();
   const { toast } = useToast();
@@ -62,6 +68,21 @@ export default function HomePage() {
   const leaderboard = useLeaderboardStore((state) => state.leaderboard);
   const topThreeSpenders = leaderboard.slice(0, 3);
 
+  // 🌟 นำเข้า Zustand State สำหรับโหมดวงล้อ
+  const { mode, customItems } = useWheelModeStore();
+  const [customResult, setCustomResult] = useState<string | null>(null);
+  const [showCustomResult, setShowCustomResult] = useState(false);
+
+  // 🌟 Effect: Reset ทุก State เมื่อ Mode เปลี่ยน (Race condition guard)
+  useEffect(() => {
+    setIsSpinning(false);
+    setCurrentSpinId(0);
+    setLockedMenu(null);
+    setShowResult(false);
+    setCustomResult(null);
+    setShowCustomResult(false);
+  }, [mode]);
+
   const filteredMenus = useMemo(() => {
     return menus.filter((m) => {
       if (filters.nation !== 'all' && m.nation !== filters.nation) return false;
@@ -80,6 +101,10 @@ export default function HomePage() {
 
       if (filters.dessert === 'dessert' && m.category !== 'ของหวาน') return false;
       if (filters.dessert === 'savory' && m.category === 'ของหวาน') return false;
+
+      // Filter ก๋วยเตี๋ยว
+      if (filters.noodle === 'noodle' && !m.name.includes("เส้น") && !m.name.includes("ก๋วยเตี๋ยว") && m.category !== 'noodle') return false;
+      if (filters.noodle === 'not_noodle' && (m.name.includes("เส้น") || m.name.includes("ก๋วยเตี๋ยว") || m.category === 'noodle')) return false;
 
       if (filters.clean === 'clean' && !m.isClean) return false;
       if (filters.clean === 'not_clean' && m.isClean) return false;
@@ -102,11 +127,10 @@ export default function HomePage() {
     }
   }, []);
 
+  // 🌟 Handler สำหรับ Random Mode (ของเดิม)
   const handleSpinStart = useCallback(() => {
-    // 1. สั่งสุ่มเมนูใน Store
     spin();
 
-    // 2. ดึงผลลัพธ์มาเช็ค (ดึงค่า snapshot ล่าสุดหลังจากเรียก spin)
     const currentResult = useMenuStore.getState().resultMenu;
 
     if (!currentResult) {
@@ -118,21 +142,18 @@ export default function HomePage() {
       return;
     }
 
-    // ✅ FIX 3: ล็อคค่าลง State ของ Parent เลย (ลูกจะได้รับค่านิ่งๆ)
     setLockedMenu(currentResult);
     setIsSpinning(true);
     setShowResult(false);
 
-    // ✅ FIX 2: Parent เป็นคนเปลี่ยน spinId เพื่อลั่นไก animation 
     spinIdRef.current += 1;
     setCurrentSpinId(spinIdRef.current);
 
-    // 🔥 OPTIMISTIC UPDATE: อัปเดต Feed ทันที
     const optimisticItem = {
       id: "temp-" + Date.now(),
       userName: user?.user_metadata?.name || "คุณ (You)",
       avatarUrl: user?.user_metadata?.avatar_url || null,
-      menuName: currentResult.name, // ใช้ currentResult ที่เราดึงมาและล็อคไว้
+      menuName: currentResult.name,
       nation: currentResult.nation,
       timestamp: new Date().toISOString(),
     };
@@ -141,7 +162,6 @@ export default function HomePage() {
       return [optimisticItem, ...old].slice(0, 5);
     });
 
-    // 🚀 BACKGROUND SYNC: ยิงขึ้น Database
     logSpin(currentResult.id, currentResult.name, currentResult.nation)
       .then(() => {
         queryClient.invalidateQueries({ queryKey: ["spin-history"] });
@@ -158,6 +178,21 @@ export default function HomePage() {
   const handleCloseResult = useCallback(() => {
     setShowResult(false);
   }, []);
+
+  // 🌟 Handler สำหรับ Custom Mode (ใหม่)
+  const handleCustomSpinStart = () => {
+    if (isSpinning) return;
+    setIsSpinning(true);
+    setCurrentSpinId(Date.now());
+    setShowCustomResult(false);
+    setCustomResult(null);
+  };
+
+  const handleCustomSpinComplete = (result: string) => {
+    setCustomResult(result);
+    setShowCustomResult(true);
+    setIsSpinning(false);
+  };
 
   const handleDonateClick = () => {
     if (isAuthLoading) return;
@@ -184,12 +219,20 @@ export default function HomePage() {
         <div className="mb-6"><BannerAd position="middle" /></div>
 
         <div className="flex flex-col items-start gap-8 lg:flex-row">
+          
+          {/* ซ้าย: แผงควบคุม (Filter หรือ Custom Input) */}
           <aside className="w-full lg:w-72 lg:sticky lg:top-6 shrink-0 space-y-6">
-            <FilterPanel
-              filters={filters}
-              onFiltersChange={setFilters}
-              matchCount={filteredMenus.length}
-            />
+            
+            {/* 🌟 สลับ UI ตามโหมด */}
+            {mode === "random" ? (
+              <FilterPanel
+                filters={filters}
+                onFiltersChange={setFilters}
+                matchCount={filteredMenus.length}
+              />
+            ) : (
+              <CustomWheelInput disabled={isSpinning} />
+            )}
 
             <Button
               onClick={handleDonateClick}
@@ -210,15 +253,28 @@ export default function HomePage() {
             <SponsoredTip />
           </aside>
 
+          {/* ขวา: วงล้อ */}
           <section className="w-full flex flex-1 flex-col items-center justify-center py-4 lg:py-10 lg:sticky lg:top-6 lg:self-start">
-            <MagicWheel
-              disabled={filteredMenus.length === 0}
-              targetMenu={lockedMenu} // 🔒 โยนค่าที่ถูกล็อคให้ลูก
-              onSpinComplete={handleResult}
-              isSpinning={isSpinning}
-              onSpinStart={handleSpinStart} // 🎮 โยนฟังก์ชันให้ลูกลั่นไกกลับมาที่พ่อ
-              spinId={currentSpinId} // 🚀 โยนไกปืนให้ลูก
-            />
+            
+            {/* 🌟 สลับวงล้อตามโหมด */}
+            {mode === "random" ? (
+              <MagicWheel
+                disabled={filteredMenus.length === 0}
+                targetMenu={lockedMenu}
+                onSpinComplete={handleResult}
+                isSpinning={isSpinning}
+                onSpinStart={handleSpinStart}
+                spinId={currentSpinId}
+              />
+            ) : (
+              <CustomWheel
+                items={customItems}
+                isSpinning={isSpinning}
+                spinId={currentSpinId}
+                onSpinStart={handleCustomSpinStart}
+                onSpinComplete={handleCustomSpinComplete}
+              />
+            )}
 
             <p className="mt-6 text-center text-sm font-semibold text-primary max-w-xs leading-relaxed animate-pulse">
             </p>
@@ -227,15 +283,25 @@ export default function HomePage() {
         <Footer />
       </div>
 
-      <ResultBanner
-        menu={lockedMenu} // โชว์ Result จาก lockedMenu จะได้ไม่เพี้ยน
-        visible={showResult}
-        onClose={handleCloseResult}
-      />
+      {/* 🌟 แยกแสดง Banner ตามโหมดให้ชัดเจน (อยู่นอก Grid ป้องกัน Layout ขยับ) */}
+      {mode === "random" && (
+        <ResultBanner
+          menu={lockedMenu}
+          visible={showResult}
+          onClose={handleCloseResult}
+        />
+      )}
+
+      {mode === "custom" && customResult && (
+        <CustomResultBanner
+          value={customResult}
+          visible={showCustomResult}
+          onClose={() => setShowCustomResult(false)}
+        />
+      )}
 
       <FunFactToast />
       <StickyFooterAd />
     </main>
-
   );
 }

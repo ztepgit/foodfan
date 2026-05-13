@@ -1,7 +1,7 @@
 // src/components/header.tsx
 "use client";
 
-import { UtensilsCrossed, LogIn, LogOut, User } from "lucide-react";
+import { UtensilsCrossed, LogIn, LogOut, User, Settings2, Dices, PenTool, Check } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { HallOfFameSheet } from "@/src/components/hall-of-fame-sheet";
 import { LanguageSwitcher } from "@/src/components/language-switcher";
@@ -9,6 +9,13 @@ import { useI18n } from "@/src/i18n/context";
 import Link from "next/link";
 import { useAuth } from "@/src/providers/auth-provider";
 import type { TopSpender } from "@/src/store/donation-queue";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/src/components/ui/dropdown-menu";
+import { useWheelModeStore } from "@/src/store/useWheelModeStore";
 
 interface HeaderProps {
   donators: TopSpender[]; // 🌟 รับค่าเป็น TopSpender[]
@@ -16,7 +23,7 @@ interface HeaderProps {
 
 export function Header({ donators }: HeaderProps) {
   const { t } = useI18n();
-  
+  const { mode, setMode } = useWheelModeStore();
   const { user, isLoading, signOut } = useAuth();
 
   const handleLogout = async () => {
@@ -44,6 +51,25 @@ export function Header({ donators }: HeaderProps) {
       <nav className="flex items-center gap-1 sm:gap-2">
         <LanguageSwitcher />
         <HallOfFameSheet donators={donators} />
+        
+        {/* 🌟 ปุ่มเลือกโหมดวงล้อ (เพิ่มตรงนี้) */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="hidden sm:flex gap-2">
+              <Settings2 className="w-4 h-4" /> โหมดวงล้อ
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem onClick={() => setMode("random")} className="flex items-center justify-between cursor-pointer">
+              <div className="flex items-center gap-2"><Dices className="w-4 h-4" /> สุ่มอาหาร</div>
+              {mode === "random" && <Check className="w-4 h-4 text-emerald-500" />}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setMode("custom")} className="flex items-center justify-between cursor-pointer">
+              <div className="flex items-center gap-2"><PenTool className="w-4 h-4" /> กำหนดเอง</div>
+              {mode === "custom" && <Check className="w-4 h-4 text-emerald-500" />}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         
         {isLoading ? (
           <div className="h-9 w-[100px] animate-pulse rounded-md bg-muted" />
