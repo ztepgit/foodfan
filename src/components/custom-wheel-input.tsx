@@ -5,7 +5,7 @@ import { useWheelModeStore } from "@/src/store/useWheelModeStore";
 import { Input } from "@/src/components/ui/input";
 import { Button } from "@/src/components/ui/button";
 import { Label } from "@/src/components/ui/label";
-import { PenTool, Plus, X } from "lucide-react";
+import { Sparkles, Plus, X, ListTodo } from "lucide-react";
 
 interface CustomWheelInputProps {
   disabled: boolean;
@@ -29,46 +29,74 @@ export function CustomWheelInput({ disabled }: CustomWheelInputProps) {
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm space-y-6">
-      <div className="flex items-center gap-2 border-b border-border/50 pb-4">
-        <PenTool className="h-5 w-5 text-primary" />
-        <h2 className="text-lg font-bold tracking-tight text-foreground">
-          กำหนดรายการเอง
-        </h2>
+      {/* 🌟 Header Section */}
+      <div className="flex flex-col gap-1 border-b border-border/50 pb-4">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-blue-500" />
+          <h2 className="text-lg font-bold tracking-tight text-foreground">
+            สร้างวงล้อของคุณเอง
+          </h2>
+        </div>
+        <p className="text-xs text-muted-foreground font-medium">
+          ใช้สุ่มชื่อเพื่อน, รางวัล, หรืออะไรก็ได้บนโลกนี้!
+        </p>
       </div>
 
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Label>เพิ่มตัวเลือก ({customItems.length}/30)</Label>
+      <div className="space-y-5">
+        {/* 🌟 Input Section */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label className="text-sm font-semibold">รายการที่จะสุ่ม</Label>
+            <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+              {customItems.length} / 30
+            </span>
+          </div>
           <div className="flex gap-2">
             <Input
               value={draftInput}
               onChange={(e) => setDraftInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="พิมพ์ชื่ออาหาร..."
+              placeholder="เช่น ใครจ่ายค่าข้าว, ไปเที่ยวไหนดี..."
               disabled={disabled || customItems.length >= 30}
-              className="flex-1"
+              className="flex-1 border-border/80 focus-visible:ring-blue-500"
             />
             <Button 
               onClick={handleAdd} 
               disabled={!draftInput.trim() || disabled || customItems.length >= 30}
               size="icon"
+              className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
             >
               <Plus className="h-4 w-4" />
             </Button>
           </div>
         </div>
 
-        <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+        {/* 🌟 List Section */}
+        <div className="space-y-2.5 max-h-[320px] overflow-y-auto pr-2 custom-scrollbar">
           {customItems.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">ยังไม่มีตัวเลือก กรุณาเพิ่มด้านบน</p>
+            <div className="flex flex-col items-center justify-center py-8 text-center bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-dashed border-border">
+              <ListTodo className="h-8 w-8 text-muted-foreground/50 mb-2" />
+              <p className="text-sm text-muted-foreground font-medium">ยังไม่มีรายการ</p>
+              <p className="text-xs text-muted-foreground/70 mt-1">พิมพ์และกด + เพื่อเพิ่มตัวเลือก</p>
+            </div>
           ) : (
             customItems.map((item, index) => (
-              <div key={index} className="flex items-center justify-between bg-muted/50 p-2 px-3 rounded-md border border-border/50">
-                <span className="text-sm truncate pr-2 font-medium">{item}</span>
+              <div 
+                key={index} 
+                className="flex items-center justify-between bg-card p-2.5 px-3 rounded-xl border border-border shadow-sm transition-all hover:border-blue-500/30 group"
+              >
+                <div className="flex items-center gap-3 overflow-hidden">
+                  <span className="flex items-center justify-center bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-bold w-6 h-6 rounded-full shrink-0">
+                    {index + 1}
+                  </span>
+                  <span className="text-sm truncate font-medium text-foreground">
+                    {item}
+                  </span>
+                </div>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-6 w-6 text-muted-foreground hover:text-destructive shrink-0"
+                  className="h-7 w-7 text-muted-foreground hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/30 shrink-0 transition-colors rounded-full"
                   onClick={() => removeCustomItem(index)}
                   disabled={disabled}
                 >
