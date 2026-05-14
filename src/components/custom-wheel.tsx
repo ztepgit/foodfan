@@ -164,9 +164,8 @@ export function CustomWheel({
         }, 300);
 
       } finally {
-        setTimeout(() => {
-          isAnimatingRef.current = false;
-        }, 1200); 
+        // 🌟 แก้ไข: Reset isAnimatingRef.current ทันที เพื่อป้องกัน Deadlock
+        isAnimatingRef.current = false;
       }
     };
 

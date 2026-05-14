@@ -1,7 +1,7 @@
 // src/components/result-banner.tsx
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent } from "@/src/components/ui/card";
 import { Button } from "@/src/components/ui/button";
@@ -10,6 +10,7 @@ import { Flame, Zap, CheckCircle2, X, MapPin, DollarSign, UtensilsCrossed } from
 import { useI18n } from "@/src/i18n/context";
 import type { Menu } from "@/src/types";
 import { useCurrency } from "@/src/hooks/use-currency"; 
+import { soundManager } from "@/src/lib/sound-manager"; // 🌟 เพิ่ม import soundManager
 
 interface ResultBannerProps {
   menu: Menu | null;
@@ -87,6 +88,15 @@ export function ResultBanner({
   const { t, getCuisineName, language } = useI18n(); 
   const { formatPrice } = useCurrency(); 
 
+  // 🌟 Logic การเล่นเสียงแบบ Safe (ป้องกัน StrictMode และ Race Condition)
+  const prevVisible = useRef(visible);
+  useEffect(() => {
+    if (visible && !prevVisible.current) {
+      soundManager.play("dingdong");
+    }
+    prevVisible.current = visible;
+  }, [visible]);
+
   if (!menu) return null;
 
   const nationLabel = getCuisineName(menu.nation);
@@ -94,7 +104,7 @@ export function ResultBanner({
   const bannerColor = BANNER_COLORS[randomColorIndex];
 
   const handleFindRestaurant = () => {
-    window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(menu.name)}+ใกล้ฉัน`, '_blank');
+    window.open(`http://googleusercontent.com/maps.google.com/?q=${encodeURIComponent(menu.name)}+ใกล้ฉัน`, '_blank');
   };
 
   return (
@@ -165,7 +175,7 @@ export function ResultBanner({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.4 }}
-                  className="mt-1 text-center text-3xl font-bold text-card text-balance line-clamp-2" // 👈 เพิ่ม line-clamp-2 เผื่อชื่อเมนูยาวมาก
+                  className="mt-1 text-center text-3xl font-bold text-card text-balance line-clamp-2"
                 >
                   {menu.name}
                 </motion.h2>
@@ -226,7 +236,6 @@ export function ResultBanner({
                   transition={{ delay: 0.65 }}
                   className="flex flex-col gap-2 mt-2"
                 >
-                  {/* 🌟 1. ปรับปรุงปุ่มหาร้านใกล้ฉัน ให้ตัดคำยาวๆ ด้วย truncate */}
                   <Button
                     onClick={handleFindRestaurant}
                     className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-base py-6 shadow-md transition-transform hover:scale-[1.02] flex items-center overflow-hidden"

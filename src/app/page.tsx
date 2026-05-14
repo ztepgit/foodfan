@@ -38,6 +38,8 @@ import { CustomWheel } from "@/src/components/custom-wheel";
 import { CustomWheelInput } from "@/src/components/custom-wheel-input";
 import { CustomResultBanner } from "@/src/components/custom-result-banner";
 
+import { soundManager } from "@/src/lib/sound-manager";
+
 export default function HomePage() {
   const { t } = useI18n();
   const { toast } = useToast();
@@ -206,6 +208,17 @@ export default function HomePage() {
     }
   };
 
+  useEffect(() => {
+    // Preload ไฟล์เสียงเตรียมไว้
+    soundManager.preload("dingdong", "/sounds/dingdong.mp3");
+
+    const hasVisited = sessionStorage.getItem("has_visited");
+    if (!hasVisited) {
+      incrementVisit().catch(console.error);
+      sessionStorage.setItem("has_visited", "true");
+    }
+  }, []);
+
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-6xl px-4 pb-12">
@@ -219,10 +232,10 @@ export default function HomePage() {
         <div className="mb-6"><BannerAd position="middle" /></div>
 
         <div className="flex flex-col items-start gap-8 lg:flex-row">
-          
+
           {/* ซ้าย: แผงควบคุม (Filter หรือ Custom Input) */}
           <aside className="w-full lg:w-72 lg:sticky lg:top-6 shrink-0 space-y-6">
-            
+
             {/* 🌟 สลับ UI ตามโหมด */}
             {mode === "random" ? (
               <FilterPanel
@@ -248,17 +261,17 @@ export default function HomePage() {
             </Button>
 
             <TopSpendersPodium topThree={topThreeSpenders} />
-            
+
             {/* 🌟 ซ่อน SpinHistoryFeed ถ้าอยู่ในโหมด Custom */}
             {mode === "random" && <SpinHistoryFeed maxItems={5} />}
-            
+
             <NativeAdCard variant="sidebar" />
             <SponsoredTip />
           </aside>
 
           {/* ขวา: วงล้อ */}
           <section className="w-full flex flex-1 flex-col items-center justify-center py-4 lg:py-10 lg:sticky lg:top-6 lg:self-start">
-            
+
             {/* 🌟 สลับวงล้อตามโหมด */}
             {mode === "random" ? (
               <MagicWheel
