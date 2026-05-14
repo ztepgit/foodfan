@@ -185,7 +185,11 @@ export default function HomePage() {
   const handleCustomSpinStart = useCallback(() => {
     if (isSpinning) return;
     setIsSpinning(true);
-    setCurrentSpinId(Date.now());
+    
+    // 🌟 เปลี่ยนจาก Date.now() เป็น Counter เพื่อหลีกเลี่ยงการได้ ID ซ้ำกันในเสี้ยววินาที
+    spinIdRef.current += 1;
+    setCurrentSpinId(spinIdRef.current);
+    
     setShowCustomResult(false);
     setCustomResult(null);
   }, [isSpinning]);

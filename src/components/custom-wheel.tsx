@@ -53,7 +53,6 @@ export function CustomWheel({
     ctx.clearRect(0, 0, displaySize, displaySize);
 
     if (items.length === 0) {
-      // วาดวงล้อว่างเปล่า
       ctx.beginPath();
       ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
       ctx.fillStyle = "#1e293b";
@@ -86,13 +85,11 @@ export function CustomWheel({
       ctx.font = `500 ${radius * 0.1}px sans-serif`; 
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
-      // ตัดข้อความถ้ายาวไป
       const text = items[i].length > 12 ? items[i].substring(0, 10) + '..' : items[i];
       ctx.fillText(text, radius * 0.85, 0);
       ctx.restore();
     }
 
-    // ขอบและแกนกลาง
     const gradient = ctx.createLinearGradient(0, 0, displaySize, displaySize);
     gradient.addColorStop(0, "#3b82f6"); 
     gradient.addColorStop(1, "#10b981"); 
@@ -132,7 +129,6 @@ export function CustomWheel({
       isAnimatingRef.current = true;
       controls.stop(); 
 
-      // สุ่มผู้ชนะในฝั่ง Client เลย (เพราะ Custom Mode ไม่มีการตรวจ Security Backend)
       const winnerIndex = Math.floor(Math.random() * items.length);
       const winnerItem = items[winnerIndex];
 
@@ -163,8 +159,11 @@ export function CustomWheel({
           }, 700); 
         }, 300);
 
+      } catch (e) {
+        // 🌟 Safe Fallback: กรณี Framer Motion ขัดข้อง/โดนขัดจังหวะ ให้บังคับ Unlock
+        onSpinComplete(winnerItem);
       } finally {
-        // 🌟 แก้ไข: Reset isAnimatingRef.current ทันที เพื่อป้องกัน Deadlock
+        // 🌟 แก้ไข: Reset ทันที ไม่มี setTimeout ตาม Requirement
         isAnimatingRef.current = false;
       }
     };
@@ -182,7 +181,6 @@ export function CustomWheel({
   return (
     <div className="flex flex-col items-center gap-8 w-full max-w-[360px] mx-auto relative">
       <div className="relative w-full aspect-square flex justify-center items-center rounded-full">
-        {/* Pointer */}
         <div className="absolute -top-4 left-1/2 z-30 -translate-x-1/2 flex flex-col items-center drop-shadow-[0_0_12px_rgba(59,130,246,0.8)]">
           <div className="w-2.5 h-2.5 rounded-full bg-white mb-0.5 shadow-[0_0_10px_#fff]" />
           <svg width="20" height="24" viewBox="0 0 20 24" fill="none" xmlns="http://www.w3.org/2000/svg">
