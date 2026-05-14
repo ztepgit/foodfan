@@ -1,7 +1,7 @@
 // src/components/hall-of-fame-sheet.tsx
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Dialog,
@@ -21,6 +21,7 @@ import { useCurrency } from "@/src/hooks/use-currency";
 import { searchDonators } from "@/src/lib/search-donators";
 import type { TopSpender } from "@/src/store/donation-queue";
 import { useDebounce } from "@/src/hooks/use-debounce";
+import { soundManager } from "@/src/lib/sound-manager";
 
 interface HallOfFameSheetProps {
   donators: TopSpender[];
@@ -57,12 +58,18 @@ function useRankBadge() {
 
 export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProps) {
   const { t } = useI18n();
-  console.log("DONATOR SAMPLE", donators[0]);
   const { formatPrice } = useCurrency();
   const getRankBadge = useRankBadge();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+  
+  // 🌟 ใช้ useRef เพื่อป้องกันเสียงเล่นซ้ำซ้อนจาก React StrictMode
+  const hasPlayedRef = useRef(false);
+
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open);
+  };
 
   // 🌟 หน่วงเวลาการค้นหา 500ms ป้องกัน API โหลดหนัก
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
@@ -83,7 +90,7 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
       return { ...donator, rank: currentRank };
     });
 
-    return ranked.filter(d => d.rank <= 100);
+    return ranked.filter((d) => d.rank <= 100);
   }, [donators]);
 
   // 🌟 2. ข้อมูลค้นหา: ดึงผ่าน API แยกเฉพาะตอนที่พิมพ์ค้นหา
@@ -99,6 +106,12 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
   useEffect(() => {
     if (isOpen) {
+      // 🌟 เล่นเสียงอย่างปลอดภัย ป้องกัน Double play
+      if (!hasPlayedRef.current) {
+        hasPlayedRef.current = true;
+        soundManager.play("goodResult");
+      }
+
       const timer = setTimeout(() => {
         confetti({
           particleCount: 150,
@@ -111,11 +124,13 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
       return () => clearTimeout(timer);
     } else {
       setSearchQuery("");
+      // 🌟 Reset flag เมื่อปิด Modal
+      hasPlayedRef.current = false;
     }
   }, [isOpen]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {children || (
           <Button variant="ghost" size="sm" className="gap-2">
@@ -153,75 +168,88 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
         <ScrollArea className="flex-1 p-6 pt-2 max-h-[50vh] sm:max-h-[60vh] overflow-y-auto pr-4" type="always">
           <div className="space-y-1">
-
             {isSearching && isSearchingLoading && (
               <div className="py-6 text-center text-sm font-medium text-muted-foreground animate-pulse">
                 กำลังค้นหาผู้สนับสนุน...
               </div>
             )}
 
-            {!isSearchingLoading && displayDonators.map((donator) => {
-              // ✅ ใช้ rank จาก Data ล้วนๆ ไม่มีการคำนวณใหม่
-              const rank = donator.rank as number;
-              const isTopThree = rank > 0 && rank <= 3;
-              const isLargeRank = rank >= 101;
+            {!isSearchingLoading &&
+              displayDonators.map((donator) => {
+                // ✅ ใช้ rank จาก Data ล้วนๆ ไม่มีการคำนวณใหม่
+                const rank = donator.rank as number;
+                const isTopThree = rank > 0 && rank <= 3;
+                const isLargeRank = rank >= 101;
 
-              return (
-                <div
-                  key={donator.userId}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${isTopThree
-                    ? "bg-secondary/10 hover:bg-secondary/15"
-                    : "hover:bg-muted/50"
-                    }`}
-                >
-                  {!isLargeRank && (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground border border-border/40">
-                      {rank}
-                    </div>
-                  )}
-
+                return (
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${donator.avatarUrl ? "" :
-                        (rank === 1) ? "bg-secondary text-secondary-foreground" :
-                          (rank === 2) ? "bg-slate-400 text-white" :
-                            (rank === 3) ? "bg-amber-700 text-white" : "bg-muted text-foreground"
-                      }`}
+                    key={donator.userId}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${
+                      isTopThree
+                        ? "bg-secondary/10 hover:bg-secondary/15"
+                        : "hover:bg-muted/50"
+                    }`}
                   >
-                    {donator.avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={donator.avatarUrl} alt={donator.name} className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="text-sm font-bold">
-                        {donator.name ? donator.name.charAt(0).toUpperCase() : "?"}
-                      </span>
+                    {!isLargeRank && (
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground border border-border/40">
+                        {rank}
+                      </div>
                     )}
-                  </div>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="truncate font-medium text-foreground flex items-center gap-1">
-                        {donator.name || "Anonymous"}
-                        {donator.emoji && <span>{donator.emoji}</span>}
-                      </p>
-                      {getRankIcon(rank)}
-                      {isLargeRank && (
-                        <span className="inline-flex w-fit shrink-0 items-center rounded-full border border-border/50 bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-                          #{rank.toLocaleString()}
+                    <div
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${
+                        donator.avatarUrl
+                          ? ""
+                          : rank === 1
+                          ? "bg-secondary text-secondary-foreground"
+                          : rank === 2
+                          ? "bg-slate-400 text-white"
+                          : rank === 3
+                          ? "bg-amber-700 text-white"
+                          : "bg-muted text-foreground"
+                      }`}
+                    >
+                      {donator.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={donator.avatarUrl}
+                          alt={donator.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-sm font-bold">
+                          {donator.name ? donator.name.charAt(0).toUpperCase() : "?"}
                         </span>
                       )}
                     </div>
-                    {/* 🌟 โชว์ Badge ได้เสมอ เพราะมันคือ Rank จริงๆ แล้ว */}
-                    <div className="mt-0.5">{getRankBadge(rank)}</div>
-                  </div>
 
-                  <p
-                    className={`shrink-0 font-semibold ${isTopThree ? "text-secondary" : "text-muted-foreground"}`}
-                  >
-                    {formatPrice(donator.totalAmount || 0)}
-                  </p>
-                </div>
-              );
-            })}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate font-medium text-foreground flex items-center gap-1">
+                          {donator.name || "Anonymous"}
+                          {donator.emoji && <span>{donator.emoji}</span>}
+                        </p>
+                        {getRankIcon(rank)}
+                        {isLargeRank && (
+                          <span className="inline-flex w-fit shrink-0 items-center rounded-full border border-border/50 bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                            #{rank.toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+                      {/* 🌟 โชว์ Badge ได้เสมอ เพราะมันคือ Rank จริงๆ แล้ว */}
+                      <div className="mt-0.5">{getRankBadge(rank)}</div>
+                    </div>
+
+                    <p
+                      className={`shrink-0 font-semibold ${
+                        isTopThree ? "text-secondary" : "text-muted-foreground"
+                      }`}
+                    >
+                      {formatPrice(donator.totalAmount || 0)}
+                    </p>
+                  </div>
+                );
+              })}
 
             {!isSearchingLoading && displayDonators.length === 0 && (
               <div className="py-8 text-center text-muted-foreground">

@@ -24,6 +24,7 @@ class SoundManager {
         if (!audio) {
             const soundMap: Record<string, string> = {
                 dingdong: "/sounds/dingdong.mp3",
+                goodResult: "/sounds/good-result.mp3",
                 // สามารถเพิ่ม mapping เสียงอื่นๆ ในอนาคตได้ที่นี่
             };
 
