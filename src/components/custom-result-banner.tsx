@@ -1,11 +1,11 @@
 // src/components/custom-result-banner.tsx
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/src/components/ui/button";
 import { RefreshCw } from "lucide-react";
-import { soundManager } from "@/src/lib/sound-manager"; // 🌟 เพิ่ม import soundManager
+import { soundManager } from "@/src/lib/sound-manager";
 
 interface CustomResultBannerProps {
   value: string;
@@ -13,21 +13,90 @@ interface CustomResultBannerProps {
   onClose: () => void;
 }
 
-export function CustomResultBanner({ value, visible, onClose }: CustomResultBannerProps) {
-  const prevVisible = useRef(visible); // 🌟 ใช้ useRef เพื่อแทร็กสถานะก่อนหน้า
+interface ConfettiPiece {
+  left: number;
+  delay: number;
+  duration: number;
+  size: number;
+  color: string;
+  rotation: number;
+}
 
-  // 🌟 Logic การเล่นเสียงแบบ Safe (ป้องกัน StrictMode และ Race Condition)
+function seededRandom(seed: number): number {
+  const x = Math.sin(seed) * 10000;
+  return x - Math.floor(x);
+}
+
+function generateConfettiPieces(): ConfettiPiece[] {
+  const colors = ["#E84855", "#F9A620", "#2EC4B6", "#3185FC", "#FF6B9D"];
+  return Array.from({ length: 40 }, (_, i) => ({
+    left: seededRandom(i * 7 + 1) * 100,
+    delay: seededRandom(i * 7 + 2) * 0.5,
+    duration: 2 + seededRandom(i * 7 + 3) * 2,
+    size: 6 + seededRandom(i * 7 + 4) * 8,
+    color: colors[i % colors.length],
+    rotation: seededRandom(i * 7 + 5) * 360,
+  }));
+}
+
+function Confetti() {
+  const pieces = useMemo(() => generateConfettiPieces(), []);
+
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {pieces.map((piece, i) => (
+        <motion.div
+          key={i}
+          className="absolute"
+          style={{
+            left: `${piece.left}%`,
+            top: -20,
+            width: piece.size,
+            height: piece.size * 0.6,
+            backgroundColor: piece.color,
+            borderRadius: 2,
+          }}
+          initial={{ y: -20, rotate: 0, opacity: 1 }}
+          animate={{
+            y: 600,
+            rotate: piece.rotation + 720,
+            opacity: [1, 1, 0],
+          }}
+          transition={{
+            duration: piece.duration,
+            delay: piece.delay,
+            ease: "easeIn",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function CustomResultBanner({ value, visible, onClose }: CustomResultBannerProps) {
+
+  // 🌟 ใช้ useRef เพื่อแทร็กว่าเล่นเสียงไปแล้วหรือยัง ป้องกันเสียงดังซ้ำซ้อนจาก React StrictMode
+  const hasPlayedRef = useRef(false);
+
   useEffect(() => {
-    if (visible && !prevVisible.current) {
+    if (visible && !hasPlayedRef.current) {
+      hasPlayedRef.current = true;
       soundManager.play("dingdong");
     }
-    prevVisible.current = visible;
+
+    // Reset กลับเป็น false เมื่อปิด Banner เผื่อสำหรับการสุ่มครั้งถัดไป
+    if (!visible) {
+      hasPlayedRef.current = false;
+    }
   }, [visible]);
 
   return (
     <AnimatePresence>
       {visible && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
+          {/* 🌟 เพิ่ม Confetti ตรงนี้ */}
+          <Confetti />
+          
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
