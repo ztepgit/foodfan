@@ -160,10 +160,8 @@ export function CustomWheel({
         }, 300);
 
       } catch (e) {
-        // 🌟 Safe Fallback: กรณี Framer Motion ขัดข้อง/โดนขัดจังหวะ ให้บังคับ Unlock
         onSpinComplete(winnerItem);
       } finally {
-        // 🌟 แก้ไข: Reset ทันที ไม่มี setTimeout ตาม Requirement
         isAnimatingRef.current = false;
       }
     };
@@ -213,11 +211,20 @@ export function CustomWheel({
         onClick={handleStartClick}
         disabled={isSpinning || items.length === 0}
         size="lg"
-        className="relative w-full h-16 rounded-2xl overflow-hidden group transition-transform active:scale-[0.98] disabled:opacity-60 border-0"
+        className="relative w-full h-16 rounded-2xl overflow-hidden group transition-transform active:scale-[0.98] disabled:opacity-60 disabled:hover:scale-100 disabled:cursor-not-allowed border-0"
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-teal-500 to-emerald-500 animate-gradient" />
-        <span className="relative z-10 text-xl font-bold text-white tracking-wide flex items-center justify-center gap-2">
-          {isSpinning ? "กำลังสุ่ม..." : items.length === 0 ? "กรุณาเพิ่มรายการ" : "เริ่มสุ่ม"}
+        {/* 🌟 ปรับแต่ง CSS สีวิ่งตรงนี้ */}
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-teal-500 to-blue-600 bg-[length:200%_auto] animate-gradient" />
+        <div className="absolute inset-0 opacity-0 group-hover:opacity-20 transition-opacity bg-gradient-to-b from-white to-transparent" />
+        
+        <span className="relative z-10 text-xl font-bold text-white tracking-wide drop-shadow-sm flex items-center justify-center gap-2">
+          {isSpinning ? (
+            <>กำลังสุ่ม<span className="animate-pulse">...</span></>
+          ) : items.length === 0 ? (
+            <>กรุณาเพิ่มรายการ</>
+          ) : (
+            <>เริ่มสุ่ม</>
+          )}
         </span>
       </Button>
     </div>
