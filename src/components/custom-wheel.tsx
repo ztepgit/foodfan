@@ -5,6 +5,9 @@ import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { motion, useAnimation, AnimatePresence } from "framer-motion";
 import { Button } from "@/src/components/ui/button";
 
+// 🌟 Import Server Action ใหม่
+import { logCustomSpin } from "@/src/app/actions/custom-spin";
+
 interface CustomWheelProps {
   items: string[];
   isSpinning: boolean;
@@ -23,9 +26,9 @@ export function CustomWheel({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controls = useAnimation();
   const currentRotationRef = useRef(0);
-  
+
   const isAnimatingRef = useRef(false);
-  const lastHandledSpinRef = useRef<number>(0); 
+  const lastHandledSpinRef = useRef<number>(0);
 
   const [showLocalReveal, setShowLocalReveal] = useState(false);
   const [isCooldown, setIsCooldown] = useState(false);
@@ -48,7 +51,7 @@ export function CustomWheel({
 
     const centerX = displaySize / 2;
     const centerY = displaySize / 2;
-    const radius = displaySize / 2 - 8; 
+    const radius = displaySize / 2 - 8;
 
     ctx.clearRect(0, 0, displaySize, displaySize);
 
@@ -61,8 +64,8 @@ export function CustomWheel({
     }
 
     const anglePerSegment = (Math.PI * 2) / segmentCount;
-    const sliceEven = "#1e293b"; 
-    const sliceOdd = "#0f172a";  
+    const sliceEven = "#1e293b";
+    const sliceOdd = "#0f172a";
 
     for (let i = 0; i < segmentCount; i++) {
       const startAngle = i * anglePerSegment;
@@ -81,8 +84,8 @@ export function CustomWheel({
       ctx.save();
       ctx.translate(centerX, centerY);
       ctx.rotate(startAngle + anglePerSegment / 2);
-      ctx.fillStyle = "#e2e8f0"; 
-      ctx.font = `500 ${radius * 0.1}px sans-serif`; 
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = `500 ${radius * 0.1}px sans-serif`;
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
       const text = items[i].length > 12 ? items[i].substring(0, 10) + '..' : items[i];
@@ -91,8 +94,8 @@ export function CustomWheel({
     }
 
     const gradient = ctx.createLinearGradient(0, 0, displaySize, displaySize);
-    gradient.addColorStop(0, "#3b82f6"); 
-    gradient.addColorStop(1, "#10b981"); 
+    gradient.addColorStop(0, "#3b82f6");
+    gradient.addColorStop(1, "#10b981");
     ctx.beginPath();
     ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
     ctx.strokeStyle = gradient;
@@ -101,7 +104,7 @@ export function CustomWheel({
 
     ctx.beginPath();
     ctx.arc(centerX, centerY, radius * 0.18, 0, Math.PI * 2);
-    ctx.fillStyle = "#020617"; 
+    ctx.fillStyle = "#020617";
     ctx.fill();
     ctx.strokeStyle = "rgba(59, 130, 246, 0.4)";
     ctx.lineWidth = 2;
@@ -127,7 +130,7 @@ export function CustomWheel({
 
       lastHandledSpinRef.current = spinId;
       isAnimatingRef.current = true;
-      controls.stop(); 
+      controls.stop();
 
       const winnerIndex = Math.floor(Math.random() * items.length);
       const winnerItem = items[winnerIndex];
@@ -135,13 +138,13 @@ export function CustomWheel({
       const winnerCenterAngle = winnerIndex * segmentAngle + segmentAngle / 2;
       let targetAngle = 270 - winnerCenterAngle;
       while (targetAngle < 0) targetAngle += 360;
-      
+
       const fullSpins = 5 + Math.floor(Math.random() * 3);
       const currentNormalized = currentRotationRef.current % 360;
-      
+
       let additionalRotation = targetAngle - currentNormalized;
       while (additionalRotation < 0) additionalRotation += 360;
-      
+
       const totalRotation = currentRotationRef.current + (fullSpins * 360) + additionalRotation;
 
       try {
@@ -151,17 +154,21 @@ export function CustomWheel({
         });
 
         currentRotationRef.current = totalRotation;
-        
+
+        // 🌟 บันทึก event ลง custom table (Fire & Forget เพื่อไม่ให้ UI สะดุด)
+        logCustomSpin().catch(console.error);
+
         setTimeout(() => {
           setShowLocalReveal(true);
           setTimeout(() => {
             onSpinComplete(winnerItem);
-          }, 700); 
+          }, 700);
         }, 300);
 
       } catch (e) {
         onSpinComplete(winnerItem);
       } finally {
+        // Reset flag ให้สุ่มต่อได้ทันที ป้องกันอาการ Deadlock
         isAnimatingRef.current = false;
       }
     };
@@ -172,7 +179,7 @@ export function CustomWheel({
   const handleStartClick = () => {
     if (isSpinning || items.length === 0 || isCooldown) return;
     setIsCooldown(true);
-    onSpinStart(); 
+    onSpinStart();
     setTimeout(() => setIsCooldown(false), 1000);
   };
 
@@ -182,11 +189,11 @@ export function CustomWheel({
         <div className="absolute -top-4 left-1/2 z-30 -translate-x-1/2 flex flex-col items-center drop-shadow-[0_0_12px_rgba(59,130,246,0.8)]">
           <div className="w-2.5 h-2.5 rounded-full bg-white mb-0.5 shadow-[0_0_10px_#fff]" />
           <svg width="20" height="24" viewBox="0 0 20 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M10 24L0 0H20L10 24Z" fill="url(#pointer-grad-custom)"/>
+            <path d="M10 24L0 0H20L10 24Z" fill="url(#pointer-grad-custom)" />
             <defs>
               <linearGradient id="pointer-grad-custom" x1="10" y1="0" x2="10" y2="24" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#34d399" /> 
-                <stop offset="1" stopColor="#3b82f6" /> 
+                <stop stopColor="#34d399" />
+                <stop offset="1" stopColor="#3b82f6" />
               </linearGradient>
             </defs>
           </svg>
@@ -196,7 +203,7 @@ export function CustomWheel({
 
         <motion.div
           animate={controls}
-          initial={{ rotate: currentRotationRef.current }} 
+          initial={{ rotate: currentRotationRef.current }}
           className={`relative w-full h-full transition-all duration-700 ease-out ${showLocalReveal ? 'scale-95 blur-[3px] opacity-40' : 'scale-100 blur-0 opacity-100'}`}
         >
           <canvas
@@ -213,10 +220,10 @@ export function CustomWheel({
         size="lg"
         className="relative w-full h-16 rounded-2xl overflow-hidden group transition-transform active:scale-[0.98] disabled:opacity-60 disabled:hover:scale-100 disabled:cursor-not-allowed border-0"
       >
-        {/* 🌟 ปรับแต่ง CSS สีวิ่งตรงนี้ */}
+        {/* 🌟 Background Gradient อนิเมชันโทนสีฟ้า */}
         <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-teal-500 to-blue-600 bg-[length:200%_auto] animate-gradient" />
         <div className="absolute inset-0 opacity-0 group-hover:opacity-20 transition-opacity bg-gradient-to-b from-white to-transparent" />
-        
+
         <span className="relative z-10 text-xl font-bold text-white tracking-wide drop-shadow-sm flex items-center justify-center gap-2">
           {isSpinning ? (
             <>กำลังสุ่ม<span className="animate-pulse">...</span></>
