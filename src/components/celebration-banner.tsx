@@ -113,8 +113,8 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
           </motion.div>
 
           {/* Watermark - ปรับเป็นสีทองจางๆ */}
-          <div className="mt-8 pt-4 border-t border-yellow-200 dark:border-yellow-900/50">
-            <p className="text-[10px] font-bold text-yellow-500/80 uppercase tracking-widest">
+          <div className="mt-8 pt-4 border-t border-yellow-300 dark:border-yellow-900/50">
+            <p className="text-[10px] font-bold text-yellow-500 uppercase tracking-widest">
               Powered by Foodfann
             </p>
           </div>
@@ -145,7 +145,7 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
           disabled={isSaving}
           className="w-full h-12 text-slate-500 hover:text-slate-800 font-medium"
         >
-          <ArrowLeft className="w-4 h-4 mr-2" /> กลับไปหน้าหลัก
+          <ArrowLeft className="w-4 h-4 mr-2" /> กลับไปดูผลงาน
         </Button>
       </motion.div>
 
