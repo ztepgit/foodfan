@@ -6,35 +6,53 @@ import { stats, spinLogs, onlineUsers } from "@/src/db/schema";
 import { sql, eq } from "drizzle-orm";
 
 export async function getLiveStats() {
-  // 1. ดึงสถิติสะสมจากตาราง stats (Persistent Data - ไม่รีเซ็ต)
-  const globalStat = await db.query.stats.findFirst({
-    where: eq(stats.id, "global"),
-  });
+  try {
+    // 🌟 ใช้ Promise.all ยิง 3 Query พร้อมกันเพื่อ Performance ที่ดีที่สุด
+    const [globalStat, todaySpinsResult, activeUsersResult] = await Promise.all([
+      // 1. ดึงสถิติสะสมจากตาราง stats (Persistent Data - ไม่รีเซ็ต)
+      db.query.stats.findFirst({
+        where: eq(stats.id, "global"),
+      }),
 
-  // 2. ดึงยอดการสุ่มของวันนี้ (ใช้ Drizzle แทน Supabase Client เพื่อความเร็วและเป็นมาตรฐานเดียวกัน)
-  const todaySpinsResult = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(spinLogs)
-    .where(sql`created_at >= date_trunc('day', now())`);
+      // 2. ดึงยอดการสุ่มของวันนี้ (ใช้ raw SQL ผ่าน Drizzle เพื่อจับรวม 2 ตารางให้จบใน Query เดียว)
+      db.execute(sql`
+        SELECT (
+          (SELECT COUNT(*) FROM spin_logs WHERE created_at >= date_trunc('day', now())) +
+          (SELECT COUNT(*) FROM custom_spin_events WHERE created_at >= date_trunc('day', now()))
+        ) as count
+      `),
 
-  const todaySpins = Number(todaySpinsResult[0]?.count || 0);
+      // 3. 🔥 นับคนออนไลน์จริง (Real Active Users) จากตาราง onlineUsers (ภายใน 60 วิ)
+      db.select({ count: sql<number>`count(*)` })
+        .from(onlineUsers)
+        .where(sql`last_seen > now() - interval '60 seconds'`)
+    ]);
 
-  // 3. 🔥 นับคนออนไลน์จริง (Real Active Users) จากตาราง onlineUsers (ภายใน 60 วิ)
-  const activeUsersResult = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(onlineUsers)
-    .where(sql`last_seen > now() - interval '60 seconds'`);
+    // 🌟 แก้ไขตรงนี้: เลี่ยง Type Error ด้วยการแปลงเป็น any ก่อนตรวจสอบ property rows
+    const rawResult: any = todaySpinsResult;
+    const todaySpinsRows = rawResult.rows ?? rawResult;
+    const todaySpins = Number(todaySpinsRows[0]?.count || 0);
 
-  const realOnlineCount = Number(activeUsersResult[0]?.count || 0);
+    const realOnlineCount = Number(activeUsersResult[0]?.count || 0);
 
-  return {
-    // ใช้ค่าจาก DB ถ้าไม่มีให้ใช้ค่าเริ่มต้นที่สมจริง (Base Seed)
-    totalVisits: globalStat?.totalVisits ?? 2843,
-    totalSpins: globalStat?.totalSpins ?? 1762,
-    todaySpins,
-    // 🌟 พระเอกของเรา: ยืนพื้น 86 คน + จำนวนผู้ใช้ออนไลน์จริงๆ จากระบบ Heartbeat
-    activeUsers: 86 + realOnlineCount, 
-  };
+    return {
+      // ใช้ค่าจาก DB ถ้าไม่มีให้ใช้ค่าเริ่มต้นที่สมจริง (Base Seed)
+      totalVisits: globalStat?.totalVisits ?? 2843,
+      totalSpins: globalStat?.totalSpins ?? 1762,
+      todaySpins,
+      // 🌟 พระเอกของเรา: ยืนพื้น 86 คน + จำนวนผู้ใช้ออนไลน์จริงๆ จากระบบ Heartbeat
+      activeUsers: 86 + realOnlineCount, 
+    };
+  } catch (error) {
+    console.error("Error fetching live stats:", error);
+    // Fallback ปลอดภัยเมื่อ Database มีปัญหา
+    return {
+      totalVisits: 2843,
+      totalSpins: 1762,
+      todaySpins: 0,
+      activeUsers: 86,
+    };
+  }
 }
 
 /**
