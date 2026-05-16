@@ -44,13 +44,13 @@ async function seed() {
             .insert(stats)
             .values({
                 id: "global",
-                totalVisits: 2843,
+                totalVisits: 2844,
                 totalSpins: 1762,
             })
             .onConflictDoUpdate({
                 target: stats.id,
                 set: {
-                    totalVisits: 2843,
+                    totalVisits: 2844,
                     totalSpins: 1762,
                     updatedAt: new Date(),
                 },
@@ -59,22 +59,25 @@ async function seed() {
         // ==========================================
         // 👥 STEP 3: สร้าง Fake Users & Payments
         // ==========================================
-        const amounts = [5, 9, 10, 20, 22, 25, 40, 48, 50,80,100];
+        const amounts = [5, 9, 10, 20, 22, 40, 50, 80,];
         const fakeNames = [
-            "Nok", "Beam", "Ploy", "Game", "Mild", "Bank", "Fah", "Ice", "Tee", "Boss",
-            "June", "Nine", "Jerry Freeman", "Morgan Wang", "Alice Chen", "อิซากิคริทุกดอก",
-            "Kittipong", "Mew", "Nat", "Jane", "สมหมาย สายเบิร์น", "David G.", "Ken", "Toey",
-            "Sarah Connor", "ชิโด้ลูกพ่อ", "Earth", "Mint", "Ohm", "Mike", "Alex", "Pop",
-            "Mook", "May", "Bell", "Nan", "ไคเซอร์อิมแพ็ค", "New", "Nut", "Baitoey", "Fern", "Fon",
-            "Aom", "Ann", "Phet", "Poom", "Sun", "Sky", "Win", "Mac", "Peak", "Pun",
-            "อิโตชิ ริน", "James", "Art", "Big", "Boy", "Dear", "Don", "Eve", "เซี่ยเหลียน", "ฮวาเฉิง",
-            "John D.", "สวรรค์ประทานพร", "Human Moke", "Emily W.", "Michael G.", "William", "Mary", "Patricia",
-            "Thomas", "Jennifer", "ไก่ย่างบางตาล", "Elizabeth", "Chris T.", "Linda G.", "Matthew", "ม่วนจอยคอยลาส",
-            "Anthony", "Susan", "บาจิระ", "เมจปากแจ๋ว", "แครี่ขี้ตกใจ", "แจมินชินแล้ว", "Yang Yang", "Zhao Min",
-            "Huang Lei", "เกิดมาเพื่อคูลดาวน์", "โรมมิ่งวิ่งหนีเพื่อน", "Xu Jing", "อิลิยามาแน่", "Ma Chao", "แครี่ซอยขี้แตก", "อิโตชิ ซาเอะ", "Lin Tao",
-            "Guo Ping", "Tony"
+            "Andy",
+            "Bank",
+            "Beam",
+            "Nok",
+            "Ploy",
+            "ไก่ย่างบางตาล",
+            "มายเมโลดี้",
+            "มอนิ่งลิงกับหมา",
+            "นอติลุส",
+            "แม็คกายเวอร์",
+            "ไคเซอร์อิมแพ็ค",
+            "เฉาก๊วยลอยฟ้า",
+            "หนังไก่ทอด",
+            "เมจปากแจ๋ว",
+            "โรมมิ่งวิ่งหนีเพื่อน",
+            "อิลิยามาแน่"
         ];
-
         const fakeUsers: any[] = [];
         const fakePayments: any[] = [];
 
@@ -88,7 +91,7 @@ async function seed() {
 
             const randomAmount = amounts[Math.floor(Math.random() * amounts.length)];
             const randomDate = new Date(Date.now() - Math.random() * 1000 * 60 * 60 * 24 * 7);
-            
+
             // 🌟 3.1 สร้าง User ID ตรงนี้เพื่อใช้เชื่อมต่อระหว่าง 2 ตาราง
             const userId = uuidv4();
 
