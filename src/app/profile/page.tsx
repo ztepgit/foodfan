@@ -19,6 +19,7 @@ import imageCompression from 'browser-image-compression'
 import { EmojiSelector } from "@/src/components/emoji-selector"
 import { createBrowserClient } from "@supabase/ssr"
 import { Skeleton } from "@/src/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/src/components/ui/tooltip"
 
 const DEFAULT_AVATARS = [
   "https://api.dicebear.com/7.x/adventurer/svg?seed=Aneka",
@@ -225,9 +226,18 @@ export default function ProfilePage() {
               <Heart className="w-4 h-4 mr-1 fill-orange-600" />
               โดเนท
             </Button>
-            <Button variant="ghost" size="sm" onClick={signOut} className="text-muted-foreground">
-              <LogOut className="w-4 h-4" />
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="sm" onClick={signOut} className="text-muted-foreground" aria-label="ออกจากระบบ">
+                    <LogOut className="w-4 h-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>ออกจากระบบ</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         </div>
       </nav>
@@ -329,7 +339,7 @@ export default function ProfilePage() {
 
         <div className="flex justify-center pt-4">
           <Button variant="ghost" onClick={() => router.push('/')} className="text-muted-foreground gap-2">
-            <Home className="w-4 h-4" /> กลับไปหน้าแรกของ FoodFann
+            <Home className="w-4 h-4" /> กลับไปหน้าแรก
           </Button>
         </div>
       </div>

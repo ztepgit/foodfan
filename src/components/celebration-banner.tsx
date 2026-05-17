@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast"
 interface CelebrationBannerProps {
   name: string
   amount: number
-  avatar?: string | null; // 👈 เติม ? และ | null ให้รับค่าว่างได้
+  avatar?: string | null;
   onClose: () => void
 }
 
@@ -68,12 +68,12 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
         ref={bannerRef}
         className="bg-white p-2 rounded-[2rem] shadow-2xl"
       >
-        {/* เปลี่ยนโทนจาก Orange เป็น Yellow/Cream */}
-        <div className="bg-gradient-to-b from-yellow-50 to-white dark:from-yellow-950 dark:to-background p-8 rounded-3xl border-2 border-yellow-200 dark:border-yellow-500/20 relative overflow-hidden">
+        {/* 🔥 เปลี่ยนโทนเป็นสีชมพู (Pink Theme) ไล่เฉดหรูหรา */}
+        <div className="bg-gradient-to-b from-pink-300 via-pink-100 to-pink-50 dark:from-pink-900 dark:via-pink-950 dark:to-background p-8 rounded-3xl border-2 border-pink-300 dark:border-pink-500/30 relative overflow-hidden">
 
-          {/* ของตกแต่งพื้นหลังแบนเนอร์ - ปรับเป็นโทนเหลือง/ทอง */}
-          <div className="absolute -top-10 -right-10 w-32 h-32 bg-yellow-300/30 rounded-full blur-2xl"></div>
-          <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-amber-200/30 rounded-full blur-2xl"></div>
+          {/* ของตกแต่งพื้นหลังแบนเนอร์ - โทนชมพูหวานละมุน */}
+          <div className="absolute -top-10 -right-10 w-40 h-40 bg-pink-400/30 rounded-full blur-2xl"></div>
+          <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-rose-300/40 rounded-full blur-2xl"></div>
 
           <motion.div
             initial={{ scale: 0 }}
@@ -87,16 +87,18 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
                 src={avatar}
                 alt="Donator Avatar"
                 crossOrigin="anonymous"
-                className="w-full h-full object-cover rounded-full border-4 border-white shadow-[0_0_20px_rgba(234,179,8,0.4)] bg-yellow-100"
+                // ปรับรัศมีเงารอบรูปให้เปล่งประกายสีชมพู (pink-500/rgba)
+                className="w-full h-full object-cover rounded-full border-4 border-white shadow-[0_0_20px_rgba(244,63,94,0.45)] bg-pink-100"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center rounded-full border-4 border-white shadow-[0_0_20px_rgba(234,179,8,0.4)] bg-orange-500 text-white text-6xl font-bold">
+              // กรณีไม่มีรูป เปลี่ยนพื้นหลัง Fallback เป็นสีชมพูสดใสเด่นชัด
+              <div className="w-full h-full flex items-center justify-center rounded-full border-4 border-white shadow-[0_0_20px_rgba(244,63,94,0.45)] bg-pink-500 text-white text-6xl font-bold">
                 {getInitials(name)}
               </div>
             )}
 
-            {/* Heart Badge - ปรับเป็นโทนเหลืองทอง */}
-            <div className="absolute -bottom-2 -right-2 bg-gradient-to-br from-yellow-400 to-amber-500 text-white p-2.5 rounded-full shadow-lg border-2 border-white">
+            {/* Heart Badge - ปรับเฉดไล่สีชมพูไปจนถึงสี Rose */}
+            <div className="absolute -bottom-2 -right-2 bg-gradient-to-br from-pink-400 to-rose-500 text-white p-2.5 rounded-full shadow-lg border-2 border-white">
               <Heart className="w-5 h-5 fill-white" />
             </div>
           </motion.div>
@@ -107,8 +109,9 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
             transition={{ delay: 0.4 }}
             className="relative z-10"
           >
-            <p className="text-sm font-bold text-amber-600 uppercase tracking-widest mb-2">
-              ขอบคุณผู้สนับสนุนใจดี
+            {/* สีตัวหนังสือบทสวดเปลี่ยนเป็นสีชมพูเข้ม/Rose เข้ม เพื่อให้อ่านง่ายบนพื้นสว่าง */}
+            <p className="text-sm font-bold text-pink-700 dark:text-pink-400 uppercase tracking-widest mb-2">
+              ขอบคุณผู้มีบุญวาสนา
              <br />
               [มนาปทายี ลภเต มนาปํ]
               <br />
@@ -118,24 +121,24 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
               คุณ {name}
             </h1>
             
-            {/* Amount Box - ปรับเป็นโทนเขียวที่เข้ากับสีเหลือง (Mint/Emerald) */}
-            <div className="inline-block bg-emerald-50 dark:bg-emerald-950/40 px-6 py-2 rounded-2xl mt-1 border border-emerald-100 dark:border-emerald-800">
+            {/* 🟢 Amount Box - คงความสวยงามของโทนสีเขียว (Emerald) ดั้งเดิมไว้ชัดเจน 🟢 */}
+            <div className="inline-block bg-emerald-50 dark:bg-emerald-950/40 px-6 py-2 rounded-2xl mt-1 border border-emerald-100 dark:border-emerald-800 shadow-sm">
               <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200">
                 ยอดสนับสนุน <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 ml-1">฿{amount}</span>
               </p>
             </div>
           </motion.div>
 
-          {/* Watermark - ปรับเป็นสีทองจางๆ */}
-          <div className="mt-8 pt-4 border-t border-yellow-300 dark:border-yellow-900/50">
-            <p className="text-[10px] font-bold text-yellow-500 uppercase tracking-widest">
-              Powered by Foodfann
+          {/* Watermark - สีชมพูเข้มขึ้นสไตล์ Branding */}
+          <div className="mt-8 pt-4 border-t border-pink-400/60 dark:border-pink-900/50">
+            <p className="text-[10px] font-bold text-pink-600 dark:text-pink-400 uppercase tracking-widest">
+              WWW.FOODFANN.COM
             </p>
           </div>
         </div>
       </div>
 
-      {/* 🌟 พื้นที่ปุ่มกด */}
+      {/* 🌟 พื้นที่ปุ่มกดด้านล่าง */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -145,7 +148,8 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
         <Button
           onClick={handleSaveImage}
           disabled={isSaving}
-          className="w-full h-14 text-lg font-bold shadow-lg bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-600 hover:to-amber-700 text-white transition-all hover:scale-[1.02] active:scale-[0.98] rounded-xl"
+          // ปรับปุ่มหลักให้เป็นสีชมพู-โรส ไล่เฉดหรูหรา ดูเข้าธีมกันอย่างสมบูรณ์
+          className="w-full h-14 text-lg font-bold shadow-lg bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white transition-all hover:scale-[1.02] active:scale-[0.98] rounded-xl"
         >
           {isSaving ? (
             <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> กำลังบันทึกภาพ...</>
