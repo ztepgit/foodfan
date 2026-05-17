@@ -2,6 +2,10 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
+import { db } from "@/src/db"; // เช็ค path ให้ตรงกับ alias ใน tsconfig ของคุณ
+import { users } from "@/src/db/schema";
+import { eq } from "drizzle-orm";
+import { extractProfileFromMetadata } from "@/src/lib/profile-utils";
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)
@@ -30,20 +34,48 @@ export async function GET(request: Request) {
       }
     )
 
-    // 🌟 1. แลก Code เป็น Session และบันทึก Cookie 
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    // 🌟 1. แลก Code เป็น Session และดึง data ออกมาด้วย (เพื่อเอา session.user ไปใช้ Sync DB)
+    const { data: { session }, error } = await supabase.auth.exchangeCodeForSession(code)
 
     // 🚨 2. จัดการ Error กรณีลิงก์หมดอายุ หรือกดซ้ำ
     if (error) {
       console.error("Auth Callback Error:", error.message)
-      // เด้งกลับไปหน้า login พร้อมพารามิเตอร์ให้ toast ฝั่ง Client ทำงาน (หน้า Login ของคุณทำรอไว้แล้ว)
+      // เด้งกลับไปหน้า login พร้อมพารามิเตอร์ให้ toast ฝั่ง Client ทำงาน
       const errorUrl = new URL('/login', request.url)
       errorUrl.searchParams.set('error', 'true')
       errorUrl.searchParams.set('error_description', error.message)
       return NextResponse.redirect(errorUrl)
     }
+
+    // 🌟 3. Sync ข้อมูล Profile ลง Database (ทำงานเมื่อไม่มี Error และมี User)
+    if (session?.user) {
+      try {
+        const authUser = session.user;
+
+        // มั่นใจได้ 100% ว่า existingUser มีอยู่จริงเพราะ Trigger ฝั่ง SQL สร้างให้แล้ว!
+        const [existingUser] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, authUser.id))
+          .limit(1);
+
+        // ถ้ายังไม่เคยแก้ไขโปรไฟล์ตัวเอง -> Sync อัปเดตข้อมูลจาก Google (เผื่อเขาเปลี่ยนรูป)
+        if (existingUser && !existingUser.isProfileCustomized) {
+          const { name, avatarUrl } = extractProfileFromMetadata(authUser);
+          
+          await db
+            .update(users)
+            .set({ name, avatarUrl, updatedAt: new Date() })
+            .where(eq(users.id, authUser.id));
+        }
+      } catch (dbError) {
+        // 🔥 สำคัญ: ใส่ try-catch ไว้เพื่อป้องกันไม่ให้กระบวนการ Login พัง 
+        // เผื่อ Database มีปัญหาชั่วคราว User ก็ยังสามารถเข้าเว็บได้ปกติ
+        console.error("[Auth Callback] DB Sync Error:", dbError);
+      }
+    }
   }
 
-  // 🌟 3. Redirect ไปที่ค่า next (เช่น /donate) ได้อย่างปลอดภัย
+  // 🌟 4. Redirect ไปที่ค่า next ได้อย่างปลอดภัย
   return NextResponse.redirect(new URL(next, request.url))
 }

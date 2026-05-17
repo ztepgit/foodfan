@@ -18,7 +18,7 @@ export async function updateProfile(formData: FormData) {
                         cookieStore.set(name, value, options)
                     })
                 },
-            },
+            }
         }
     )
 
@@ -28,6 +28,7 @@ export async function updateProfile(formData: FormData) {
     const name = formData.get('name')?.toString().trim() || ""
     const avatar_url = formData.get('avatar_url')?.toString() || ""
 
+    // 🛡️ ระบบ Validate ชื่อ (ดีมากครับที่ทำไว้)
     if (!name || name.length > 30) {
         return { error: "ชื่อไม่ถูกต้อง" }
     }
@@ -37,12 +38,15 @@ export async function updateProfile(formData: FormData) {
         .update({
             name,
             avatar_url: avatar_url || null,
+            is_profile_customized: true, // 🔒 [ผสานจากโค้ดของผม] ล็อค Profile ทันที! ป้องกัน Google ทับ
             updated_at: new Date().toISOString()
         })
         .eq('id', user.id)
 
     if (error) return { error: error.message }
 
-    revalidatePath('/')
+    // 🌟 [ผสานจากโค้ดของผม] เติม 'layout' เข้าไป เพื่อให้ Avatar บน Header ของเว็บอัปเดตทันที
+    revalidatePath('/', 'layout')
+
     return { success: true }
 }

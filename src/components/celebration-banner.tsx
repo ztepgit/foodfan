@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast"
 interface CelebrationBannerProps {
   name: string
   amount: number
-  avatar: string
+  avatar?: string | null; // 👈 เติม ? และ | null ให้รับค่าว่างได้
   onClose: () => void
 }
 
@@ -54,6 +54,12 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
     }
   }
 
+  // 🌟 Helper สำหรับดึงตัวอักษรแรก กรณีไม่มีรูป
+  const getInitials = (donorName?: string) => {
+    if (!donorName) return "U";
+    return donorName.charAt(0).toUpperCase();
+  };
+
   return (
     <div className="w-full max-w-sm mx-auto text-center space-y-6">
 
@@ -75,12 +81,20 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
             transition={{ delay: 0.2, type: "spring", bounce: 0.5 }}
             className="relative mx-auto w-32 h-32 mb-6 z-10"
           >
-            <img
-              src={avatar}
-              alt="Donator Avatar"
-              crossOrigin="anonymous"
-              className="w-full h-full object-cover rounded-full border-4 border-white shadow-[0_0_20px_rgba(234,179,8,0.4)] bg-yellow-100"
-            />
+            {/* 🌟 เช็คเงื่อนไขว่ามีรูปหรือไม่ */}
+            {avatar ? (
+              <img
+                src={avatar}
+                alt="Donator Avatar"
+                crossOrigin="anonymous"
+                className="w-full h-full object-cover rounded-full border-4 border-white shadow-[0_0_20px_rgba(234,179,8,0.4)] bg-yellow-100"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center rounded-full border-4 border-white shadow-[0_0_20px_rgba(234,179,8,0.4)] bg-orange-500 text-white text-6xl font-bold">
+                {getInitials(name)}
+              </div>
+            )}
+
             {/* Heart Badge - ปรับเป็นโทนเหลืองทอง */}
             <div className="absolute -bottom-2 -right-2 bg-gradient-to-br from-yellow-400 to-amber-500 text-white p-2.5 rounded-full shadow-lg border-2 border-white">
               <Heart className="w-5 h-5 fill-white" />
