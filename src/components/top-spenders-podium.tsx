@@ -14,7 +14,7 @@ export interface GroupedDonator {
   totalAmount: number;
   avatarUrl?: string | null;
   lastDonatedAt?: string;
-  rank?: number; 
+  rank?: number;
 }
 
 interface TopSpendersPodiumProps {
@@ -28,21 +28,21 @@ function getPodiumStyle(rank: number) {
     case 1:
       return {
         bgColor: "bg-amber-500",
-        iconColor: "text-yellow-100",
+        iconColor: "text-yellow-200",
         ringColor: "ring-amber-400 text-amber-500 bg-amber-100",
         height: commonHeight,
       };
     case 2:
       return {
-        bgColor: "bg-zinc-400",
-        iconColor: "text-zinc-100",
+        bgColor: "bg-zinc-500",
+        iconColor: "text-zinc-200",
         ringColor: "ring-zinc-300 text-zinc-500 bg-zinc-100",
         height: commonHeight,
       };
     case 3:
       return {
         bgColor: "bg-orange-700",
-        iconColor: "text-orange-100",
+        iconColor: "text-orange-200",
         ringColor: "ring-orange-500 text-orange-700 bg-orange-100",
         height: commonHeight,
       };
@@ -92,8 +92,8 @@ export function TopSpendersPodium({ topThree = [] }: TopSpendersPodiumProps) {
       {sortedSpenders.length === 0 ? (
         // Elegant Fallback when absolute zero data
         <div className="py-8 text-center text-muted-foreground flex flex-col items-center gap-2">
-           <Medal className="h-8 w-8 opacity-20" />
-           <p className="text-sm font-medium">ยังไม่มีผู้สนับสนุนในขณะนี้</p>
+          <Medal className="h-8 w-8 opacity-20" />
+          <p className="text-sm font-medium">ยังไม่มีผู้สนับสนุนในขณะนี้</p>
         </div>
       ) : (
         <div className="flex items-end justify-center gap-2">
@@ -101,9 +101,9 @@ export function TopSpendersPodium({ topThree = [] }: TopSpendersPodiumProps) {
             const spender = slot.data;
             const isEmpty = !spender;
             // 🌟 Use rank strictly from DB
-            const actualRank = spender?.rank || 0; 
+            const actualRank = spender?.rank || 0;
             const style = getPodiumStyle(actualRank);
-            
+
             return (
               <motion.div
                 key={spender?.userId || spender?.name || `empty-podium-slot-${index}`}
@@ -138,18 +138,18 @@ export function TopSpendersPodium({ topThree = [] }: TopSpendersPodiumProps) {
                       <p className="mb-1 max-w-[80px] truncate text-center text-xs font-medium text-foreground">
                         {spender.name ? spender.name.split(" ")[0] : "Anonymous"}
                       </p>
-                      
+
                       <p className="mb-2 text-xs text-muted-foreground font-semibold">
                         {formatPrice(spender.totalAmount || 0)}
                       </p>
                     </>
                   ) : (
                     <div className="mb-4 flex flex-col items-center opacity-30">
-                       <div className="h-10 w-10 rounded-full border-2 border-dashed border-muted-foreground flex items-center justify-center mb-2 bg-muted/20">
-                          <span className="text-xs text-muted-foreground font-bold">?</span>
-                       </div>
-                       <div className="h-2 w-12 bg-muted rounded mb-1"></div>
-                       <div className="h-2 w-8 bg-muted rounded"></div>
+                      <div className="h-10 w-10 rounded-full border-2 border-dashed border-muted-foreground flex items-center justify-center mb-2 bg-muted/20">
+                        <span className="text-xs text-muted-foreground font-bold">?</span>
+                      </div>
+                      <div className="h-2 w-12 bg-muted rounded mb-1"></div>
+                      <div className="h-2 w-8 bg-muted rounded"></div>
                     </div>
                   )}
                 </div>
@@ -157,12 +157,12 @@ export function TopSpendersPodium({ topThree = [] }: TopSpendersPodiumProps) {
                 {/* 2. Podium Base Block */}
                 <motion.div
                   className={cn(
-                    "flex w-20 items-center justify-center rounded-t-lg transition-colors", 
-                    style.height, 
+                    "flex w-20 items-center justify-center rounded-t-lg transition-colors",
+                    style.height,
                     isEmpty ? "bg-muted/40" : style.bgColor
                   )}
                   initial={{ height: 0 }}
-                  animate={{ height: "auto" }} 
+                  animate={{ height: "auto" }}
                   transition={{ delay: slot.delay + 0.1, duration: 0.4 }}
                 >
                   <div className="flex flex-col items-center">
