@@ -1,15 +1,15 @@
 // src/components/filter-panel.tsx
 "use client";
 
-import { 
-  SlidersHorizontal, 
-  Flame, 
-  Zap, 
+import {
+  SlidersHorizontal,
+  Flame,
+  Zap,
   Utensils,
   Coffee,
   IceCreamBowl,
-  Leaf, 
-  Carrot, 
+  Leaf,
+  Carrot,
   Sprout,
   Soup
 } from "lucide-react";
@@ -20,6 +20,12 @@ import { useI18n } from "@/src/i18n/context";
 import { RadioGroup, RadioGroupItem } from "@/src/components/ui/radio-group";
 import { Label } from "@/src/components/ui/label";
 import type { FilterState } from "@/src/types";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/src/components/ui/tooltip";
 
 interface FilterPanelProps {
   filters: FilterState;
@@ -71,8 +77,8 @@ export function FilterPanel({
             <Coffee className="h-4 w-4 text-amber-600" />
             หมวดหมู่ (จริงจัง/ของว่าง)
           </Label>
-          <RadioGroup 
-            value={filters.snack || 'all'} 
+          <RadioGroup
+            value={filters.snack || 'all'}
             onValueChange={(val: any) => onFiltersChange({ snack: val })}
             className="flex flex-col gap-2"
           >
@@ -97,8 +103,8 @@ export function FilterPanel({
             <IceCreamBowl className="h-4 w-4 text-pink-500" />
             ประเภทอาหาร (คาว/หวาน)
           </Label>
-          <RadioGroup 
-            value={filters.dessert || 'all'} 
+          <RadioGroup
+            value={filters.dessert || 'all'}
             onValueChange={(val: any) => onFiltersChange({ dessert: val })}
             className="flex flex-col gap-2"
           >
@@ -123,8 +129,8 @@ export function FilterPanel({
             <Soup className="h-4 w-4 text-orange-400" />
             ก๋วยเตี๋ยว
           </Label>
-          <RadioGroup 
-            value={filters.noodle || 'all'} 
+          <RadioGroup
+            value={filters.noodle || 'all'}
             onValueChange={(val: any) => onFiltersChange({ noodle: val })}
             className="flex flex-col gap-2"
           >
@@ -149,8 +155,8 @@ export function FilterPanel({
             <Flame className="h-4 w-4 text-red-500" />
             ระดับความเผ็ด
           </Label>
-          <RadioGroup 
-            value={filters.spicy || 'all'} 
+          <RadioGroup
+            value={filters.spicy || 'all'}
             onValueChange={(val: any) => onFiltersChange({ spicy: val })}
             className="flex flex-col gap-2"
           >
@@ -175,8 +181,8 @@ export function FilterPanel({
             <Zap className="h-4 w-4 text-amber-500" />
             ความเร็วในการเสิร์ฟ
           </Label>
-          <RadioGroup 
-            value={filters.speed || 'all'} 
+          <RadioGroup
+            value={filters.speed || 'all'}
             onValueChange={(val: any) => onFiltersChange({ speed: val })}
             className="flex flex-col gap-2"
           >
@@ -201,8 +207,8 @@ export function FilterPanel({
             <Utensils className="h-4 w-4 text-blue-500" />
             รูปแบบการทาน
           </Label>
-          <RadioGroup 
-            value={filters.type || 'all'} 
+          <RadioGroup
+            value={filters.type || 'all'}
             onValueChange={(val: any) => onFiltersChange({ type: val })}
             className="flex flex-col gap-2"
           >
@@ -227,8 +233,8 @@ export function FilterPanel({
             <Leaf className="h-4 w-4 text-emerald-500" />
             อาหารคลีน
           </Label>
-          <RadioGroup 
-            value={filters.clean || 'all'} 
+          <RadioGroup
+            value={filters.clean || 'all'}
             onValueChange={(val: any) => onFiltersChange({ clean: val })}
             className="flex flex-col gap-2"
           >
@@ -253,8 +259,8 @@ export function FilterPanel({
             <Carrot className="h-4 w-4 text-orange-500" />
             อาหารมังสวิรัติ
           </Label>
-          <RadioGroup 
-            value={filters.vegetarian || 'all'} 
+          <RadioGroup
+            value={filters.vegetarian || 'all'}
             onValueChange={(val: any) => onFiltersChange({ vegetarian: val })}
             className="flex flex-col gap-2"
           >
@@ -264,7 +270,7 @@ export function FilterPanel({
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="vegetarian" id="veg-yes" />
-              <Label htmlFor="veg-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">มังสวิรัติ</Label>
+              <Label htmlFor="vegetarian-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">มังสวิรัติ</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="not_vegetarian" id="veg-no" />
@@ -279,8 +285,8 @@ export function FilterPanel({
             <Sprout className="h-4 w-4 text-green-600" />
             วีแกน
           </Label>
-          <RadioGroup 
-            value={filters.vegan || 'all'} 
+          <RadioGroup
+            value={filters.vegan || 'all'}
             onValueChange={(val: any) => onFiltersChange({ vegan: val })}
             className="flex flex-col gap-2"
           >
@@ -303,10 +309,29 @@ export function FilterPanel({
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Sprout className="h-4 w-4 text-yellow-600" />
-            อาหารเจ <span className="text-xs font-normal text-muted-foreground ml-1">(ไม่ใส่ผักฉุน 5 อย่าง)</span>
+            อาหารเจ
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="text-xs font-normal text-muted-foreground ml-1 cursor-help border-muted-foreground/50">
+                    (ไม่ใส่ผักฉุน 5 อย่าง)
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="text-sm p-3">
+                  <p className="font-semibold mb-1">ผักฉุน 5 อย่าง:</p>
+                  <div className="space-y-1">
+                    <p>• กระเทียม</p>
+                    <p>• หอมทุกชนิด</p>
+                    <p>• หลักเกียว (กระเทียมรูปร่างคล้ายต้นหอม)</p>
+                    <p>• กุยช่าย</p>
+                    <p>• ยาสูบ</p>
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </Label>
-          <RadioGroup 
-            value={filters.veganJ || 'all'} 
+          <RadioGroup
+            value={filters.veganJ || 'all'}
             onValueChange={(val: any) => onFiltersChange({ veganJ: val })}
             className="flex flex-col gap-2"
           >
