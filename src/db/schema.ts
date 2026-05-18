@@ -1,7 +1,7 @@
 // src/db/schema.ts
 import { pgTable, text, integer, boolean, timestamp, uuid, decimal, index } from "drizzle-orm/pg-core";
 
-// --- 1. ตาราง Users (เพิ่ม Type แค่ตรงนี้) ---
+// --- 1. ตาราง Users ---
 export const users = pgTable("users", {
   id: uuid("id").primaryKey(),
   email: text("email").notNull().unique(),
@@ -24,8 +24,6 @@ export const customSpinEvents = pgTable("custom_spin_events", {
 export type SelectCustomSpinEvent = typeof customSpinEvents.$inferSelect;
 export type InsertCustomSpinEvent = typeof customSpinEvents.$inferInsert;
 
-
-// --- ตารางอื่นๆ ด้านล่างนี้เหมือนเดิมทุกประการ (ไม่มี Type) ---
 
 export const menus = pgTable("menus", {
   id: uuid("id").primaryKey().defaultRandom(),
