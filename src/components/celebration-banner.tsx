@@ -143,7 +143,7 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
             {/* กล่องจำนวนเงิน */}
             <div className="inline-block bg-emerald-50 dark:bg-emerald-950/40 px-8 py-3 rounded-2xl border border-emerald-100 dark:border-emerald-800 shadow-sm">
               <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200 flex items-center justify-center">
-                สนับสนุน <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400 ml-2 drop-shadow-sm">฿{amount}</span>
+                สนับสนุน <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400 ml-2 drop-shadow-sm">฿{amount.toLocaleString("en-US")}</span>
               </p>
             </div>
 
