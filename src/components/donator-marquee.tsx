@@ -28,8 +28,14 @@ export function DonatorMarquee() {
 
   const [containerWidth, setContainerWidth] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  
+  // 🌟 1. เพิ่ม mounted state
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    // 🌟 2. Set mounted = true หลังจาก First Client Render
+    setMounted(true);
+
     if (containerRef.current) {
       setContainerWidth(containerRef.current.offsetWidth);
     }
@@ -41,10 +47,14 @@ export function DonatorMarquee() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  let visible = queue.slice(0, MAX_VISIBLE);
-  if (visible.length === 0) {
-    visible = EMPTY_ITEMS as any;
-  }
+  // 🌟 3. Safe Hydration Logic: 
+  // หากยังไม่ Mount ให้บังคับใช้ EMPTY_ITEMS เพื่อให้ HTML ฝั่ง Client กับ SSR ตรงกัน 100%
+  // ถอด `as any` ออกและใช้ `as typeof queue` เพื่อให้ Type Safe ตามมาตรฐาน
+  const visible = (
+    mounted && queue?.length > 0 
+      ? queue.slice(0, MAX_VISIBLE) 
+      : EMPTY_ITEMS
+  ) as typeof queue;
 
   const items = [...visible, ...visible, ...visible, ...visible];
   const duration = Math.max(visible.length * 3, 15);

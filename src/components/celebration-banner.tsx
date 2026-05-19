@@ -17,35 +17,33 @@ interface CelebrationBannerProps {
 
 export function CelebrationBanner({ name, amount, avatar, onClose }: CelebrationBannerProps) {
   const bannerRef = useRef<HTMLDivElement>(null)
-  const imageRef = useRef<HTMLImageElement>(null) // 🌟 1. ใช้เช็คสถานะการโหลดของ <img>
+  const imageRef = useRef<HTMLImageElement>(null)
   const [isSaving, setIsSaving] = useState(false)
   const { toast } = useToast()
 
   const handleSaveImage = async () => {
     if (!bannerRef.current) return
 
-    // 🌟 2. รอให้รูปโหลดเสร็จ 100% ก่อน (ป้องกันรูปแหว่ง/รูปไม่มา)
     if (imageRef.current && !imageRef.current.complete) {
       await new Promise((resolve) => {
         imageRef.current!.onload = resolve;
-        imageRef.current!.onerror = resolve; // กันค้างถ้ารูปโหลดไม่ขึ้น
+        imageRef.current!.onerror = resolve;
       });
     }
 
     try {
       setIsSaving(true)
-      
-      // 🌟 3. เคลียร์ Render Queue ให้ Browser ได้วาดรูปใหม่ลงจอจริงๆ ก่อนแคปเจอร์
+
       await new Promise((resolve) => requestAnimationFrame(resolve));
       await new Promise((resolve) => setTimeout(resolve, 50));
 
       const dataUrl = await toPng(bannerRef.current, {
-        cacheBust: true, // ขอบังคับ fetch CSS/Fonts ใหม่
+        cacheBust: true,
         pixelRatio: 2,
         style: {
           transform: "scale(1)",
         },
-        skipAutoScale: true, // เลี่ยงปัญหาสเกลเพี้ยนในบางหน้าจอ
+        skipAutoScale: true,
       })
 
       const link = document.createElement("a")
@@ -69,7 +67,6 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
     }
   }
 
-  // Helper สำหรับดึงตัวอักษรแรก กรณีไม่มีรูป
   const getInitials = (donorName?: string) => {
     if (!donorName) return "U";
     return donorName.charAt(0).toUpperCase();
@@ -83,23 +80,39 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
         ref={bannerRef}
         className="bg-white p-2 rounded-[2rem] shadow-2xl"
       >
-        <div className="bg-gradient-to-b from-pink-300 via-pink-100 to-pink-50 dark:from-pink-900 dark:via-pink-950 dark:to-background p-8 rounded-3xl border-2 border-pink-300 dark:border-pink-500/30 relative overflow-hidden">
+        <div className="bg-gradient-to-b from-pink-300 via-pink-100 to-pink-50 dark:from-pink-900 dark:via-pink-950 dark:to-background p-8 rounded-3xl border-2 border-pink-300 dark:border-pink-500/30 relative overflow-hidden flex flex-col items-center">
 
           {/* ของตกแต่งพื้นหลังแบนเนอร์ */}
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-pink-400/30 rounded-full blur-2xl"></div>
-          <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-rose-300/40 rounded-full blur-2xl"></div>
+          <div className="absolute -top-10 -right-10 w-40 h-40 bg-pink-400/30 rounded-full blur-2xl pointer-events-none"></div>
+          <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-rose-300/40 rounded-full blur-2xl pointer-events-none"></div>
 
+          {/* 🌟 1. ขอบพระคุณสำหรับการสนับสนุนเซิร์ฟเวอร์ (บนสุด) */}
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="relative z-10 mb-6"
+          >
+            <p className="text-xl font-extrabold text-pink-700 dark:text-pink-400 uppercase tracking-widest">
+              ขอบพระคุณ
+            </p>
+            <p className="text-xl font-extrabold text-pink-700 dark:text-pink-400 uppercase tracking-widest">
+              สำหรับการสนับสนุนเซิร์ฟเวอร์
+            </p>
+          </motion.div>
+
+          {/* 🌟 2. Avatar (ถัดลงมา) */}
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring", bounce: 0.5 }}
-            className="relative mx-auto w-32 h-32 mb-6 z-10"
+            className="relative mx-auto w-32 h-32 mb-8 z-10"
           >
             {avatar ? (
               <img
                 ref={imageRef}
-                key={avatar} // 🌟 4. Force remount เสมอเมื่อ avatar URL เปลี่ยน
-                src={`${avatar}${avatar.includes('?') ? '&' : '?'}t=${new Date().getTime()}`} // 🌟 5. ใส่ Timestamp กัน Browser Cache รูปเก่า
+                key={avatar}
+                src={`${avatar}${avatar.includes('?') ? '&' : '?'}t=${new Date().getTime()}`}
                 alt="Donator Avatar"
                 crossOrigin="anonymous"
                 className="w-full h-full object-cover rounded-full border-4 border-white shadow-[0_0_20px_rgba(244,63,94,0.45)] bg-pink-100"
@@ -115,32 +128,37 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
             </div>
           </motion.div>
 
+          {/* 🌟 3. รายละเอียดชื่อ, จำนวนเงิน และบาลี (ล่างสุด) */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
-            className="relative z-10"
+            className="relative z-10 w-full flex flex-col items-center space-y-5"
           >
-            <p className="text-sm font-bold text-pink-700 dark:text-pink-400 uppercase tracking-widest mb-2">
-              ขอบคุณผู้มีบุญวาสนา
-             <br />
-              [มนาปทายี ลภเต มนาปํ]
-              <br />
-              [ผู้ให้สิ่งที่ชอบใจ ย่อมได้สิ่งที่ชอบใจ]
-            </p>
-            <h1 className="text-3xl font-extrabold text-slate-800 dark:text-white mb-2 leading-tight">
+            {/* ชื่อผู้สนับสนุน */}
+            <h1 className="text-3xl font-extrabold text-slate-800 dark:text-white leading-tight">
               คุณ {name}
             </h1>
-            
-            <div className="inline-block bg-emerald-50 dark:bg-emerald-950/40 px-6 py-2 rounded-2xl mt-1 border border-emerald-100 dark:border-emerald-800 shadow-sm">
-              <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200">
-                ยอดสนับสนุน <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 ml-1">฿{amount}</span>
+
+            {/* กล่องจำนวนเงิน */}
+            <div className="inline-block bg-emerald-50 dark:bg-emerald-950/40 px-8 py-3 rounded-2xl border border-emerald-100 dark:border-emerald-800 shadow-sm">
+              <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200 flex items-center justify-center">
+                สนับสนุน <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400 ml-2 drop-shadow-sm">฿{amount}</span>
+              </p>
+            </div>
+
+            {/* บาลี + คำแปล */}
+            <div className="pt-2">
+              <p className="text-sm font-bold text-pink-700 dark:text-pink-400 uppercase tracking-widest">
+                [มนาปทายี ลภเต มนาปํ]
+                <br />
+                [ผู้ให้สิ่งที่ชอบใจ ย่อมได้สิ่งที่ชอบใจ]
               </p>
             </div>
           </motion.div>
 
           {/* Watermark */}
-          <div className="mt-8 pt-4 border-t border-pink-400/60 dark:border-pink-900/50">
+          <div className="w-full mt-8 pt-5 border-t border-pink-400/60 dark:border-pink-900/50 relative z-10">
             <p className="text-[10px] font-bold text-pink-600 dark:text-pink-400 uppercase tracking-widest">
               WWW.FOODFANN.COM
             </p>

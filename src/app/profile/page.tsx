@@ -9,10 +9,12 @@ import { Button } from "@/src/components/ui/button"
 import { Input } from "@/src/components/ui/input"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Label } from "@/src/components/ui/label"
+// 🌟 1. นำเข้า Dialog components จาก shadcn
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/src/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/src/providers/auth-provider"
 import { useEmojiSystem } from "@/src/hooks/use-emoji"
-import { Loader2, Check, UserCircle, Upload, ArrowLeft, Home, Heart, LogOut, Sparkles } from "lucide-react"
+import { Loader2, Check, UserCircle, Upload, ArrowLeft, Home, Heart, LogOut, Sparkles, CheckCircle2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import Cropper from "react-easy-crop"
 import imageCompression from 'browser-image-compression'
@@ -52,6 +54,9 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(false)
   const [isFetchingProfile, setIsFetchingProfile] = useState(true)
   const [initialEmojiLoaded, setInitialEmojiLoaded] = useState(false)
+
+  // 🌟 2. เพิ่ม State สำหรับเปิด/ปิด Success Modal
+  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false)
 
   const [imageSrc, setImageSrc] = useState<string | null>(null)
   const [crop, setCrop] = useState({ x: 0, y: 0 })
@@ -186,6 +191,9 @@ export default function ProfilePage() {
       setOriginalAvatar(avatarUrl)
       if (selectedAvatar === customAvatarUrl) setSelectedAvatar(avatarUrl)
       setIsLoading(false)
+      
+      // 🌟 3. สั่งเปิด Modal เมื่อบันทึกสำเร็จ
+      setIsSuccessModalOpen(true)
     } else {
       toast({ title: "❌ ผิดพลาด", description: profileResult?.error || "เกิดข้อผิดพลาด", variant: "destructive" })
       setIsLoading(false)
@@ -343,6 +351,29 @@ export default function ProfilePage() {
           </Button>
         </div>
       </div>
+
+      {/* 🌟 4. Success Modal (Dialog) แสดงเมื่อบันทึกข้อมูลสำเร็จ */}
+      <Dialog open={isSuccessModalOpen} onOpenChange={setIsSuccessModalOpen}>
+        <DialogContent className="sm:max-w-md rounded-2xl p-6 text-center border-border">
+          <DialogHeader className="flex flex-col items-center space-y-4">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
+              <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-500" />
+            </div>
+            <DialogTitle className="text-xl font-bold">บันทึกข้อมูลเรียบร้อยแล้ว</DialogTitle>
+            <DialogDescription className="text-base text-muted-foreground">
+              โปรไฟล์ของคุณถูกอัปเดตสำเร็จ
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-6 flex justify-center">
+            <Button
+              onClick={() => setIsSuccessModalOpen(false)}
+              className="w-full sm:w-auto min-w-[120px] bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-semibold h-11"
+            >
+              ตกลง
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }
