@@ -27,7 +27,7 @@ export default function PrivacyPolicyPage() {
                         นโยบายความเป็นส่วนตัว (Privacy Policy)
                     </h1>
                     <p className="text-muted-foreground">
-                        ปรับปรุงล่าสุด: {new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}
+                        ปรับปรุงล่าสุด: 20 พฤษภาคม 2569
                     </p>
                 </div>
 

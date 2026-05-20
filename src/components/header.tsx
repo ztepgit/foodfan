@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/src/components/ui/dropdown-menu";
 import { useWheelModeStore } from "@/src/store/useWheelModeStore";
+import { useRouter } from "next/dist/client/components/navigation";
 
 interface HeaderProps {
   donators: TopSpender[]; // 🌟 รับค่าเป็น TopSpender[]
@@ -25,9 +26,10 @@ export function Header({ donators }: HeaderProps) {
   const { t } = useI18n();
   const { mode, setMode } = useWheelModeStore();
   const { user, isLoading, signOut } = useAuth();
+  const router = useRouter();
 
   const handleLogout = async () => {
-    await signOut(); 
+    await signOut();
   };
 
   return (
@@ -49,9 +51,9 @@ export function Header({ donators }: HeaderProps) {
 
       {/* Nav actions */}
       <nav className="flex items-center gap-1 sm:gap-2">
-        <LanguageSwitcher />
+        {/* <LanguageSwitcher /> //commented for close temporarily. I wiil do in phase2.*/}
         <HallOfFameSheet donators={donators} />
-        
+
         {/* 🌟 ปุ่มเลือกโหมดวงล้อ (เพิ่มตรงนี้) */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -70,7 +72,7 @@ export function Header({ donators }: HeaderProps) {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        
+
         {isLoading ? (
           <div className="h-9 w-[100px] animate-pulse rounded-md bg-muted" />
         ) : user ? (
@@ -79,12 +81,10 @@ export function Header({ donators }: HeaderProps) {
               variant="outline"
               size="sm"
               className="gap-2"
-              asChild
+              onClick={() => router.push("/profile")}
             >
-              <Link href="/profile">
-                <User className="h-4 w-4" />
-                <span className="hidden sm:inline">อัปเดตโปรไฟล์</span>
-              </Link>
+              <User className="h-4 w-4" />
+              <span className="hidden sm:inline">อัปเดตโปรไฟล์</span>
             </Button>
             <Button
               variant="outline"

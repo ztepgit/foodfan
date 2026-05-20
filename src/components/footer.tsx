@@ -27,8 +27,8 @@ export function Footer() {
           ตั้งค่าคุกกี้
         </button>
       </div>
-      <p className="text-xs text-muted-foreground/50 font-medium">
-        © {currentYear} FoodFann. All rights reserved.
+      <p className="text-xs text-muted-foreground/60 font-medium">
+        © {currentYear} Foodfann. All rights reserved.
       </p>
     </footer>
   );
