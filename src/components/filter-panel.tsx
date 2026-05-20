@@ -166,7 +166,7 @@ export function FilterPanel({
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="spicy" id="spicy-yes" />
-              <Label htmlFor="spicy-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">รสจัดจ้าน (เผ็ด)</Label>
+              <Label htmlFor="spicy-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">เผ็ด</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="not_spicy" id="spicy-no" />

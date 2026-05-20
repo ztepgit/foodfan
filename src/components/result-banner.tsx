@@ -210,12 +210,12 @@ export function ResultBanner({
 
                   {menu.isSpicy && (
                     <Badge variant="outline" className="gap-1 text-red-500 border-red-200 bg-red-50 dark:bg-red-950/30">
-                      <Flame className="h-3 w-3" /> {language === "en" ? "Spicy" : "รสจัดจ้าน"}
+                      <Flame className="h-3 w-3" /> {language === "en" ? "Spicy" : "เผ็ด"}
                     </Badge>
                   )}
                   {menu.isFast && (
                     <Badge variant="outline" className="gap-1 text-amber-500 border-amber-200 bg-amber-50 dark:bg-amber-950/30">
-                      <Zap className="h-3 w-3" /> {language === "en" ? "Fast" : "ทำเร็ว"}
+                      <Zap className="h-3 w-3" /> {language === "en" ? "Fast" : "จานด่วน"}
                     </Badge>
                   )}
                   {menu.isSingleDish && (

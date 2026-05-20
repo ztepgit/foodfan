@@ -13,7 +13,7 @@ const WHEEL_CATEGORIES = [
   { id: "rice", label: "🍚 ข้าว" },
   { id: "noodle", label: "🍜 เส้น" },
   { id: "grill", label: "🍖 ปิ้งย่าง" },
-  { id: "spicy", label: "🌶 แซ่บ" },
+  { id: "spicy", label: "🌶 เผ็ด" },
   { id: "soup", label: "🍲 ต้ม/แกง" },
   { id: "fast", label: "⚡ จานด่วน" },
   { id: "heavy", label: "🥓 จัดหนัก" },
