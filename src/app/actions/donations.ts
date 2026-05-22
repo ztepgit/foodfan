@@ -7,6 +7,12 @@ import { cookies } from 'next/headers'
 import { revalidatePath } from "next/cache"
 import { z } from "zod";
 
+import { db } from "@/src/db";
+import { payments, donators, users } from "@/src/db/schema";
+import { eq, and } from "drizzle-orm";
+import { verifyDonationSchema } from "@/src/lib/validations/payment";
+import { verifySlipWithSlipOk } from "@/src/services/slip-ok";
+
 import {
   getUserTier,
   getAvailableEmojis,
@@ -31,93 +37,143 @@ export async function getUserTotalDonation(userId: string, supabaseAdminClient: 
     return 0;
   }
 
-  // 🌟 จับมาบวกกันด้วย reduce (วิธีนี้ปลอดภัย ทะลุได้ทุกเวอร์ชันของ Supabase)
+  // 🌟 จับมาบวกกันด้วย reduce
   const total = data?.reduce((acc: number, curr: any) => acc + Number(curr.amount || 0), 0) || 0;
 
   return total;
 }
 
-export async function verifyAndSaveDonation(amount: number) {
-  try {
-    const cookieStore = await cookies()
+interface ActionResponse {
+  success: boolean;
+  error?: string;
+  donorName?: string;
+  donorAvatar?: string | null;
+}
 
+export async function verifyAndSaveDonation(
+  rawAmount: number,
+  rawSlipUrl: string
+): Promise<ActionResponse> {
+  try {
+    // 1. Strict Validation
+    const parsedInput = verifyDonationSchema.safeParse({ amount: rawAmount, slipUrl: rawSlipUrl });
+    if (!parsedInput.success) {
+      return { success: false, error: "ข้อมูลที่ส่งมาไม่ถูกต้อง" };
+    }
+    const { amount: expectedAmount, slipUrl } = parsedInput.data;
+
+    // 2. Auth Check
+    const cookieStore = await cookies();
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() { return cookieStore.getAll() },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options)
-            })
-          },
-        },
+      { cookies: { getAll() { return cookieStore.getAll() }, setAll() {} } }
+    );
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, error: "กรุณาเข้าสู่ระบบ" };
+
+    // 3. Create Pending Record (Source of Truth Initialization)
+    const [newPayment] = await db.insert(payments).values({
+      userId: user.id,
+      amount: expectedAmount.toString(),
+      slipUrl: slipUrl,
+      status: "pending",
+      source: "web"
+    }).returning({ id: payments.id });
+
+    // 4. Verify with External API
+    const verification = await verifySlipWithSlipOk(slipUrl);
+
+    if (!verification.isValid || !verification.actualAmount || !verification.bankRef) {
+      await updatePaymentStatus(newPayment.id, "rejected");
+      return { success: false, error: verification.error || "สลิปไม่ถูกต้อง" };
+    }
+
+    // 5. Cross-check Amount (ป้องกันการปลอมแปลงยอดใน Frontend)
+    if (verification.actualAmount !== expectedAmount) {
+      await updatePaymentStatus(newPayment.id, "rejected");
+      return { success: false, error: `ยอดเงินในสลิป (${verification.actualAmount}) ไม่ตรงกับที่ระบุ (${expectedAmount})` };
+    }
+
+    // 6. Safe Update (Idempotent, Transaction & Race-Condition Proof)
+    try {
+      let finalName = verification.donorName || "ผู้สนับสนุนใจดี";
+      let finalAvatar: string | null = null;
+
+      await db.transaction(async (tx) => {
+        // อัปเดตสถานะ payment
+        const updatedRows = await tx.update(payments)
+          .set({ 
+            status: "verified", 
+            verifiedAt: new Date(),
+            bankRef: verification.bankRef 
+          })
+          .where(
+            and(
+              eq(payments.id, newPayment.id),
+              eq(payments.status, "pending")
+            )
+          )
+          .returning({ id: payments.id });
+
+        // ถ้ายอด affected row เป็น 0 แสดงว่าโดน process ไปแล้ว
+        if (updatedRows.length === 0) {
+          throw new Error("ALREADY_PROCESSED");
+        }
+
+        // ดึงข้อมูล User
+        const [userProfile] = await tx.select().from(users).where(eq(users.id, user.id));
+        
+        finalName = userProfile?.name || finalName;
+        finalAvatar = userProfile?.avatarUrl || null;
+
+        // บันทึกยอดลง donators (เพื่อให้ Leaderboard นำไปแสดงผล)
+        await tx.insert(donators).values({
+          userId: user.id,
+          name: finalName,
+          avatarUrl: finalAvatar,
+          emoji: userProfile?.emoji,
+          amount: expectedAmount.toString(),
+          paymentId: newPayment.id,
+        });
+      });
+
+      // 🌟 Revalidate Path เพื่อให้อัปเดตหน้าแรกทันที
+      revalidatePath('/');
+
+      return { 
+        success: true, 
+        donorName: finalName,
+        donorAvatar: finalAvatar
+      };
+
+    } catch (txError: unknown) {
+      if (txError instanceof Error && txError.message === "ALREADY_PROCESSED") {
+        return { success: false, error: "รายการนี้ถูกดำเนินการไปแล้ว" };
       }
-    )
 
-    const supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
-
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      return { success: false, error: "กรุณาเข้าสู่ระบบก่อนดำเนินการ" }
+      if (
+        typeof txError === "object" && 
+        txError !== null && 
+        "code" in txError && 
+        (txError as Record<string, unknown>).code === "23505"
+      ) {
+        await updatePaymentStatus(newPayment.id, "rejected");
+        return { success: false, error: "สลิปนี้ถูกใช้งานไปแล้วในระบบ" };
+      }
+      
+      throw txError; 
     }
 
-    const { data: profile } = await supabase
-      .from('users')
-      .select('name, avatar_url, emoji')
-      .eq('id', user.id)
-      .maybeSingle()
-
-    // ==========================================
-    // 📝 Step 1: สร้าง Payment Request (สถานะ Pending)
-    // ==========================================
-    const { data: paymentRecord, error: paymentError } = await supabase
-      .from('payments')
-      .insert({
-        user_id: user.id,
-        amount: amount,
-        status: 'pending',
-        source: 'web' // ระบุว่ามาจากหน้าเว็บจริงๆ
-      })
-      .select()
-      .single()
-
-    if (paymentError) throw paymentError;
-
-    // ==========================================
-    // 🔍 Step 2: จำลองการ Verify (หน่วงเวลา 1.5 วิ)
-    // ==========================================
-    await new Promise(resolve => setTimeout(resolve, 1500));
-
-    // ==========================================
-    // ✅ Step 3: อัปเดต Payment เป็น Verified อย่างเดียว! (STOP)
-    // ==========================================
-    const { error: updateError } = await supabaseAdmin
-      .from('payments')
-      .update({ status: 'verified', verified_at: new Date().toISOString() })
-      .eq('id', paymentRecord.id);
-
-    if (updateError) throw updateError;
-
-    // ❌ ถอดการ Insert ลง donators ออกอย่างสมบูรณ์แบบ
-    // ปล่อยให้ระบบใช้ตาราง payments เป็น Source of truth
-
-    revalidatePath('/');
-
-    return {
-      success: true,
-      donorName: profile?.name || "ผู้สนับสนุนใจดี",
-      donorAvatar: profile?.avatar_url
-    }
-
-  } catch (error: any) {
-    console.error("Donation flow error:", error)
-    return { success: false, error: error.message || "เกิดข้อผิดพลาดในการตรวจสอบสลิป" }
+  } catch (error: unknown) {
+    console.error("Donation processing error:", error);
+    return { success: false, error: "เกิดข้อผิดพลาดภายในระบบ กรุณาลองใหม่" };
   }
+}
+
+// Helper function
+async function updatePaymentStatus(id: string, status: "rejected" | "verified") {
+  await db.update(payments).set({ status }).where(eq(payments.id, id));
 }
 
 // 🌟 ฟังก์ชันสำหรับดึง Hall of Fame (ดึงจาก Database RPC โดยตรง!)

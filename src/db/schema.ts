@@ -1,5 +1,17 @@
 // src/db/schema.ts
-import { pgTable, text, integer, boolean, timestamp, uuid, decimal, index } from "drizzle-orm/pg-core";
+import { 
+  pgTable, 
+  text, 
+  integer, 
+  boolean, 
+  timestamp, 
+  uuid, 
+  decimal, 
+  index,
+  pgEnum,
+  uniqueIndex,
+  varchar
+} from "drizzle-orm/pg-core";
 
 // --- 1. ตาราง Users ---
 export const users = pgTable("users", {
@@ -23,7 +35,6 @@ export const customSpinEvents = pgTable("custom_spin_events", {
 
 export type SelectCustomSpinEvent = typeof customSpinEvents.$inferSelect;
 export type InsertCustomSpinEvent = typeof customSpinEvents.$inferInsert;
-
 
 export const menus = pgTable("menus", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -57,17 +68,28 @@ export const spinLogs = pgTable("spin_logs", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+
+// 🌟 Define Enum สำหรับ Payment Status
+export const paymentStatusEnum = pgEnum("payment_status", [
+  "pending",
+  "verified",
+  "rejected",
+]);
+
 export const payments = pgTable("payments", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id").references(() => users.id).notNull(),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   slipUrl: text("slip_url"),
-  status: text("status").default("pending").notNull(),
+  status: paymentStatusEnum("status").default("pending").notNull(), // ใช้ Enum แทน text
   source: text("source").default("web").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-  verifiedAt: timestamp("verified_at"),
-  bankRef: text("bank_ref"),
-});
+  bankRef: varchar("bank_ref", { length: 255 }), // มาจาก Slip OK
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+}, (table) => [
+  // 🌟 ป้องกันการใช้สลิปซ้ำเด็ดขาดระดับ Database
+  uniqueIndex("payments_bank_ref_idx").on(table.bankRef)
+]);
 
 export const donators = pgTable("donators", {
   id: uuid("id").primaryKey().defaultRandom(),

@@ -9,13 +9,14 @@ import { Button } from "@/src/components/ui/button"
 import { Input } from "@/src/components/ui/input"
 import { Label } from "@/src/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
-import { Upload, Loader2, ArrowLeft, CheckCircle2, Edit3 } from "lucide-react"
+import { Upload, Loader2, ArrowLeft, CheckCircle2, Edit3, Image as ImageIcon } from "lucide-react"
 import { verifyAndSaveDonation } from "@/src/app/actions/donations"
 import { CelebrationBanner } from "@/src/components/celebration-banner"
 import { Skeleton } from "@/src/components/ui/skeleton"
 import { useAuth } from "@/src/providers/auth-provider"
-// 🌟 1. นำเข้าคอมโพเนนต์ Avatar ตามมาตรฐานของ shadcn/ui
 import { Avatar, AvatarFallback, AvatarImage } from "@/src/components/ui/avatar"
+// 🌟 1. นำเข้า supabase client สำหรับฝั่ง Browser
+import { createBrowserClient } from "@supabase/ssr"
 
 interface DonationResult {
   name: string;
@@ -28,24 +29,29 @@ export default function DonatePage() {
   const [userProfile, setUserProfile] = useState<{ name: string; avatar_url: string | null } | null>(null)
   const [isLoadingProfile, setIsLoadingProfile] = useState(true)
 
-  // สถานะการชำระเงิน
   const [amount, setAmount] = useState<string>("50")
   const [isCustomAmount, setIsCustomAmount] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [donationResult, setDonationResult] = useState<DonationResult | null>(null)
 
-  // สถานะเก็บ QR และการตั้งค่าของบัญชีแอดมิน
   const [qr, setQr] = useState<string | null>(null);
   const [promptpay, setPromptpay] = useState<{ id: string; name: string } | null>(null);
 
+  // 🌟 2. เพิ่ม State จัดการรูปสลิป
+  const [slipFile, setSlipFile] = useState<File | null>(null);
+  const [slipPreview, setSlipPreview] = useState<string | null>(null);
+
   const { toast } = useToast()
   const router = useRouter()
-
-  // ดึง supabase ออกมาจาก useAuth เพื่อให้ใช้ Connection/Session ตัวเดียวกัน
   const { user, isLoading: isAuthLoading, supabase } = useAuth()
 
-  // 1. โหลดข้อมูล Profile
+  // 🌟 3. สร้าง Client เผื่ออัปโหลด
+  const supabaseStorage = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  )
+
   useEffect(() => {
     if (isAuthLoading) return;
     let isMounted = true;
@@ -78,7 +84,6 @@ export default function DonatePage() {
     return () => { isMounted = false; }
   }, [user, isAuthLoading, supabase, toast])
 
-  // 2. โหลดการตั้งค่า PromptPay จาก Backend
   useEffect(() => {
     fetch("/api/public/promptpay")
       .then(res => res.json())
@@ -86,44 +91,87 @@ export default function DonatePage() {
       .catch(console.error);
   }, []);
 
-  // 3. ปั้น QR Code แบบ Realtime เมื่อจำนวนเงินเปลี่ยน
   useEffect(() => {
     if (!promptpay || !promptpay.id || !amount || Number(amount) <= 0) {
       setQr(null);
       return;
     }
 
-    // โหลด Module แบบ Dynamic ลดขนาดแบนด์วิดท์
     import("@/src/lib/promptpay").then(({ generatePromptPayQR }) => {
       generatePromptPayQR(promptpay.id, Number(amount)).then(setQr);
     });
   }, [amount, promptpay]);
 
-  const handleMockVerify = async () => {
+  // 🌟 4. ฟังก์ชันรับรูปและ Validate ขนาด/ชนิดรูปภาพ
+  const handleSlipChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast({ title: "รับเฉพาะไฟล์ภาพ (JPG, PNG, WEBP) เท่านั้น", variant: "destructive" });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "ขนาดไฟล์สลิปต้องไม่เกิน 5MB", variant: "destructive" });
+      return;
+    }
+
+    setSlipFile(file);
+    const objectUrl = URL.createObjectURL(file);
+    setSlipPreview(objectUrl);
+  };
+
+  // 🌟 5. เปลี่ยนจาก Mock เป็น Real Verification Logic
+  const handleVerifySlip = async () => {
     if (!amount || Number(amount) <= 0) {
       toast({ title: "กรุณาระบุจำนวนเงินที่ถูกต้อง", variant: "destructive" })
+      return
+    }
+    if (!slipFile) {
+      toast({ title: "กรุณาแนบรูปสลิปเพื่อยืนยัน", variant: "destructive" })
       return
     }
 
     setIsVerifying(true)
 
-    const result = await verifyAndSaveDonation(Number(amount))
+    try {
+      // --- A. อัปโหลดรูปขึ้น Supabase Storage (🚨 อย่าลืมสร้าง Bucket ชื่อ 'slips' และปรับให้เป็น Public 🚨) ---
+      const fileExt = slipFile.name.split('.').pop();
+      const fileName = `slip-${user?.id}-${Date.now()}.${fileExt}`;
+      
+      const { data: uploadData, error: uploadError } = await supabaseStorage.storage
+        .from('slips') 
+        .upload(fileName, slipFile);
 
-    if (result.success) {
-      setIsSuccess(true)
-      toast({ title: "🎉 ขอบคุณมากครับ!", description: "ตรวจสอบสลิปสำเร็จ" })
-      setDonationResult({
-        name: result.donorName || "ผู้สนับสนุน",
-        avatar: result.donorAvatar || null,
-        amount: Number(amount)
-      })
-    } else {
-      toast({ title: "❌ เกิดข้อผิดพลาด", description: result.error, variant: "destructive" })
+      if (uploadError) throw new Error("ไม่สามารถอัปโหลดรูปภาพได้ กรุณาลองใหม่");
+
+      // --- B. ดึง Public URL ของสลิปที่เพิ่งอัปโหลด ---
+      const { data: { publicUrl } } = supabaseStorage.storage
+        .from('slips')
+        .getPublicUrl(uploadData.path);
+
+      // --- C. ส่งข้อมูลไป Server Action เพื่อตรวจสอบกับ Slip OK จริงๆ ---
+      const result = await verifyAndSaveDonation(Number(amount), publicUrl)
+
+      if (result.success) {
+        setIsSuccess(true)
+        toast({ title: "🎉 ขอบคุณมากครับ!", description: "ตรวจสอบสลิปสำเร็จ" })
+        setDonationResult({
+          name: result.donorName || userProfile?.name || "ผู้สนับสนุน",
+          avatar: result.donorAvatar || userProfile?.avatar_url || null,
+          amount: Number(amount)
+        })
+      } else {
+        toast({ title: "❌ ตรวจสอบไม่ผ่าน", description: result.error, variant: "destructive" })
+      }
+    } catch (error: any) {
+      console.error(error);
+      toast({ title: "เกิดข้อผิดพลาด", description: error.message || "กรุณาลองใหม่อีกครั้ง", variant: "destructive" });
+    } finally {
       setIsVerifying(false)
     }
   }
 
-  // 🌟 5. Reusable Helper สำหรับดึงและจัดการตัวอักษรแรก (Fallback Initials) ทำงานอย่างเสถียร
   const getInitials = (name?: string | null) => {
     if (!name?.trim()) return "U";
     return name.trim().charAt(0).toUpperCase();
@@ -166,22 +214,17 @@ export default function DonatePage() {
                   {isLoadingProfile || isAuthLoading ? (
                     <Skeleton className="w-32 h-32 rounded-full" />
                   ) : (
-                    /* 🌟 2 & 6. นำคอมโพเนนต์ Avatar มาจัดวางโครงสร้างแบบไร้รอยต่อ
-                       4. คงดีไซน์ดั้งเดิม ขนาด 128x128 (w-32 h-32), เงา และเส้นขอบส้มจางๆ ไว้อย่างสมบูรณ์ */
                     <Avatar className="w-32 h-32 border-4 border-orange-500/20 p-1 shadow-inner bg-background rounded-full overflow-hidden">
                       <AvatarImage
                         src={userProfile?.avatar_url || undefined}
                         alt={userProfile?.name || "User Avatar"}
                         className="w-full h-full rounded-full object-cover shadow-lg"
                       />
-                      {/* 🌟 3 & 7 & 8. AvatarFallback จะจัดกึ่งกลางอัตโนมัติด้วย Flexbox ของ shadcn
-                         แสดงผลสีส้มสะดุดตา ตัวหนังสือหนาใหญ่ (text-5xl) และป้องกันการเบลอหรือเลื่อนตำแหน่ง */}
                       <AvatarFallback className="w-full h-full bg-orange-500 text-white text-5xl font-black tracking-wider select-none rounded-full flex items-center justify-center shadow-lg">
                         {getInitials(userProfile?.name)}
                       </AvatarFallback>
                     </Avatar>
                   )}
-                  {/* 🌟 9. รองรับการทำงานร่วมกับ Verification Badge เดิมได้อย่างราบรื่น */}
                   {!isLoadingProfile && !isAuthLoading && userProfile && (
                     <div className="absolute -bottom-1 -right-1 bg-green-500 text-white p-1.5 rounded-full border-2 border-white shadow-sm z-10">
                       <CheckCircle2 className="w-5 h-5" />
@@ -352,23 +395,32 @@ export default function DonatePage() {
                   </div>
                 </div>
 
+                {/* 🌟 6. UI รับไฟล์สลิปแบบมี Preview */}
                 <div className="space-y-2 text-center pt-2">
                   <Label className="font-semibold text-slate-700 block mb-1">อัปโหลดสลิปเพื่อยืนยัน</Label>
                   <div className="relative group cursor-pointer">
-                    <Input type="file" className="hidden" id="slip-upload" accept="image/*" />
-                    <label htmlFor="slip-upload" className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-300 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer bg-white">
-                      <Upload className="w-6 h-6 text-slate-400 mb-2 group-hover:text-emerald-600 transition-colors" />
-                      <span className="text-sm text-slate-500 font-medium">คลิกเพื่อเลือกไฟล์สลิปโอนเงิน</span>
+                    <Input type="file" className="hidden" id="slip-upload" accept="image/jpeg,image/png,image/webp" onChange={handleSlipChange} disabled={isVerifying} />
+                    <label htmlFor="slip-upload" className="flex flex-col items-center justify-center w-full min-h-[6rem] border-2 border-dashed border-slate-300 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer bg-white overflow-hidden p-2">
+                      {slipPreview ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={slipPreview} alt="Slip Preview" className="h-32 object-contain rounded shadow-sm" />
+                      ) : (
+                        <>
+                          <ImageIcon className="w-6 h-6 text-slate-400 mb-2 group-hover:text-emerald-600 transition-colors" />
+                          <span className="text-sm text-slate-500 font-medium group-hover:text-emerald-700">คลิกเพื่อเลือกไฟล์สลิปโอนเงิน</span>
+                        </>
+                      )}
                     </label>
                   </div>
                 </div>
 
+                {/* 🌟 7. เปลี่ยนชื่อเรียกฟังก์ชันปุ่มเป็นอันใหม่ และบังคับ Disable ถ้ายังไม่อัปโหลดรูป */}
                 <Button
                   className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 font-bold text-lg shadow-md text-white rounded-xl transition-all"
-                  onClick={handleMockVerify}
-                  disabled={isVerifying || !qr}
+                  onClick={handleVerifySlip}
+                  disabled={isVerifying || !qr || !slipFile}
                 >
-                  {isVerifying ? <><Loader2 className="mr-2 w-5 h-5 animate-spin" /> กำลังตรวจสอบ...</> : "แจ้งโอนเงิน"}
+                  {isVerifying ? <><Loader2 className="mr-2 w-5 h-5 animate-spin" /> กำลังตรวจสอบระบบสลิป...</> : "แจ้งโอนเงิน"}
                 </Button>
 
                 <p className="text-xs text-center text-slate-400 mt-3 flex items-center justify-center gap-1.5 font-medium">

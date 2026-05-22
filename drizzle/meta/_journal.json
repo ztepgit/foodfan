@@ -127,6 +127,20 @@
       "when": 1778989606526,
       "tag": "0017_aberrant_jimmy_woo",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1779428802626,
+      "tag": "0018_lush_lockheed",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1779429392385,
+      "tag": "0019_numerous_madelyne_pryor",
+      "breakpoints": true
     }
   ]
 }
