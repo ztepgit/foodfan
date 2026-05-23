@@ -6,6 +6,12 @@ import { Input } from "@/src/components/ui/input";
 import { Button } from "@/src/components/ui/button";
 import { Label } from "@/src/components/ui/label";
 import { Sparkles, Plus, X, ListTodo } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/src/components/ui/tooltip";
 
 interface CustomWheelInputProps {
   disabled: boolean;
@@ -52,14 +58,26 @@ export function CustomWheelInput({ disabled }: CustomWheelInputProps) {
             </span>
           </div>
           <div className="flex gap-2">
-            <Input
-              value={draftInput}
-              onChange={(e) => setDraftInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="เช่น ใครจ่ายค่าข้าว, ไปเที่ยวไหนดี..."
-              disabled={disabled || customItems.length >= 30}
-              className="flex-1 border-border/80 focus-visible:ring-blue-500"
-            />
+            <TooltipProvider>
+              <Tooltip delayDuration={300}>
+                <TooltipTrigger asChild>
+                  {/* ย้าย flex-1 มาใส่ที่ div ครอบเพื่อให้ layout gap-2 ทำงานได้ถูกต้องเหมือนเดิม */}
+                  <div className="flex-1">
+                    <Input
+                      value={draftInput}
+                      onChange={(e) => setDraftInput(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      placeholder="เช่น ใครจ่ายค่าข้าว, ไปเที่ยวไหนดี..."
+                      disabled={disabled || customItems.length >= 30}
+                      className="w-full border-border/80 focus-visible:ring-blue-500"
+                    />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>เช่น ใครจ่ายค่าข้าว, ไปเที่ยวไหนดี...</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
             <Button 
               onClick={handleAdd} 
               disabled={!draftInput.trim() || disabled || customItems.length >= 30}

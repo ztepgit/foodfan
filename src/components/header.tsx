@@ -57,8 +57,9 @@ export function Header({ donators }: HeaderProps) {
         {/* 🌟 ปุ่มเลือกโหมดวงล้อ (เพิ่มตรงนี้) */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="hidden sm:flex gap-2">
-              <Settings2 className="w-4 h-4" /> โหมดวงล้อ
+            <Button variant="outline" size="sm" className="gap-2">
+              <Settings2 className="w-4 h-4" /> 
+              <span className="hidden sm:inline">โหมดวงล้อ</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
