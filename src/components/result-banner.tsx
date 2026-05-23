@@ -251,7 +251,7 @@ export function ResultBanner({
                     onClick={onClose}
                     className="w-full font-semibold text-base py-5"
                   >
-                    {t("result.spinAgain")}
+                    {t("result.spinOk")}
                   </Button>
                 </motion.div>
               </CardContent>

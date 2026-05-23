@@ -99,7 +99,7 @@ const enTranslations: Record<string, string> = {
 
   // Result banner
   "result.yourPick": "Your pick is",
-  "result.spinAgain": "Spin Again",
+  "result.spinOk": "OK",
   "result.buffet": "Buffet",
   "result.close": "Close result",
 
@@ -212,7 +212,7 @@ const thTranslations: Record<string, string> = {
 
   // Result banner
   "result.yourPick": "ปิ๊งป่อง!",
-  "result.spinAgain": "หมุนอีกครั้ง",
+  "result.spinOk": "ตกลง",
   "result.buffet": "บุฟเฟ่ต์",
   "result.close": "ปิดผลลัพธ์",
 

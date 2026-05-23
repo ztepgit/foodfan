@@ -7,6 +7,7 @@ import { Button } from "@/src/components/ui/button";
 
 // 🌟 Import Server Action ใหม่
 import { logCustomSpin } from "@/src/app/actions/custom-spin";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 
 interface CustomWheelProps {
   items: string[];
@@ -156,7 +157,7 @@ export function CustomWheel({
         currentRotationRef.current = totalRotation;
 
         // 🌟 บันทึก event ลง custom table (Fire & Forget เพื่อไม่ให้ UI สะดุด)
-        logCustomSpin().catch(console.error);
+        logCustomSpin(items).catch(console.error);
 
         setTimeout(() => {
           setShowLocalReveal(true);
