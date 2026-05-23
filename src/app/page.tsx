@@ -270,7 +270,8 @@ export default function HomePage() {
             {mode === "random" && <SpinHistoryFeed maxItems={5} />}
 
             <NativeAdCard variant="sidebar" />
-            <SponsoredTip />
+
+             {/*<SponsoredTip /> //hide SponsoredTip component temporarily for decision*/}
           </aside>
 
           {/* ขวา: วงล้อ */}
