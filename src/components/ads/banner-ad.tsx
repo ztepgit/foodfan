@@ -1,3 +1,5 @@
+//src/components/ads/banner-ad.tsx
+//change ads every 2 minutes.
 "use client";
 
 import { useState } from "react";
