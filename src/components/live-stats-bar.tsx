@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Eye, Zap, Users, TrendingUp } from "lucide-react";
 import { getLiveStats } from "@/src/app/actions/stats";
 import { useI18n } from "@/src/i18n/context";
+import { useHeartbeat } from "@/src/hooks/useHeartbeat"; // 🌟 1. นำเข้า useHeartbeat
 
 // 🌟 Format Helper (หลักล้านใช้ "M", นอกนั้นใช้ลูกน้ำ ห้ามใช้ "K")
 const formatStat = (val: number) => {
@@ -77,6 +78,7 @@ function StatItem({ icon, label, value, suffix, pulse }: StatItemProps) {
 
 export function LiveStatsBar() {
   const { t } = useI18n();
+  const { onlineCount } = useHeartbeat(); // 🌟 2. เรียกใช้งาน onlineCount
 
   // 🔥 Single Source of Truth ผ่าน TanStack Query (Polling ทุก 10 วินาที)
   const { data: stats, isLoading } = useQuery({
@@ -141,7 +143,7 @@ export function LiveStatsBar() {
           <StatItem
             icon={<Users className="h-4 w-4" />}
             label={t("stats.onlineNow")}
-            value={stats.activeUsers}
+            value={onlineCount} // 🌟 3. เปลี่ยนจาก stats.activeUsers มาใช้ onlineCount แบบ Realtime แทน
             pulse
           />
         </div>

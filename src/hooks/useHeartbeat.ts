@@ -1,26 +1,62 @@
 // src/hooks/useHeartbeat.ts
 "use client";
 
-import { useEffect } from "react";
-import { heartbeat } from "@/src/app/actions/online";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/src/providers/auth-provider";
 
+const SEED_ONLINE_USERS = 86;
+
 export function useHeartbeat() {
-  const { user } = useAuth();
+  const { user, supabase } = useAuth();
+  const [onlineCount, setOnlineCount] = useState<number>(SEED_ONLINE_USERS);
 
   useEffect(() => {
-    // ถ้ายังไม่ได้ล็อกอิน ไม่ต้องส่ง Heartbeat
-    if (!user?.id) return;
+    if (!supabase) return;
 
-    // ส่งสัญญาณไปบอกว่าออนไลน์อยู่ ทันทีที่โหลดหน้าจอเสร็จ หรือ User เปลี่ยนไป
-    heartbeat(user.id);
+    // กัน channel ซ้ำใน dev / strict mode
+    const existingChannel = supabase.getChannels().find(
+      (c) => c.topic === "realtime:global_online_users"
+    );
 
-    // ตั้งเวลาให้ส่งสัญญาณ (Ping) ไปบอก Server ทุกๆ 30 วินาที
-    const interval = setInterval(() => {
-      heartbeat(user.id);
-    }, 30000); 
+    if (existingChannel) {
+      supabase.removeChannel(existingChannel);
+    }
 
-    // Cleanup: ล้าง Interval ทิ้งเมื่อ Component ถูกทำลายหรือ User Logout
-    return () => clearInterval(interval);
-  }, [user?.id]);
+    const channel = supabase.channel("global_online_users", {
+      config: {
+        presence: {
+          key:
+            user?.id ||
+            `guest-${Math.random().toString(36).substring(2, 10)}`,
+        },
+      },
+    });
+
+    // register callback ก่อน subscribe เสมอ
+    channel.on("presence", { event: "sync" }, () => {
+      const state = channel.presenceState();
+
+      // จำนวนคนจริงจาก realtime
+      const realUsers = Object.keys(state).length;
+
+      // seed + realtime users
+      setOnlineCount(SEED_ONLINE_USERS + realUsers);
+    });
+
+    channel.subscribe(async (status) => {
+      if (status === "SUBSCRIBED") {
+        await channel.track({
+          is_logged_in: !!user?.id,
+          online_at: new Date().toISOString(),
+        });
+      }
+    });
+
+    return () => {
+      channel.untrack();
+      supabase.removeChannel(channel);
+    };
+  }, [supabase, user?.id]);
+
+  return { onlineCount };
 }
