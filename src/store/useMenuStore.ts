@@ -29,6 +29,7 @@ const defaultFilters: FilterState = {
   vegetarian: 'all',
   vegan: 'all',
   veganJ: 'all',
+  noodle: 'all',
 };
 
 // ใช้ currying function create<MenuStore>()(immer(...)) เพื่อให้ TypeScript อ่าน Type ได้ถูกต้อง
@@ -86,20 +87,25 @@ export const useMenuStore = create<MenuStore>()(
         if (filters.dessert === 'savory' && m.category === 'ของหวาน') return false;
 
         // 🥗 1. กรองอาหารคลีน
-      if (filters.clean === 'clean' && !m.isClean) return false;
-      if (filters.clean === 'not_clean' && m.isClean) return false;
+        if (filters.clean === 'clean' && !m.isClean) return false;
+        if (filters.clean === 'not_clean' && m.isClean) return false;
 
-      // 🥕 2. กรองอาหารมังสวิรัติ
-      if (filters.vegetarian === 'vegetarian' && !m.isVegetarian) return false;
-      if (filters.vegetarian === 'not_vegetarian' && m.isVegetarian) return false;
+        // 🥕 2. กรองอาหารมังสวิรัติ
+        if (filters.vegetarian === 'vegetarian' && !m.isVegetarian) return false;
+        if (filters.vegetarian === 'not_vegetarian' && m.isVegetarian) return false;
 
-      // 🌱 3. กรองวีแกน
-      if (filters.vegan === 'vegan' && !m.isVegan) return false;
-      if (filters.vegan === 'not_vegan' && m.isVegan) return false;
+        // 🌱 3. กรองวีแกน
+        if (filters.vegan === 'vegan' && !m.isVegan) return false;
+        if (filters.vegan === 'not_vegan' && m.isVegan) return false;
 
-      // 🧘 4. กรองอาหารเจ
-      if (filters.veganJ === 'vegan_j' && !m.isVeganJ) return false;
-      if (filters.veganJ === 'not_vegan_j' && m.isVeganJ) return false;
+        // 🧘 4. กรองอาหารเจ
+        if (filters.veganJ === 'vegan_j' && !m.isVeganJ) return false;
+        if (filters.veganJ === 'not_vegan_j' && m.isVeganJ) return false;
+
+        // 🍜 5. กรองก๋วยเตี๋ยว / เมนูเส้น (เพิ่ม Logic ตรงนี้)
+        const isNoodleMenu = m.name.includes("เส้น") || m.name.includes("ก๋วยเตี๋ยว") || m.category === 'noodle';
+        if (filters.noodle === 'noodle' && !isNoodleMenu) return false;
+        if (filters.noodle === 'not_noodle' && isNoodleMenu) return false;
 
         // กรองราคา (ดักจับกรณีที่ข้อมูล price_min/max จากฐานข้อมูลเป็น null/undefined)
         const priceMin = m.priceMin ?? 0;

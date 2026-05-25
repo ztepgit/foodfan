@@ -80,12 +80,12 @@ export function LiveStatsBar() {
   const { t } = useI18n();
   const { onlineCount } = useHeartbeat(); // 🌟 2. เรียกใช้งาน onlineCount
 
-  // 🔥 Single Source of Truth ผ่าน TanStack Query (Polling ทุก 10 วินาที)
+  // 🔥 Single Source of Truth ผ่าน TanStack Query (Polling)
   const { data: stats, isLoading } = useQuery({
     queryKey: ["live-stats"],
     queryFn: () => getLiveStats(),
-    refetchInterval: 10000, 
-    staleTime: 8000, 
+    refetchInterval: 30000, //ของเดิม 10000
+    staleTime: 25000, //ของเดิม 8000
     // 🌟 เอา initialData ออก เพื่อให้ isLoading เป็น true ชัวร์ๆ ตอนโหลดเว็บครั้งแรก
   });
 

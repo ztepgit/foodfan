@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 
 export const metadata = {
     title: "นโยบายความเป็นส่วนตัว | Foodfann",
-    description: "นโยบายความเป็นส่วนตัว (Privacy Policy) ของเว็บไซต์ Foodfann",
+    description: "นโยบายความเป็นส่วนตัว (Privacy Policy) ของเว็บไซต์ Foodfann.com",
 };
 
 export default function PrivacyPolicyPage() {
@@ -90,7 +90,7 @@ export default function PrivacyPolicyPage() {
 
                         {/*  commented out this part temporarily to avoid spam
             <div className="bg-muted p-4 rounded-lg mt-2 inline-block">
-              <p className="font-medium text-foreground">อีเมลติดต่อ: [ใส่อีเมลของคุณตรงนี้ เช่น hello@foodwheel.com]</p>
+              <p className="font-medium text-foreground">อีเมลติดต่อ: [ใส่อีเมลของคุณตรงนี้ เช่น hello@foodfann.com]</p>
             </div>*/}
                     </section>
                 </div>
