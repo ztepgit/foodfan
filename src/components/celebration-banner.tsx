@@ -47,13 +47,13 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
       })
 
       const link = document.createElement("a")
-      link.download = `foodfann-thankyou-${name}.png`
+      link.download = `foodfan-thankyou-${name}.png`
       link.href = dataUrl
       link.click()
 
       toast({
         title: "📸 บันทึกภาพสำเร็จ!",
-        description: "ขอบคุณที่สนับสนุน Foodfann ครับ"
+        description: "ขอบคุณที่สนับสนุน Foodfan ครับ"
       })
     } catch (err) {
       console.error("Error saving image:", err)
@@ -160,7 +160,7 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
           {/* Watermark */}
           <div className="w-full mt-8 pt-5 border-t border-pink-400/60 dark:border-pink-900/50 relative z-10">
             <p className="text-[10px] font-bold text-pink-600 dark:text-pink-400 uppercase tracking-widest">
-              WWW.FOODFANN.COM
+              WWW.FOODFAN.FAN
             </p>
           </div>
         </div>

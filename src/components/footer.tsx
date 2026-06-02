@@ -28,7 +28,7 @@ export function Footer() {
         </button>
       </div>
       <p className="text-xs text-muted-foreground/60 font-medium">
-        © {currentYear} Foodfann. All rights reserved.
+        © {currentYear} Foodfan. All rights reserved.
       </p>
     </footer>
   );

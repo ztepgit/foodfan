@@ -91,7 +91,7 @@ export function LoginPage() {
         <CardHeader className="space-y-2 text-center pb-6 pt-8">
           <CardTitle className="text-2xl font-extrabold tracking-tight text-foreground flex items-center justify-center gap-2">
             <Utensils className="h-6 w-6 text-orange-500" />
-            เข้าสู่ระบบ Foodfann
+            เข้าสู่ระบบ Foodfan
           </CardTitle>
           <CardDescription className="text-muted-foreground text-sm">
             หมุนวงล้อสุ่มของกินอร่อยๆ และบันทึกร้านโปรดของคุณ

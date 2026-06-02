@@ -2,7 +2,7 @@
 import { LoginPage } from "@/src/components/login-page";
 
 export const metadata = {
-  title: "เข้าสู่ระบบ | Foodfann",
+  title: "เข้าสู่ระบบ | Foodfan",
   description: "เข้าสู่ระบบเพื่อบันทึกร้านอาหารที่คุณชื่นชอบ",
 };
 

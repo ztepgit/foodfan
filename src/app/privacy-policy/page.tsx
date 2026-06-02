@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 export const metadata = {
-    title: "นโยบายความเป็นส่วนตัว | Foodfann",
-    description: "นโยบายความเป็นส่วนตัว (Privacy Policy) ของเว็บไซต์ Foodfann.com",
+    title: "นโยบายความเป็นส่วนตัว | Foodfan",
+    description: "นโยบายความเป็นส่วนตัว (Privacy Policy) ของเว็บไซต์ Foodfan.fan",
 };
 
 export default function PrivacyPolicyPage() {
@@ -34,7 +34,7 @@ export default function PrivacyPolicyPage() {
                 {/* เนื้อหานโยบาย */}
                 <div className="prose prose-sm sm:prose-base dark:prose-invert max-w-none text-foreground/80 space-y-6">
                     <p>
-                        เว็บไซต์ Foodfann (ต่อไปนี้เรียกว่า "เรา") เคารพในความเป็นส่วนตัวของผู้ใช้งาน เพื่อให้คุณมั่นใจในการใช้บริการของเรา นโยบายความเป็นส่วนตัวฉบับนี้จะอธิบายถึงวิธีการที่เราจัดเก็บ รวบรวม ใช้ และปกป้องข้อมูลส่วนบุคคลของคุณ
+                        เว็บไซต์ Foodfan (ต่อไปนี้เรียกว่า "เรา") เคารพในความเป็นส่วนตัวของผู้ใช้งาน เพื่อให้คุณมั่นใจในการใช้บริการของเรา นโยบายความเป็นส่วนตัวฉบับนี้จะอธิบายถึงวิธีการที่เราจัดเก็บ รวบรวม ใช้ และปกป้องข้อมูลส่วนบุคคลของคุณ
                     </p>
 
                     <section className="space-y-3">
@@ -90,7 +90,7 @@ export default function PrivacyPolicyPage() {
 
                         {/*  commented out this part temporarily to avoid spam
             <div className="bg-muted p-4 rounded-lg mt-2 inline-block">
-              <p className="font-medium text-foreground">อีเมลติดต่อ: [ใส่อีเมลของคุณตรงนี้ เช่น hello@foodfann.com]</p>
+              <p className="font-medium text-foreground">อีเมลติดต่อ: [ใส่อีเมลของคุณตรงนี้ เช่น hello@foodfan.fan]</p>
             </div>*/}
                     </section>
                 </div>

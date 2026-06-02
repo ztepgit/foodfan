@@ -31,7 +31,7 @@ const notoSansThai = Noto_Sans_Thai({
 });
 
 export const metadata: Metadata = {
-  title: "Foodfann - วงล้อมหัศจรรย์",
+  title: "Foodfan - วงล้อมหัศจรรย์",
   description:
     "หมุนวงล้อมหัศจรรย์เพื่อค้นหามื้ออาหารถัดไป กรองตามประเภทอาหาร ราคา และรูปแบบการรับประทาน",
 };
