@@ -13,7 +13,7 @@ import { z } from "zod";
 const customSpinSchema = z.object({
   items: z
     .array(z.string().max(30, "ชื่อรายการต้องยาวไม่เกิน 30 ตัวอักษร"))
-    .max(30, "สุ่มได้สูงสุด 30 รายการต่อครั้ง")
+    .max(200, "สุ่มได้สูงสุด 200 รายการต่อครั้ง")
     .optional() // ทำให้เป็น optional เผื่อกรณีที่ frontend ส่งมาว่างๆ
     .default([]),
 });
