@@ -54,7 +54,7 @@ export function CustomWheelInput({ disabled }: CustomWheelInputProps) {
           <div className="flex items-center justify-between">
             <Label className="text-sm font-semibold">รายการที่จะสุ่ม</Label>
             <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-              {customItems.length} / 30
+              {customItems.length} / 200
             </span>
           </div>
           <div className="flex gap-2">
