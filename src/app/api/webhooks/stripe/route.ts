@@ -5,6 +5,8 @@ import { headers } from 'next/headers';
 import { db } from "@/src/db";
 import { payments, donators, users } from "@/src/db/schema";
 import { eq } from "drizzle-orm";
+// 🌟 นำเข้า revalidatePath
+import { revalidatePath } from 'next/cache'; 
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
   apiVersion: "2026-08-26.dahlia",
@@ -70,6 +72,10 @@ export async function POST(req: Request) {
         });
       });
       console.log("💾 บันทึกข้อมูลลงฐานข้อมูลสำเร็จ!");
+
+      // 🌟 4. สั่งล้างแคชหน้าแรก เพื่อให้ Hall of Fame ดึงข้อมูลใหม่ทันที
+      revalidatePath("/");
+      
     } catch (dbError) {
       console.error("❌ บันทึกฐานข้อมูลล้มเหลว:", dbError);
       return NextResponse.json({ error: "Database Error" }, { status: 500 });

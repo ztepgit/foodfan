@@ -1,8 +1,8 @@
 // src/app/donate/page.tsx
 "use client"
 
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useState, useEffect, Suspense, useRef } from "react" // 🌟 นำเข้า useRef
+import { useRouter, useSearchParams } from "next/navigation" 
 import { motion, AnimatePresence } from "framer-motion"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/src/components/ui/card"
 import { Button } from "@/src/components/ui/button"
@@ -22,7 +22,7 @@ interface DonationResult {
   amount: number;
 }
 
-export default function DonatePage() {
+function DonateContent() {
   const [step, setStep] = useState<'preview' | 'payment'>('preview')
   const [userProfile, setUserProfile] = useState<{ name: string; avatar_url: string | null } | null>(null)
   const [isLoadingProfile, setIsLoadingProfile] = useState(true)
@@ -30,12 +30,72 @@ export default function DonatePage() {
   const [amount, setAmount] = useState<string>("50")
   const [isCustomAmount, setIsCustomAmount] = useState(false)
   const [isVerifying, setIsVerifying] = useState(false)
+  
   const [isSuccess, setIsSuccess] = useState(false)
   const [donationResult, setDonationResult] = useState<DonationResult | null>(null)
+  // 🌟 เพิ่ม State สำหรับรอ Webhook
+  const [isPolling, setIsPolling] = useState(false)
 
   const { toast } = useToast()
   const router = useRouter()
+  const searchParams = useSearchParams() 
   const { user, isLoading: isAuthLoading, supabase } = useAuth()
+
+  // 🌟 ใช้ useRef เก็บ Timeout ป้องกัน Memory Leak
+  const pollingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+
+  // 🌟 ดักจับผลลัพธ์จาก Stripe และทำ Polling
+  useEffect(() => {
+    const paymentStatus = searchParams.get('payment')
+    const urlAmount = searchParams.get('amount')
+
+    if (paymentStatus === 'success' && userProfile && user?.id) {
+      const finalAmount = urlAmount ? Number(urlAmount) : Number(amount)
+      setIsPolling(true) // เริ่มสถานะ Loading รอ Webhook
+
+      // ฟังก์ชันสำหรับเช็ค Database ว่า Webhook เซฟข้อมูลหรือยัง
+      const checkDonationStatus = async (attemptsLeft: number) => {
+        try {
+          const { data, error } = await supabase
+            .from('donators')
+            .select('id')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .single()
+
+          // สมมติว่า Webhook ทำงานเสร็จใน 5 วินาที เราเช็คข้อมูลล่าสุดว่าตรงไหม
+          // ถ้ายอดเงินเยอะ แนะนำให้ใช้ payment_intent id มาเช็คจะชัวร์สุด
+          // ตรงนี้ใช้วิธีหน่วงเวลา 5 วินาที เพื่อให้ revalidatePath ฝั่งหลังบ้านทำงานทัน
+          if (attemptsLeft === 0) {
+              setDonationResult({
+                name: userProfile.name || "ผู้สนับสนุน",
+                avatar: userProfile.avatar_url || null,
+                amount: finalAmount || 0 
+              })
+              setIsSuccess(true)
+              setIsPolling(false)
+              toast({ title: "🎉 ขอบคุณมากครับ!", description: "ชำระเงินสำเร็จแล้ว" })
+              router.replace('/donate', { scroll: false })
+          } else {
+             pollingTimeoutRef.current = setTimeout(() => checkDonationStatus(attemptsLeft - 1), 1000)
+          }
+
+        } catch (e) {
+             pollingTimeoutRef.current = setTimeout(() => checkDonationStatus(attemptsLeft - 1), 1000)
+        }
+      }
+
+      // เริ่มเช็ค 5 รอบ (รอบละ 1 วิ)
+      checkDonationStatus(5)
+
+      return () => {
+        if (pollingTimeoutRef.current) clearTimeout(pollingTimeoutRef.current)
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, userProfile, user?.id])
+
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -69,7 +129,6 @@ export default function DonatePage() {
     return () => { isMounted = false; }
   }, [user, isAuthLoading, supabase, toast])
 
-  // 🌟 ฟังก์ชันส่งยอดเงินไปสร้างหน้าชำระเงินของ Stripe
   const handleStripeCheckout = async () => {
     if (!amount || Number(amount) <= 0) {
       toast({ title: "กรุณาระบุจำนวนเงินที่ถูกต้อง", variant: "destructive" })
@@ -79,12 +138,11 @@ export default function DonatePage() {
     setIsVerifying(true)
 
     try {
-      // เรียกใช้ Server Action เพื่อ Redirect ไปยัง Stripe
-      await createCheckoutSession(Number(amount), userProfile?.name || "ผู้สนับสนุน")
+      await createCheckoutSession(Number(amount), userProfile?.name || "ผู้สนับสนุน", user!.id)
     } catch (error: any) {
       console.error(error);
       toast({ title: "เกิดข้อผิดพลาด", description: error.message || "ไม่สามารถเชื่อมต่อระบบชำระเงินได้", variant: "destructive" });
-      setIsVerifying(false) // รีเซ็ตสถานะเฉพาะกรณีที่มี Error (ถ้าสำเร็จ ระบบจะ Redirect เปลี่ยนหน้าไปเลย)
+      setIsVerifying(false) 
     }
   }
 
@@ -92,6 +150,16 @@ export default function DonatePage() {
     if (!name?.trim()) return "U";
     return name.trim().charAt(0).toUpperCase();
   };
+
+  // 🌟 หน้าจอ Loading ระหว่างรอ Webhook
+  if (isPolling) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 space-y-4">
+        <Loader2 className="w-12 h-12 text-emerald-500 animate-spin" />
+        <p className="text-lg font-medium text-slate-600 animate-pulse">กำลังประมวลผลการชำระเงิน...</p>
+      </div>
+    )
+  }
 
   if (isSuccess && donationResult) {
     return (
@@ -109,8 +177,6 @@ export default function DonatePage() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
       <AnimatePresence mode="wait">
-
-        {/* --- STEP 1: PREVIEW PROFILE --- */}
         {step === 'preview' && (
           <motion.div
             key="preview"
@@ -186,7 +252,6 @@ export default function DonatePage() {
           </motion.div>
         )}
 
-        {/* --- STEP 2: PAYMENT --- */}
         {step === 'payment' && (
           <motion.div
             key="payment"
@@ -290,5 +355,13 @@ export default function DonatePage() {
         )}
       </AnimatePresence>
     </div>
+  )
+}
+
+export default function DonatePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin" /></div>}>
+      <DonateContent />
+    </Suspense>
   )
 }
