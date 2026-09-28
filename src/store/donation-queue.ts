@@ -61,7 +61,7 @@ export const useLeaderboardStore = create<LeaderboardState>()(
 
     addHighlight: (id) =>
       set((state) => {
-        state.highlightMap[id] = true; // 🌟 Persist forever
+        state.highlightMap[id] = true; // Keep highlight status while the current store instance is alive
 
         // Instantly update the current queue item if it exists
         const item = state.recentQueue.find(d => d.id === id);

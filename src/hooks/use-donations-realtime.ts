@@ -5,11 +5,11 @@ import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLeaderboardStore } from "@/src/store/donation-queue";
 import { useAuth } from "@/src/providers/auth-provider";
-import { getLeaderboard } from "@/src/app/actions/donations"; 
+import { getLeaderboard } from "@/src/app/actions/donations";
 
 export function useDonationsHybrid() {
-  const { supabase, user } = useAuth();
-  
+  const { supabase, user } = useAuth(); // 🌟 เก็บ user ไว้เผื่อต้องการใช้อย่างอื่น
+
   const setLeaderboard = useLeaderboardStore((s) => s.setLeaderboard);
   const setRecentQueue = useLeaderboardStore((s) => s.setRecentQueue);
   const addHighlight = useLeaderboardStore((s) => s.addHighlight);
@@ -23,7 +23,7 @@ export function useDonationsHybrid() {
       const data = await getLeaderboard();
       return data;
     },
-    refetchInterval: 5000, 
+    refetchInterval: 5000,
     staleTime: 4000,
     refetchOnWindowFocus: true,
   });
@@ -47,12 +47,12 @@ export function useDonationsHybrid() {
         `)
         .eq("status", "verified")
         .order("verified_at", { ascending: false })
-        .limit(30); 
+        .limit(30);
 
       if (error) throw error;
       return data;
     },
-    refetchInterval: 5000, 
+    refetchInterval: 5000,
     staleTime: 4000,
     refetchOnWindowFocus: true,
   });
@@ -77,13 +77,20 @@ export function useDonationsHybrid() {
     }));
 
     const currentIds: Record<string, boolean> = {};
+
     normalizedRecent.forEach((d: any) => {
       currentIds[d.id] = true;
     });
 
-    if (!isInitialLoadRef.current) {
+    if (isInitialLoadRef.current) {
+      // ครั้งแรก ให้ donation ล่าสุดเป็น highlight
+      if (normalizedRecent[0]) {
+        addHighlight(normalizedRecent[0].id);
+      }
+    } else {
+      // รอบต่อไป ให้ donation ใหม่ทุกคนเป็น highlight
       normalizedRecent.forEach((d: any) => {
-        if (!prevIdsRef.current[d.id] && d.userId === user?.id) {
+        if (!prevIdsRef.current[d.id]) {
           addHighlight(d.id);
         }
       });
@@ -93,7 +100,7 @@ export function useDonationsHybrid() {
     isInitialLoadRef.current = false;
 
     setRecentQueue(normalizedRecent);
-  }, [recentData, setRecentQueue, addHighlight, user?.id]);
+  }, [recentData, setRecentQueue, addHighlight]); // 🌟 นำ user?.id ออกจาก Dependency Array
 
   return { isLoading: isLeaderboardLoading || isRecentLoading };
 }

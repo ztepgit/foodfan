@@ -25,6 +25,7 @@ export function DonatorMarquee() {
   const { isLoading } = useDonationsHybrid();
 
   const queue = useLeaderboardStore((s) => s.recentQueue);
+  console.log("MARQUEE QUEUE:", queue);
 
   const [containerWidth, setContainerWidth] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
