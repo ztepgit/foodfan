@@ -1,7 +1,8 @@
 // src/components/header.tsx
 "use client";
 
-import { UtensilsCrossed, LogIn, LogOut, User, Settings2, Dices, PenTool, Check } from "lucide-react";
+import { useState } from "react";
+import { UtensilsCrossed, LogIn, LogOut, User, Settings2, Dices, PenTool, Check, Heart, Loader2 } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { HallOfFameSheet } from "@/src/components/hall-of-fame-sheet";
 import { LanguageSwitcher } from "@/src/components/language-switcher";
@@ -16,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/src/components/ui/dropdown-menu";
 import { useWheelModeStore } from "@/src/store/useWheelModeStore";
-import { useRouter } from "next/dist/client/components/navigation";
+import { useRouter } from "next/navigation";
 
 interface HeaderProps {
   donators: TopSpender[]; // 🌟 รับค่าเป็น TopSpender[]
@@ -28,8 +29,29 @@ export function Header({ donators }: HeaderProps) {
   const { user, isLoading, signOut } = useAuth();
   const router = useRouter();
 
+  // 🌟 เพิ่ม State จัดการสถานะกำลังไปหน้า Donate
+  const [isNavigatingToDonate, setIsNavigatingToDonate] = useState(false);
+
   const handleLogout = async () => {
     await signOut();
+  };
+
+  // 🌟 เพิ่มฟังก์ชัน handleDonateClick เหมือนใน page.tsx
+  const handleDonateClick = () => {
+    if (isLoading) return;
+
+    setIsNavigatingToDonate(true);
+
+    if (!user) {
+      router.push("/login?next=/donate");
+    } else {
+      router.push("/donate");
+    }
+    
+    // ตั้ง timeout เผื่อกรณีกลับมาหน้าเดิม จะได้กดปุ่มได้อีก
+    setTimeout(() => {
+      setIsNavigatingToDonate(false);
+    }, 1500);
   };
 
   return (
@@ -54,7 +76,29 @@ export function Header({ donators }: HeaderProps) {
         {/* <LanguageSwitcher /> //commented for close temporarily. I wiil do in phase2.*/}
         <HallOfFameSheet donators={donators} />
 
-        {/* 🌟 ปุ่มเลือกโหมดวงล้อ (เพิ่มตรงนี้) */}
+        {/* 🌟 เพิ่มปุ่ม Donate แบบเดียวกับปุ่มโหมดวงล้อ */}
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-2 border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-rose-900 dark:hover:bg-rose-950/50"
+          onClick={handleDonateClick}
+          disabled={isLoading || isNavigatingToDonate}
+        >
+          {isLoading || isNavigatingToDonate ? (
+            <Loader2 className="w-4 h-4 animate-spin text-rose-500" />
+          ) : (
+            <Heart className="w-4 h-4 text-rose-500 fill-current" />
+          )}
+          <span className="hidden sm:inline">
+            {isLoading
+              ? "กำลังเช็ค..."
+              : isNavigatingToDonate
+                ? "กำลังไป..."
+                : "โดเนทขึ้นจอ!"}
+          </span>
+        </Button>
+
+        {/* 🌟 ปุ่มเลือกโหมดวงล้อ (คงของเดิมไว้) */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-2">
