@@ -1,9 +1,12 @@
+// src/components/footer.tsx
 "use client";
 
 import Link from "next/link";
 import { useCookieStore } from "@/src/store/useCookieStore";
+import { useI18n } from "@/src/i18n/context"; // 🌟 นำเข้า useI18n
 
 export function Footer() {
+  const { t } = useI18n(); // 🌟 เรียกใช้ t function
   // 🌟 เรียก action เปิด Modal จาก Zustand โดยตรงเลย (Single Source of Truth)
   const openSettings = useCookieStore(state => state.openSettings);
 
@@ -16,7 +19,7 @@ export function Footer() {
           href="/privacy-policy"
           className="hover:text-primary transition-colors underline-offset-4 hover:underline"
         >
-          นโยบายความเป็นส่วนตัว
+          {t("footer.privacyPolicy")}
         </Link>
         <span className="w-1 h-1 rounded-full bg-border" />
         <button
@@ -24,7 +27,7 @@ export function Footer() {
           onClick={openSettings}
           className="hover:text-primary transition-colors underline-offset-4 hover:underline"
         >
-          ตั้งค่าคุกกี้
+          {t("footer.cookieSettings")}
         </button>
       </div>
       <p className="text-xs text-muted-foreground/60 font-medium">

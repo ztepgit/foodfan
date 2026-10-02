@@ -7,6 +7,7 @@ import { toPng } from "html-to-image"
 import { Button } from "@/src/components/ui/button"
 import { Heart, Download, ArrowLeft, Loader2 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { useI18n } from "@/src/i18n/context" // 🌟 นำเข้า useI18n
 
 interface CelebrationBannerProps {
   name: string
@@ -16,6 +17,7 @@ interface CelebrationBannerProps {
 }
 
 export function CelebrationBanner({ name, amount, avatar, onClose }: CelebrationBannerProps) {
+  const { t } = useI18n(); // 🌟 เรียกใช้ t function
   const bannerRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
   const [isSaving, setIsSaving] = useState(false)
@@ -52,14 +54,14 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
       link.click()
 
       toast({
-        title: "📸 บันทึกภาพสำเร็จ!",
-        description: "ขอบคุณที่สนับสนุน Foodfan ครับ"
+        title: t("celebration.saveSuccessTitle"), // 🌟 แทนที่ภาษาไทย
+        description: t("celebration.saveSuccessDesc") // 🌟 แทนที่ภาษาไทย
       })
     } catch (err) {
       console.error("Error saving image:", err)
       toast({
-        title: "❌ เกิดข้อผิดพลาด",
-        description: "ไม่สามารถบันทึกภาพได้ กรุณาลองใหม่อีกครั้ง",
+        title: t("celebration.saveErrorTitle"), // 🌟 แทนที่ภาษาไทย
+        description: t("celebration.saveErrorDesc"), // 🌟 แทนที่ภาษาไทย
         variant: "destructive"
       })
     } finally {
@@ -94,10 +96,10 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
             className="relative z-10 mb-6"
           >
             <p className="text-xl font-extrabold text-pink-700 dark:text-pink-400 uppercase tracking-widest">
-              ขอบพระคุณ
+              {t("celebration.thankYouTop")}
             </p>
             <p className="text-xl font-extrabold text-pink-700 dark:text-pink-400 uppercase tracking-widest">
-              สำหรับการสนับสนุนเซิร์ฟเวอร์
+              {t("celebration.thankYouBottom")}
             </p>
           </motion.div>
 
@@ -109,6 +111,7 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
             className="relative mx-auto w-32 h-32 mb-8 z-10"
           >
             {avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 ref={imageRef}
                 key={avatar}
@@ -137,22 +140,22 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
           >
             {/* ชื่อผู้สนับสนุน */}
             <h1 className="text-3xl font-extrabold text-slate-800 dark:text-white leading-tight">
-              คุณ {name}
+              {t("celebration.khun")} {name}
             </h1>
 
             {/* กล่องจำนวนเงิน */}
             <div className="inline-block bg-emerald-50 dark:bg-emerald-950/40 px-8 py-3 rounded-2xl border border-emerald-100 dark:border-emerald-800 shadow-sm">
               <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200 flex items-center justify-center">
-                สนับสนุน <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400 ml-2 drop-shadow-sm">฿{amount.toLocaleString("en-US")}</span>
+                {t("celebration.supported")} <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400 ml-2 drop-shadow-sm">฿{amount.toLocaleString("en-US")}</span>
               </p>
             </div>
 
             {/* บาลี + คำแปล */}
             <div className="pt-2">
-              <p className="text-sm font-bold text-pink-700 dark:text-pink-400 uppercase tracking-widest">
-                [มนาปทายี ลภเต มนาปํ]
+              <p className="text-sm font-bold text-pink-700 dark:text-pink-400 uppercase tracking-widest leading-relaxed">
+                [{t("celebration.pali")}]
                 <br />
-                [ผู้ให้สิ่งที่ชอบใจ ย่อมได้สิ่งที่ชอบใจ]
+                [{t("celebration.translation")}]
               </p>
             </div>
           </motion.div>
@@ -179,9 +182,9 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
           className="w-full h-14 text-lg font-bold shadow-lg bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white transition-all hover:scale-[1.02] active:scale-[0.98] rounded-xl"
         >
           {isSaving ? (
-            <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> กำลังบันทึกภาพ...</>
+            <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> {t("celebration.savingImage")}</>
           ) : (
-            <><Download className="w-5 h-5 mr-2" /> บันทึกภาพความทรงจำ</>
+            <><Download className="w-5 h-5 mr-2" /> {t("celebration.saveImageBtn")}</>
           )}
         </Button>
         <Button
@@ -190,7 +193,7 @@ export function CelebrationBanner({ name, amount, avatar, onClose }: Celebration
           disabled={isSaving}
           className="w-full h-12 text-slate-500 hover:text-slate-800 font-medium"
         >
-          <ArrowLeft className="w-4 h-4 mr-2" /> กลับไปดูผลงาน
+          <ArrowLeft className="w-4 h-4 mr-2" /> {t("celebration.backBtn")}
         </Button>
       </motion.div>
 

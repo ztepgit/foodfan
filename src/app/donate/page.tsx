@@ -1,7 +1,7 @@
 // src/app/donate/page.tsx
 "use client"
 
-import { useState, useEffect, Suspense, useRef } from "react" // 🌟 นำเข้า useRef
+import { useState, useEffect, Suspense, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation" 
 import { motion, AnimatePresence } from "framer-motion"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/src/components/ui/card"
@@ -15,6 +15,7 @@ import { Skeleton } from "@/src/components/ui/skeleton"
 import { useAuth } from "@/src/providers/auth-provider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/src/components/ui/avatar"
 import { createCheckoutSession } from "@/src/app/actions/stripe"
+import { useI18n } from "@/src/i18n/context" // 🌟 นำเข้า useI18n
 
 interface DonationResult {
   name: string;
@@ -23,6 +24,7 @@ interface DonationResult {
 }
 
 function DonateContent() {
+  const { t } = useI18n() // 🌟 เรียกใช้ t function
   const [step, setStep] = useState<'preview' | 'payment'>('preview')
   const [userProfile, setUserProfile] = useState<{ name: string; avatar_url: string | null } | null>(null)
   const [isLoadingProfile, setIsLoadingProfile] = useState(true)
@@ -33,7 +35,6 @@ function DonateContent() {
   
   const [isSuccess, setIsSuccess] = useState(false)
   const [donationResult, setDonationResult] = useState<DonationResult | null>(null)
-  // 🌟 เพิ่ม State สำหรับรอ Webhook
   const [isPolling, setIsPolling] = useState(false)
 
   const { toast } = useToast()
@@ -41,19 +42,16 @@ function DonateContent() {
   const searchParams = useSearchParams() 
   const { user, isLoading: isAuthLoading, supabase } = useAuth()
 
-  // 🌟 ใช้ useRef เก็บ Timeout ป้องกัน Memory Leak
   const pollingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
-  // 🌟 ดักจับผลลัพธ์จาก Stripe และทำ Polling
   useEffect(() => {
     const paymentStatus = searchParams.get('payment')
     const urlAmount = searchParams.get('amount')
 
     if (paymentStatus === 'success' && userProfile && user?.id) {
       const finalAmount = urlAmount ? Number(urlAmount) : Number(amount)
-      setIsPolling(true) // เริ่มสถานะ Loading รอ Webhook
+      setIsPolling(true) 
 
-      // ฟังก์ชันสำหรับเช็ค Database ว่า Webhook เซฟข้อมูลหรือยัง
       const checkDonationStatus = async (attemptsLeft: number) => {
         try {
           const { data, error } = await supabase
@@ -64,18 +62,15 @@ function DonateContent() {
             .limit(1)
             .single()
 
-          // สมมติว่า Webhook ทำงานเสร็จใน 5 วินาที เราเช็คข้อมูลล่าสุดว่าตรงไหม
-          // ถ้ายอดเงินเยอะ แนะนำให้ใช้ payment_intent id มาเช็คจะชัวร์สุด
-          // ตรงนี้ใช้วิธีหน่วงเวลา 5 วินาที เพื่อให้ revalidatePath ฝั่งหลังบ้านทำงานทัน
           if (attemptsLeft === 0) {
               setDonationResult({
-                name: userProfile.name || "ผู้สนับสนุน",
+                name: userProfile.name || t("donate.anonymous"),
                 avatar: userProfile.avatar_url || null,
                 amount: finalAmount || 0 
               })
               setIsSuccess(true)
               setIsPolling(false)
-              toast({ title: "🎉 ขอบคุณมากครับ!", description: "ชำระเงินสำเร็จแล้ว" })
+              toast({ title: t("donate.toastSuccessTitle"), description: t("donate.toastSuccessDesc") })
               router.replace('/donate', { scroll: false })
           } else {
              pollingTimeoutRef.current = setTimeout(() => checkDonationStatus(attemptsLeft - 1), 1000)
@@ -86,7 +81,6 @@ function DonateContent() {
         }
       }
 
-      // เริ่มเช็ค 5 รอบ (รอบละ 1 วิ)
       checkDonationStatus(5)
 
       return () => {
@@ -94,7 +88,7 @@ function DonateContent() {
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, userProfile, user?.id])
+  }, [searchParams, userProfile, user?.id, t]) // 🌟 ใส่ t ใน dependency
 
 
   useEffect(() => {
@@ -118,7 +112,7 @@ function DonateContent() {
 
       if (error) {
         console.error("Error fetching profile:", error)
-        toast({ title: "โหลดข้อมูลโปรไฟล์ไม่สำเร็จ", variant: "destructive" })
+        toast({ title: t("donate.toastProfileError"), variant: "destructive" })
       } else {
         setUserProfile(data)
       }
@@ -127,21 +121,21 @@ function DonateContent() {
 
     fetchProfileData();
     return () => { isMounted = false; }
-  }, [user, isAuthLoading, supabase, toast])
+  }, [user, isAuthLoading, supabase, toast, t]) // 🌟 ใส่ t ใน dependency
 
   const handleStripeCheckout = async () => {
     if (!amount || Number(amount) <= 0) {
-      toast({ title: "กรุณาระบุจำนวนเงินที่ถูกต้อง", variant: "destructive" })
+      toast({ title: t("donate.toastInvalidAmount"), variant: "destructive" })
       return
     }
 
     setIsVerifying(true)
 
     try {
-      await createCheckoutSession(Number(amount), userProfile?.name || "ผู้สนับสนุน", user!.id)
+      await createCheckoutSession(Number(amount), userProfile?.name || t("donate.anonymous"), user!.id)
     } catch (error: any) {
       console.error(error);
-      toast({ title: "เกิดข้อผิดพลาด", description: error.message || "ไม่สามารถเชื่อมต่อระบบชำระเงินได้", variant: "destructive" });
+      toast({ title: t("donate.toastErrorTitle"), description: error.message || t("donate.toastErrorDesc"), variant: "destructive" });
       setIsVerifying(false) 
     }
   }
@@ -151,12 +145,11 @@ function DonateContent() {
     return name.trim().charAt(0).toUpperCase();
   };
 
-  // 🌟 หน้าจอ Loading ระหว่างรอ Webhook
   if (isPolling) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 space-y-4">
         <Loader2 className="w-12 h-12 text-emerald-500 animate-spin" />
-        <p className="text-lg font-medium text-slate-600 animate-pulse">กำลังประมวลผลการชำระเงิน...</p>
+        <p className="text-lg font-medium text-slate-600 animate-pulse">{t("donate.processing")}</p>
       </div>
     )
   }
@@ -188,8 +181,8 @@ function DonateContent() {
             <Card className="border-border/60 shadow-2xl overflow-hidden">
               <div className="h-2 w-full bg-gradient-to-r from-orange-400 via-red-500 to-yellow-500" />
               <CardHeader className="text-center pb-2">
-                <CardTitle className="text-2xl font-bold">ตรวจสอบความหล่อก่อนขึ้นจอ!</CardTitle>
-                <CardDescription>ข้อมูลนี้จะปรากฏบน Hall of Fame และแบนเนอร์ขอบคุณของคุณ</CardDescription>
+                <CardTitle className="text-2xl font-bold">{t("donate.previewTitle")}</CardTitle>
+                <CardDescription>{t("donate.previewDesc")}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col items-center py-6 space-y-4">
                 <div className="relative">
@@ -214,7 +207,7 @@ function DonateContent() {
                   )}
                 </div>
                 <div className="text-center">
-                  <p className="text-sm text-muted-foreground uppercase tracking-widest font-semibold">Display Name</p>
+                  <p className="text-sm text-muted-foreground uppercase tracking-widest font-semibold">{t("donate.displayName")}</p>
                   {isLoadingProfile || isAuthLoading ? (
                     <Skeleton className="h-8 w-40 mt-1 mx-auto" />
                   ) : userProfile?.name ? (
@@ -223,12 +216,12 @@ function DonateContent() {
                     </h3>
                   ) : (
                     <h3 className="text-2xl font-bold text-muted-foreground mt-1 italic">
-                      ยังไม่ได้ตั้งชื่อ
+                      {t("donate.unnamed")}
                     </h3>
                   )}
                 </div>
                 <div className="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-xl border border-orange-100 dark:border-orange-900/30 text-sm text-orange-800 dark:text-orange-200 text-center">
-                  ชื่อและรูปภาพนี้จะโชว์ให้ทุกคนเห็นบนเว็บไซต์หลังจากคุณโดเนทสำเร็จ
+                  {t("donate.previewNotice")}
                 </div>
               </CardContent>
               <CardFooter className="flex flex-col gap-3">
@@ -237,7 +230,7 @@ function DonateContent() {
                   onClick={() => setStep('payment')}
                   disabled={isLoadingProfile || isAuthLoading || !userProfile?.name}
                 >
-                  ใช้โปรไฟล์นี้ และไปหน้าชำระเงิน
+                  {t("donate.useProfileBtn")}
                 </Button>
                 <Button
                   variant="outline"
@@ -245,7 +238,7 @@ function DonateContent() {
                   onClick={() => router.push('/profile/setup?next=/donate')}
                   disabled={isLoadingProfile || isAuthLoading}
                 >
-                  <Edit3 className="w-4 h-4 mr-2" /> แก้ไขชื่อ/รูปภาพก่อน
+                  <Edit3 className="w-4 h-4 mr-2" /> {t("donate.editProfileBtn")}
                 </Button>
               </CardFooter>
             </Card>
@@ -273,10 +266,10 @@ function DonateContent() {
                   <ArrowLeft className="w-5 h-5" />
                 </Button>
                 <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2 pt-4 text-slate-800">
-                  โดเนทขึ้นจอ!
+                  {t("donate.paymentTitle")}
                 </CardTitle>
                 <CardDescription className="text-center text-slate-500">
-                  ระบุจำนวนเงินที่ต้องการสนับสนุน
+                  {t("donate.paymentDesc")}
                 </CardDescription>
               </CardHeader>
 
@@ -308,7 +301,7 @@ function DonateContent() {
                         : "font-semibold text-slate-600 border-slate-200 hover:bg-slate-50"
                     }
                   >
-                    ระบุเอง
+                    {t("donate.customAmount")}
                   </Button>
                 </div>
 
@@ -321,7 +314,7 @@ function DonateContent() {
                       className="overflow-hidden"
                     >
                       <div className="space-y-2 mt-2 mx-1 pt-2">
-                        <Label htmlFor="custom-amount" className="font-semibold text-slate-600">ระบุจำนวนเงิน (บาท)</Label>
+                        <Label htmlFor="custom-amount" className="font-semibold text-slate-600">{t("donate.enterAmount")}</Label>
                         <Input
                           id="custom-amount"
                           type="text"
@@ -333,10 +326,10 @@ function DonateContent() {
                               setAmount(value)
                             }
                           }}
-                          placeholder="เช่น 20"
+                          placeholder={t("donate.amountPlaceholder")}
                           className="font-black text-2xl h-14 text-center bg-slate-50 border-slate-200 focus-visible:ring-emerald-500 text-slate-800"
                         />
-                        <p className="text-xs text-slate-400 text-center">ขั้นต่ำ 10 บาท</p>
+                        <p className="text-xs text-slate-400 text-center">{t("donate.minAmount")}</p>
                       </div>
                     </motion.div>
                   )}
@@ -347,7 +340,7 @@ function DonateContent() {
                   onClick={handleStripeCheckout}
                   disabled={isVerifying || !amount || Number(amount) <= 0}
                 >
-                  {isVerifying ? <><Loader2 className="mr-2 w-5 h-5 animate-spin" /> กำลังไปยังหน้าชำระเงิน...</> : "ยืนยันการโดเนท"}
+                  {isVerifying ? <><Loader2 className="mr-2 w-5 h-5 animate-spin" /> {t("donate.redirecting")}</> : t("donate.confirmBtn")}
                 </Button>
               </CardContent>
             </Card>

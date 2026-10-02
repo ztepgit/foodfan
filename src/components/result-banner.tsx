@@ -9,7 +9,7 @@ import { Badge } from "@/src/components/ui/badge";
 import { Flame, Zap, CheckCircle2, X, MapPin, DollarSign, UtensilsCrossed } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import type { Menu } from "@/src/types";
-import { useCurrency } from "@/src/hooks/use-currency"; 
+import { useCurrency } from "@/src/hooks/use-currency";
 import { soundManager } from "@/src/lib/sound-manager"; // 🌟 เพิ่ม import soundManager
 
 interface ResultBannerProps {
@@ -85,8 +85,8 @@ export function ResultBanner({
   visible,
   onClose,
 }: ResultBannerProps) {
-  const { t, getCuisineName, language } = useI18n(); 
-  const { formatPrice } = useCurrency(); 
+  const { t, getCuisineName, language } = useI18n();
+  const { formatPrice } = useCurrency();
 
   // 🌟 Logic การเล่นเสียงแบบ Safe (ป้องกัน StrictMode และ Race Condition)
   const prevVisible = useRef(visible);
@@ -104,7 +104,7 @@ export function ResultBanner({
   const bannerColor = BANNER_COLORS[randomColorIndex];
 
   const handleFindRestaurant = () => {
-    window.open(`http://googleusercontent.com/maps.google.com/?q=${encodeURIComponent(menu.name)}+ใกล้ฉัน`, '_blank');
+    window.open(`http://googleusercontent.com/maps.google.com/?q=${encodeURIComponent(menu.name)}+${t("result.nearMe")}`, '_blank');
   };
 
   return (
@@ -182,14 +182,14 @@ export function ResultBanner({
               </div>
 
               <CardContent className="flex flex-col gap-4 px-6 pb-6 pt-5 bg-card">
-                
+
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.5 }}
                   className="text-center text-muted-foreground font-medium"
                 >
-                  {language === "en" ? "Category: " : "หมวดหมู่: "} {menu.category}
+                  {t("result.categoryLabel")} {menu.category}
                 </motion.div>
 
                 <motion.div
@@ -202,7 +202,7 @@ export function ResultBanner({
                     <MapPin className="h-3 w-3" />
                     {nationLabel}
                   </Badge>
-                  
+
                   <Badge variant="secondary" className="gap-1 bg-secondary text-secondary-foreground">
                     <DollarSign className="h-3 w-3" />
                     {formatPrice(menu.priceMin)} - {formatPrice(menu.priceMax)}
@@ -210,17 +210,17 @@ export function ResultBanner({
 
                   {menu.isSpicy && (
                     <Badge variant="outline" className="gap-1 text-red-500 border-red-200 bg-red-50 dark:bg-red-950/30">
-                      <Flame className="h-3 w-3" /> {language === "en" ? "Spicy" : "เผ็ด"}
+                      <Flame className="h-3 w-3" /> {t("result.spicyTag")}
                     </Badge>
                   )}
                   {menu.isFast && (
                     <Badge variant="outline" className="gap-1 text-amber-500 border-amber-200 bg-amber-50 dark:bg-amber-950/30">
-                      <Zap className="h-3 w-3" /> {language === "en" ? "Fast" : "จานด่วน"}
+                      <Zap className="h-3 w-3" /> {t("result.fastTag")}
                     </Badge>
                   )}
                   {menu.isSingleDish && (
                     <Badge variant="outline" className="gap-1 text-emerald-500 border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30">
-                      <CheckCircle2 className="h-3 w-3" /> {language === "en" ? "Single Dish" : "จานเดียว"}
+                      <CheckCircle2 className="h-3 w-3" /> {t("result.singleDishTag")}
                     </Badge>
                   )}
                   {menu.isBuffet && (
@@ -242,10 +242,10 @@ export function ResultBanner({
                   >
                     <MapPin className="mr-2 h-5 w-5 shrink-0" />
                     <span className="truncate flex-1 text-center">
-                      {language === "en" ? `Find "${menu.name}" near me` : `หาร้าน "${menu.name}" ใกล้ฉัน`}
+                      {t("result.findNearMe").replace("{menu}", menu.name)}
                     </span>
                   </Button>
-                  
+
                   <Button
                     variant="outline"
                     onClick={onClose}

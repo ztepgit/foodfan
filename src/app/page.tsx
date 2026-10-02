@@ -41,7 +41,7 @@ import { CustomResultBanner } from "@/src/components/custom-result-banner";
 import { soundManager } from "@/src/lib/sound-manager";
 
 export default function HomePage() {
-  const { t } = useI18n();
+  const { t } = useI18n(); // 🌟 นำเข้า t function
   const { toast } = useToast();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -104,7 +104,7 @@ export default function HomePage() {
       if (filters.dessert === 'dessert' && m.category !== 'ของหวาน') return false;
       if (filters.dessert === 'savory' && m.category === 'ของหวาน') return false;
 
-      // Filter ก๋วยเตี๋ยว
+      // Filter ก๋วยเตี๋ยว (ถ้าจำเป็นจริงๆ ควรแก้ระดับ Database ให้มี category แยก แต่แบบนี้ก็พอใช้ได้)
       if (filters.noodle === 'noodle' && !m.name.includes("เส้น") && !m.name.includes("ก๋วยเตี๋ยว") && m.category !== 'noodle') return false;
       if (filters.noodle === 'not_noodle' && (m.name.includes("เส้น") || m.name.includes("ก๋วยเตี๋ยว") || m.category === 'noodle')) return false;
 
@@ -137,8 +137,8 @@ export default function HomePage() {
 
     if (!currentResult) {
       toast({
-        title: t("error.noMatchTitle"),
-        description: t("error.noMatchDescription"),
+        title: t("wheel.noMatchesTitle"), // 🌟 แทนที่ภาษาไทย
+        description: t("wheel.noMatchesDesc"), // 🌟 แทนที่ภาษาไทย
         variant: "destructive",
       });
       return;
@@ -153,7 +153,7 @@ export default function HomePage() {
 
     const optimisticItem = {
       id: "temp-" + Date.now(),
-      userName: user?.user_metadata?.name || "คุณ (You)",
+      userName: user?.user_metadata?.name || t("spinHistory.you"), // 🌟 แทนที่ภาษาไทย
       avatarUrl: user?.user_metadata?.avatar_url || null,
       menuName: currentResult.name,
       nation: currentResult.nation,
@@ -261,7 +261,7 @@ export default function HomePage() {
               ) : (
                 <Heart className="w-5 h-5 fill-white animate-pulse" />
               )}
-              {isAuthLoading ? "กำลังเช็คสถานะ..." : isNavigating ? "กำลังพาท่านไป..." : "โดเนทขึ้นจอ!"}
+              {isAuthLoading ? t("nav.checking") : isNavigating ? t("nav.navigating") : t("nav.donateScreen")}
             </Button>
 
             <TopSpendersPodium topThree={topThreeSpenders} />

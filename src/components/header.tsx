@@ -73,7 +73,7 @@ export function Header({ donators }: HeaderProps) {
 
       {/* Nav actions */}
       <nav className="flex items-center gap-1 sm:gap-2">
-        {/* <LanguageSwitcher /> //commented for close temporarily. I wiil do in phase2.*/}
+        <LanguageSwitcher />
         <HallOfFameSheet donators={donators} />
 
         {/* 🌟 เพิ่มปุ่ม Donate แบบเดียวกับปุ่มโหมดวงล้อ */}
@@ -91,10 +91,10 @@ export function Header({ donators }: HeaderProps) {
           )}
           <span className="hidden sm:inline">
             {isLoading
-              ? "กำลังเช็ค..."
+              ? t("nav.checking")
               : isNavigatingToDonate
-                ? "กำลังไป..."
-                : "โดเนทขึ้นจอ!"}
+                ? t("nav.navigating")
+                : t("nav.donateScreen")}
           </span>
         </Button>
 
@@ -103,16 +103,16 @@ export function Header({ donators }: HeaderProps) {
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-2">
               <Settings2 className="w-4 h-4" /> 
-              <span className="hidden sm:inline">โหมดวงล้อ</span>
+              <span className="hidden sm:inline">{t("nav.wheelMode")}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem onClick={() => setMode("random")} className="flex items-center justify-between cursor-pointer">
-              <div className="flex items-center gap-2"><Dices className="w-4 h-4" /> สุ่มอาหาร</div>
+              <div className="flex items-center gap-2"><Dices className="w-4 h-4" /> {t("nav.wheelRandom")}</div>
               {mode === "random" && <Check className="w-4 h-4 text-emerald-500" />}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setMode("custom")} className="flex items-center justify-between cursor-pointer">
-              <div className="flex items-center gap-2"><PenTool className="w-4 h-4" /> กำหนดเอง</div>
+              <div className="flex items-center gap-2"><PenTool className="w-4 h-4" /> {t("nav.wheelCustom")}</div>
               {mode === "custom" && <Check className="w-4 h-4 text-emerald-500" />}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -129,7 +129,7 @@ export function Header({ donators }: HeaderProps) {
               onClick={() => router.push("/profile")}
             >
               <User className="h-4 w-4" />
-              <span className="hidden sm:inline">อัปเดตโปรไฟล์</span>
+              <span className="hidden sm:inline">{t("nav.updateProfile")}</span>
             </Button>
             <Button
               variant="outline"

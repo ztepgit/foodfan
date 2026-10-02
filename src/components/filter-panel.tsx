@@ -75,7 +75,7 @@ export function FilterPanel({
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Coffee className="h-4 w-4 text-amber-600" />
-            หมวดหมู่ (จริงจัง/ของว่าง)
+            {t("filter.snackLabel")}
           </Label>
           <RadioGroup
             value={filters.snack || 'all'}
@@ -84,15 +84,15 @@ export function FilterPanel({
           >
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="all" id="snack-all" />
-              <Label htmlFor="snack-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+              <Label htmlFor="snack-all" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.snackAll")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="main" id="snack-main" />
-              <Label htmlFor="snack-main" className="text-sm text-muted-foreground font-medium cursor-pointer">จริงจัง</Label>
+              <Label htmlFor="snack-main" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.snackMain")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="snack" id="snack-only" />
-              <Label htmlFor="snack-only" className="text-sm text-muted-foreground font-medium cursor-pointer">ของว่าง</Label>
+              <Label htmlFor="snack-only" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.snackOnly")}</Label>
             </div>
           </RadioGroup>
         </div>
@@ -101,7 +101,7 @@ export function FilterPanel({
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <IceCreamBowl className="h-4 w-4 text-pink-500" />
-            ประเภทอาหาร (คาว/หวาน)
+            {t("filter.dessertLabel")}
           </Label>
           <RadioGroup
             value={filters.dessert || 'all'}
@@ -110,15 +110,15 @@ export function FilterPanel({
           >
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="all" id="dessert-all" />
-              <Label htmlFor="dessert-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+              <Label htmlFor="dessert-all" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.dessertAll")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="savory" id="dessert-savory" />
-              <Label htmlFor="dessert-savory" className="text-sm text-muted-foreground font-medium cursor-pointer">ของคาว</Label>
+              <Label htmlFor="dessert-savory" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.dessertSavory")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="dessert" id="dessert-only" />
-              <Label htmlFor="dessert-only" className="text-sm text-muted-foreground font-medium cursor-pointer">ของหวาน</Label>
+              <Label htmlFor="dessert-only" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.dessertOnly")}</Label>
             </div>
           </RadioGroup>
         </div>
@@ -127,7 +127,7 @@ export function FilterPanel({
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Soup className="h-4 w-4 text-orange-400" />
-            ก๋วยเตี๋ยว
+            {t("filter.noodleLabel")}
           </Label>
           <RadioGroup
             value={filters.noodle || 'all'}
@@ -136,15 +136,15 @@ export function FilterPanel({
           >
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="all" id="noodle-all" />
-              <Label htmlFor="noodle-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+              <Label htmlFor="noodle-all" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.noodleAll")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="noodle" id="noodle-yes" />
-              <Label htmlFor="noodle-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">กินเส้น</Label>
+              <Label htmlFor="noodle-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.noodleYes")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="not_noodle" id="noodle-no" />
-              <Label htmlFor="noodle-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่กินเส้น</Label>
+              <Label htmlFor="noodle-no" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.noodleNo")}</Label>
             </div>
           </RadioGroup>
         </div>
@@ -153,7 +153,7 @@ export function FilterPanel({
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Flame className="h-4 w-4 text-red-500" />
-            ระดับความเผ็ด
+            {t("filter.spicyLabel")}
           </Label>
           <RadioGroup
             value={filters.spicy || 'all'}
@@ -162,15 +162,15 @@ export function FilterPanel({
           >
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="all" id="spicy-all" />
-              <Label htmlFor="spicy-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+              <Label htmlFor="spicy-all" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.spicyAll")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="spicy" id="spicy-yes" />
-              <Label htmlFor="spicy-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">เผ็ด</Label>
+              <Label htmlFor="spicy-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.spicyYes")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="not_spicy" id="spicy-no" />
-              <Label htmlFor="spicy-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่เผ็ด</Label>
+              <Label htmlFor="spicy-no" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.spicyNo")}</Label>
             </div>
           </RadioGroup>
         </div>
@@ -179,7 +179,7 @@ export function FilterPanel({
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Zap className="h-4 w-4 text-amber-500" />
-            ความเร็วในการเสิร์ฟ
+            {t("filter.speedLabel")}
           </Label>
           <RadioGroup
             value={filters.speed || 'all'}
@@ -188,15 +188,15 @@ export function FilterPanel({
           >
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="all" id="speed-all" />
-              <Label htmlFor="speed-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+              <Label htmlFor="speed-all" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.speedAll")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="fast" id="speed-fast" />
-              <Label htmlFor="speed-fast" className="text-sm text-muted-foreground font-medium cursor-pointer">จานด่วน (ได้เร็ว)</Label>
+              <Label htmlFor="speed-fast" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.speedFast")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="slow" id="speed-slow" />
-              <Label htmlFor="speed-slow" className="text-sm text-muted-foreground font-medium cursor-pointer">รอได้ ไม่รีบ</Label>
+              <Label htmlFor="speed-slow" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.speedSlow")}</Label>
             </div>
           </RadioGroup>
         </div>
@@ -205,7 +205,7 @@ export function FilterPanel({
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Utensils className="h-4 w-4 text-blue-500" />
-            รูปแบบการทาน
+            {t("filter.typeLabel")}
           </Label>
           <RadioGroup
             value={filters.type || 'all'}
@@ -214,15 +214,15 @@ export function FilterPanel({
           >
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="all" id="type-all" />
-              <Label htmlFor="type-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+              <Label htmlFor="type-all" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.typeAll")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="single_dish" id="type-single" />
-              <Label htmlFor="type-single" className="text-sm text-muted-foreground font-medium cursor-pointer">อาหารจานเดียว</Label>
+              <Label htmlFor="type-single" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.typeSingle")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="shared" id="type-shared" />
-              <Label htmlFor="type-shared" className="text-sm text-muted-foreground font-medium cursor-pointer">กินเป็นกับข้าว (แชร์กัน)</Label>
+              <Label htmlFor="type-shared" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.typeShared")}</Label>
             </div>
           </RadioGroup>
         </div>
@@ -231,7 +231,7 @@ export function FilterPanel({
         <div className="space-y-3 border-t border-border/50 pt-6 mt-6">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Leaf className="h-4 w-4 text-emerald-500" />
-            อาหารคลีน
+            {t("filter.cleanLabel")}
           </Label>
           <RadioGroup
             value={filters.clean || 'all'}
@@ -240,15 +240,15 @@ export function FilterPanel({
           >
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="all" id="clean-all" />
-              <Label htmlFor="clean-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+              <Label htmlFor="clean-all" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.cleanAll")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="clean" id="clean-yes" />
-              <Label htmlFor="clean-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">คลีน</Label>
+              <Label htmlFor="clean-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.cleanYes")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="not_clean" id="clean-no" />
-              <Label htmlFor="clean-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่คลีน</Label>
+              <Label htmlFor="clean-no" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.cleanNo")}</Label>
             </div>
           </RadioGroup>
         </div>
@@ -257,7 +257,7 @@ export function FilterPanel({
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Carrot className="h-4 w-4 text-orange-500" />
-            อาหารมังสวิรัติ
+            {t("filter.vegetarianLabel")}
           </Label>
           <RadioGroup
             value={filters.vegetarian || 'all'}
@@ -266,15 +266,15 @@ export function FilterPanel({
           >
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="all" id="veg-all" />
-              <Label htmlFor="veg-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+              <Label htmlFor="veg-all" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.vegAll")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="vegetarian" id="veg-yes" />
-              <Label htmlFor="vegetarian-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">มังสวิรัติ</Label>
+              <Label htmlFor="vegetarian-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.vegYes")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="not_vegetarian" id="veg-no" />
-              <Label htmlFor="veg-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่มังสวิรัติ</Label>
+              <Label htmlFor="veg-no" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.vegNo")}</Label>
             </div>
           </RadioGroup>
         </div>
@@ -283,7 +283,7 @@ export function FilterPanel({
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Sprout className="h-4 w-4 text-green-600" />
-            วีแกน
+            {t("filter.veganLabel")}
           </Label>
           <RadioGroup
             value={filters.vegan || 'all'}
@@ -292,15 +292,15 @@ export function FilterPanel({
           >
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="all" id="vegan-all" />
-              <Label htmlFor="vegan-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+              <Label htmlFor="vegan-all" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.veganAll")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="vegan" id="vegan-yes" />
-              <Label htmlFor="vegan-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">วีแกน</Label>
+              <Label htmlFor="vegan-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.veganYes")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="not_vegan" id="vegan-no" />
-              <Label htmlFor="vegan-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่วีแกน</Label>
+              <Label htmlFor="vegan-no" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.veganNo")}</Label>
             </div>
           </RadioGroup>
         </div>
@@ -309,22 +309,22 @@ export function FilterPanel({
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-foreground tracking-wide flex items-center gap-2">
             <Sprout className="h-4 w-4 text-yellow-600" />
-            อาหารเจ
+            {t("filter.veganJLabel")}
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="text-xs font-normal text-muted-foreground ml-1 cursor-help border-muted-foreground/50">
-                    (ไม่ใส่ผักฉุน 5 อย่าง)
+                    {t("filter.veganJTooltipHint")}
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="top" className="text-sm p-3">
-                  <p className="font-semibold mb-1">ผักฉุน 5 อย่าง:</p>
+                  <p className="font-semibold mb-1">{t("filter.veganJTooltipTitle")}</p>
                   <div className="space-y-1">
-                    <p>• กระเทียม</p>
-                    <p>• หอมทุกชนิด</p>
-                    <p>• หลักเกียว (กระเทียมรูปร่างคล้ายต้นหอม)</p>
-                    <p>• กุยช่าย</p>
-                    <p>• ยาสูบ</p>
+                    <p>{t("filter.veganJItem1")}</p>
+                    <p>{t("filter.veganJItem2")}</p>
+                    <p>{t("filter.veganJItem3")}</p>
+                    <p>{t("filter.veganJItem4")}</p>
+                    <p>{t("filter.veganJItem5")}</p>
                   </div>
                 </TooltipContent>
               </Tooltip>
@@ -337,15 +337,15 @@ export function FilterPanel({
           >
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="all" id="veganj-all" />
-              <Label htmlFor="veganj-all" className="text-sm text-muted-foreground font-medium cursor-pointer">ทั้งหมด</Label>
+              <Label htmlFor="veganj-all" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.veganJAll")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="vegan_j" id="veganj-yes" />
-              <Label htmlFor="veganj-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">เจ</Label>
+              <Label htmlFor="veganj-yes" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.veganJYes")}</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="not_vegan_j" id="veganj-no" />
-              <Label htmlFor="veganj-no" className="text-sm text-muted-foreground font-medium cursor-pointer">ไม่เจ</Label>
+              <Label htmlFor="veganj-no" className="text-sm text-muted-foreground font-medium cursor-pointer">{t("filter.veganJNo")}</Label>
             </div>
           </RadioGroup>
         </div>

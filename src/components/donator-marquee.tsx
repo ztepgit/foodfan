@@ -1,7 +1,7 @@
 // src/components/donator-marquee.tsx
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Heart, Loader2, Sparkles } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
@@ -11,12 +11,6 @@ import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime";
 import { cn } from "@/lib/utils";
 
 const MAX_VISIBLE = 12;
-
-const EMPTY_ITEMS = [
-  { id: "empty-1", name: "ยังไม่มีคนใจดี...", amount: undefined, avatarUrl: undefined },
-  { id: "empty-2", name: "มาเป็นคนแรกสิ ❤️", amount: undefined, avatarUrl: undefined },
-  { id: "empty-3", name: "หมุนวงล้อรอได้เลย!", amount: undefined, avatarUrl: undefined },
-];
 
 export function DonatorMarquee() {
   const { t } = useI18n();
@@ -32,6 +26,13 @@ export function DonatorMarquee() {
   
   // 🌟 1. เพิ่ม mounted state
   const [mounted, setMounted] = useState(false);
+
+  // 🌟 นำ EMPTY_ITEMS มาสร้างใน Component เพื่อให้ดึง t() ได้
+  const emptyItems = useMemo(() => [
+    { id: "empty-1", name: t("marquee.empty1"), amount: undefined, avatarUrl: undefined },
+    { id: "empty-2", name: t("marquee.empty2"), amount: undefined, avatarUrl: undefined },
+    { id: "empty-3", name: t("marquee.empty3"), amount: undefined, avatarUrl: undefined },
+  ], [t]);
 
   useEffect(() => {
     // 🌟 2. Set mounted = true หลังจาก First Client Render
@@ -49,12 +50,11 @@ export function DonatorMarquee() {
   }, []);
 
   // 🌟 3. Safe Hydration Logic: 
-  // หากยังไม่ Mount ให้บังคับใช้ EMPTY_ITEMS เพื่อให้ HTML ฝั่ง Client กับ SSR ตรงกัน 100%
-  // ถอด `as any` ออกและใช้ `as typeof queue` เพื่อให้ Type Safe ตามมาตรฐาน
+  // หากยังไม่ Mount ให้บังคับใช้ emptyItems เพื่อให้ HTML ฝั่ง Client กับ SSR ตรงกัน 100%
   const visible = (
     mounted && queue?.length > 0 
       ? queue.slice(0, MAX_VISIBLE) 
-      : EMPTY_ITEMS
+      : emptyItems
   ) as typeof queue;
 
   const items = [...visible, ...visible, ...visible, ...visible];
@@ -75,7 +75,7 @@ export function DonatorMarquee() {
 
       {isLoading && (
         <div className="absolute right-4 top-1/2 z-20 -translate-y-1/2 flex items-center gap-2 text-xs font-semibold text-muted-foreground bg-background/80 px-2 py-0.5 rounded-md">
-          <Loader2 className="w-3 h-3 animate-spin" /> โหลดข้อมูล...
+          <Loader2 className="w-3 h-3 animate-spin" /> {t("marquee.loading")}
         </div>
       )}
 

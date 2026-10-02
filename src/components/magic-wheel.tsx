@@ -8,20 +8,6 @@ import type { Menu } from "@/src/types";
 import { useI18n } from "@/src/i18n/context";
 import { DiceIcon } from "@/src/components/icons/dice-icon";
 
-// 🌟 หมวดหมู่วงล้อหลอกตา
-const WHEEL_CATEGORIES = [
-  { id: "rice", label: "🍚 ข้าว" },
-  { id: "noodle", label: "🍜 เส้น" },
-  { id: "grill", label: "🍖 ปิ้งย่าง" },
-  { id: "spicy", label: "🌶 เผ็ด" },
-  { id: "soup", label: "🍲 ต้ม/แกง" },
-  { id: "fast", label: "⚡ จานด่วน" },
-  { id: "heavy", label: "🥓 จัดหนัก" },
-  { id: "light", label: "🥗 เบาๆ" },
-  { id: "buffet", label: "🍲 บุฟเฟ่ต์" },
-  { id: "random", label: "🎲 สุ่ม" },
-];
-
 interface MagicWheelProps {
   disabled: boolean;
   targetMenu?: Menu | null; // 🔒 ควรเป็นค่าที่ถูกล็อคมาจาก Parent แล้ว
@@ -52,8 +38,22 @@ export function MagicWheel({
   const [showLocalReveal, setShowLocalReveal] = useState(false);
   const [isCooldown, setIsCooldown] = useState(false);
 
+  // 🌟 หมวดหมู่วงล้อหลอกตา ย้ายเข้ามาเพื่อให้ดึงคำแปลได้
+  const wheelCategories = useMemo(() => [
+    { id: "rice", label: t("category.rice") },
+    { id: "noodle", label: t("category.noodle") },
+    { id: "grill", label: t("category.grill") },
+    { id: "spicy", label: t("category.spicy") },
+    { id: "soup", label: t("category.soup") },
+    { id: "fast", label: t("category.fast") },
+    { id: "heavy", label: t("category.heavy") },
+    { id: "light", label: t("category.light") },
+    { id: "buffet", label: t("category.buffet") },
+    { id: "random", label: t("category.random") },
+  ], [t]);
+
   // คำนวณด้วย useMemo เพื่อประสิทธิภาพ
-  const segmentCount = WHEEL_CATEGORIES.length;
+  const segmentCount = wheelCategories.length;
   const segmentAngle = useMemo(() => 360 / segmentCount, [segmentCount]);
 
   const drawWheel = useCallback(() => {
@@ -101,7 +101,7 @@ export function MagicWheel({
       ctx.font = `500 ${radius * 0.11}px sans-serif`; 
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
-      ctx.fillText(WHEEL_CATEGORIES[i].label, radius * 0.82, 0);
+      ctx.fillText(wheelCategories[i].label, radius * 0.82, 0);
       ctx.restore();
     }
 
@@ -127,7 +127,7 @@ export function MagicWheel({
     ctx.arc(centerX, centerY, radius * 0.1, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255,255,255,0.05)";
     ctx.fill();
-  }, [segmentCount]);
+  }, [segmentCount, wheelCategories]); // 🌟 เพิ่ม wheelCategories ใน dependency
 
   useEffect(() => {
     drawWheel();
@@ -156,17 +156,17 @@ export function MagicWheel({
       controls.stop(); 
 
       // --- Logic หามุมของเดิมของคุณ ---
-      let winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "random"); 
+      let winnerIndex = wheelCategories.findIndex(c => c.id === "random"); 
       const name = targetMenu.name.toLowerCase();
       const cat = targetMenu.category?.toLowerCase() || "";
       
-      if (targetMenu.isBuffet) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "buffet");
-      else if (targetMenu.isSpicy) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "spicy");
-      else if (name.includes("เส้น") || name.includes("ก๋วยเตี๋ยว") || cat.includes("noodle")) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "noodle");
-      else if (name.includes("ข้าว") || cat.includes("rice")) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "rice");
-      else if (name.includes("ย่าง") || cat.includes("grill")) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "grill");
-      else if (name.includes("ต้ม") || cat.includes("soup")) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "soup");
-      else if (targetMenu.isFast) winnerIndex = WHEEL_CATEGORIES.findIndex(c => c.id === "fast");
+      if (targetMenu.isBuffet) winnerIndex = wheelCategories.findIndex(c => c.id === "buffet");
+      else if (targetMenu.isSpicy) winnerIndex = wheelCategories.findIndex(c => c.id === "spicy");
+      else if (name.includes("เส้น") || name.includes("ก๋วยเตี๋ยว") || cat.includes("noodle")) winnerIndex = wheelCategories.findIndex(c => c.id === "noodle");
+      else if (name.includes("ข้าว") || cat.includes("rice")) winnerIndex = wheelCategories.findIndex(c => c.id === "rice");
+      else if (name.includes("ย่าง") || cat.includes("grill")) winnerIndex = wheelCategories.findIndex(c => c.id === "grill");
+      else if (name.includes("ต้ม") || cat.includes("soup")) winnerIndex = wheelCategories.findIndex(c => c.id === "soup");
+      else if (targetMenu.isFast) winnerIndex = wheelCategories.findIndex(c => c.id === "fast");
 
       const winnerCenterAngle = winnerIndex * segmentAngle + segmentAngle / 2;
       let targetAngle = 270 - winnerCenterAngle;

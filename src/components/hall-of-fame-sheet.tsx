@@ -170,7 +170,7 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
           <div className="space-y-1">
             {isSearching && isSearchingLoading && (
               <div className="py-6 text-center text-sm font-medium text-muted-foreground animate-pulse">
-                กำลังค้นหาผู้สนับสนุน...
+                {t("hallOfFame.searching")} {/* 🌟 แทนที่ภาษาไทย */}
               </div>
             )}
 
@@ -253,7 +253,8 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
             {!isSearchingLoading && displayDonators.length === 0 && (
               <div className="py-8 text-center text-muted-foreground">
-                {isSearching ? "ไม่พบผู้สนับสนุนที่ค้นหา" : t("hallOfFame.noResults")}
+                {/* 🌟 แทนที่ภาษาไทย */}
+                {isSearching ? t("hallOfFame.noSearchResults") : t("hallOfFame.noResults")}
               </div>
             )}
           </div>

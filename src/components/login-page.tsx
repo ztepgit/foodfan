@@ -11,8 +11,10 @@ import { useToast } from "@/hooks/use-toast"
 import { Mail, Loader2, Utensils } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { useAuth } from "@/src/providers/auth-provider"
+import { useI18n } from "@/src/i18n/context" // 🌟 นำเข้า useI18n
 
 export function LoginPage() {
+  const { t } = useI18n() // 🌟 เรียกใช้ t function
   const searchParams = useSearchParams()
   const next = searchParams.get('next') || '/'
   const [email, setEmail] = useState("")
@@ -31,10 +33,10 @@ export function LoginPage() {
       if (error) {
         setTimeout(() => {
           toast({
-            title: "❌ เข้าสู่ระบบไม่สำเร็จ",
+            title: t("login.errorTitle"),
             description: errorDescription
               ? decodeURIComponent(errorDescription.replace(/\+/g, ' '))
-              : "ลิงก์อาจหมดอายุ หรือเกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
+              : t("login.errorDescDefault"),
             variant: "destructive"
           });
         }, 100);
@@ -42,12 +44,12 @@ export function LoginPage() {
         window.history.replaceState(null, '', window.location.pathname);
       }
     }
-  }, [toast]);
+  }, [toast, t]); // 🌟 เพิ่ม t เข้าไปใน dependency array
 
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email) {
-      toast({ title: "กรุณากรอกอีเมล", variant: "destructive" })
+      toast({ title: t("login.toastEnterEmail"), variant: "destructive" })
       return
     }
 
@@ -60,9 +62,9 @@ export function LoginPage() {
     })
 
     if (error) {
-      toast({ title: "❌ เกิดข้อผิดพลาด", description: error.message, variant: "destructive" })
+      toast({ title: t("login.errorTitle"), description: error.message, variant: "destructive" })
     } else {
-      toast({ title: "✅ ส่งอีเมลสำเร็จ", description: "กรุณาตรวจสอบกล่องจดหมายของคุณเพื่อเข้าสู่ระบบ" })
+      toast({ title: t("login.emailSentTitle"), description: t("login.emailSentDesc") })
       setEmail("")
     }
     setIsMagicLinkLoading(false)
@@ -78,7 +80,7 @@ export function LoginPage() {
     })
 
     if (error) {
-      toast({ title: "❌ เกิดข้อผิดพลาด", description: error.message, variant: "destructive" })
+      toast({ title: t("login.errorTitle"), description: error.message, variant: "destructive" })
       setIsGoogleLoading(false)
     }
   }
@@ -91,10 +93,10 @@ export function LoginPage() {
         <CardHeader className="space-y-2 text-center pb-6 pt-8">
           <CardTitle className="text-2xl font-extrabold tracking-tight text-foreground flex items-center justify-center gap-2">
             <Utensils className="h-6 w-6 text-orange-500" />
-            เข้าสู่ระบบ Foodfan
+            {t("login.formTitle")}
           </CardTitle>
           <CardDescription className="text-muted-foreground text-sm">
-            หมุนวงล้อสุ่มของกินอร่อยๆ และบันทึกร้านโปรดของคุณ
+            {t("login.formDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6 px-6 sm:px-8 pb-8">
@@ -119,7 +121,7 @@ export function LoginPage() {
                 </svg>
               </div>
             )}
-            ดำเนินการต่อด้วย Google
+            {t("login.googleBtn")}
           </Button>
 
           {/* เส้นคั่นกลาง */}
@@ -129,7 +131,7 @@ export function LoginPage() {
             </div>
             <div className="relative flex justify-center text-xs uppercase">
               <span className="bg-card px-3 text-muted-foreground font-medium">
-                หรือใช้อีเมล
+                {t("login.orEmail")}
               </span>
             </div>
           </div>
@@ -137,7 +139,7 @@ export function LoginPage() {
           {/* Magic Link */}
           <form onSubmit={handleMagicLink} className="space-y-4">
             <div className="space-y-2 text-left">
-              <Label htmlFor="email" className="text-foreground font-medium">ระบุอีเมลของคุณ</Label>
+              <Label htmlFor="email" className="text-foreground font-medium">{t("login.emailLabel")}</Label>
               <Input
                 id="email"
                 type="email"
@@ -159,20 +161,20 @@ export function LoginPage() {
               ) : (
                 <Mail className="mr-2 h-4 w-4 text-muted-foreground" />
               )}
-              เข้าสู่ระบบผ่านลิงก์อีเมล
+              {t("login.magicLinkBtn")}
             </Button>
           </form>
 
           {/* 🌟 2. เพิ่มข้อความ Privacy Policy ตรงนี้ (วางไว้ล่างสุดของ CardContent) */}
           <div className="pt-2 text-center text-xs text-muted-foreground">
-            การเข้าสู่ระบบแสดงว่าคุณยอมรับ{" "}
+            {t("login.policyPreText")}{" "}
             <Link 
               href="/privacy-policy" 
               className="underline underline-offset-4 hover:text-primary transition-colors"
             >
-              นโยบายความเป็นส่วนตัว
+              {t("login.policyLink")}
             </Link>
-            {" "}ของเรา
+            {" "}{t("login.policyPostText")}
           </div>
 
         </CardContent>

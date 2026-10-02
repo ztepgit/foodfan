@@ -134,7 +134,7 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
         <AnimatePresence mode="popLayout" initial={false}>
           {filteredHistory.length === 0 ? (
             <div className="py-6 text-center text-sm text-muted-foreground">
-              ยังไม่มีประวัติการสุ่ม
+              {t("spinHistory.noHistory")} {/* 🌟 แทนที่ภาษาไทย */}
             </div>
           ) : (
             filteredHistory.map((item: SpinHistoryItem) => (
@@ -161,7 +161,7 @@ export function SpinHistoryFeed({ maxItems = 5 }: SpinHistoryFeedProps) {
                 
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate flex items-center gap-1.5">
-                    <span className="text-foreground max-w-[100px] truncate">{item.userName || "ผู้สุ่มลึกลับ"}</span>
+                    <span className="text-foreground max-w-[100px] truncate">{item.userName || t("spinHistory.anonymous")}</span> {/* 🌟 แทนที่ภาษาไทย */}
                     <span className="text-muted-foreground shrink-0"> {t("spinHistory.got")} </span>
                     <span className="text-primary font-semibold truncate">{item.menuName}</span> 
                   </p>

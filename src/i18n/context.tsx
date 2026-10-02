@@ -1,3 +1,4 @@
+// src/i18n/context.tsx
 "use client";
 
 import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
@@ -61,8 +62,17 @@ const enTranslations: Record<string, string> = {
   "nav.hallOfFame": "Hall of Fame",
   "nav.signIn": "Sign In",
   "nav.signOut": "Sign Out",
+  // 🌟 เพิ่มคีย์ใหม่ตรงนี้
+  "nav.wheelMode": "Wheel Mode",
+  "nav.listMode": "List Mode",
+  "nav.wheelRandom": "Random",
+  "nav.wheelCustom": "Custom",
+  "nav.updateProfile": "Update Profile",
+  "nav.donateScreen": "Donate On Screen!",
+  "nav.checking": "Checking...",
+  "nav.navigating": "Navigating...",
 
-  // Filters
+  // Filter Panel
   "filter.title": "Filters",
   "filter.priceRange": "Price Range",
   "filter.cuisine": "Cuisine",
@@ -73,6 +83,63 @@ const enTranslations: Record<string, string> = {
   "filter.matches": "Menus",
   "filter.matchCount": "restaurants match",
   "filter.selectCuisine": "Select cuisine",
+
+  "filter.snackLabel": "Category (Meal/Snack)",
+  "filter.snackAll": "All",
+  "filter.snackMain": "Main Meal",
+  "filter.snackOnly": "Snack",
+
+  "filter.dessertLabel": "Food Type (Savory/Dessert)",
+  "filter.dessertAll": "All",
+  "filter.dessertSavory": "Savory",
+  "filter.dessertOnly": "Dessert",
+
+  "filter.noodleLabel": "Noodles",
+  "filter.noodleAll": "All",
+  "filter.noodleYes": "Noodles",
+  "filter.noodleNo": "No Noodles",
+
+  "filter.spicyLabel": "Spiciness",
+  "filter.spicyAll": "All",
+  "filter.spicyYes": "Spicy",
+  "filter.spicyNo": "Non-Spicy",
+
+  "filter.speedLabel": "Serving Speed",
+  "filter.speedAll": "All",
+  "filter.speedFast": "Fast Food",
+  "filter.speedSlow": "Can Wait",
+
+  "filter.typeLabel": "Dining Style",
+  "filter.typeAll": "All",
+  "filter.typeSingle": "Single Dish",
+  "filter.typeShared": "Shared Meal",
+
+  "filter.cleanLabel": "Clean Food",
+  "filter.cleanAll": "All",
+  "filter.cleanYes": "Clean",
+  "filter.cleanNo": "Not Clean",
+
+  "filter.vegetarianLabel": "Vegetarian",
+  "filter.vegAll": "All",
+  "filter.vegYes": "Vegetarian",
+  "filter.vegNo": "Non-Vegetarian",
+
+  "filter.veganLabel": "Vegan",
+  "filter.veganAll": "All",
+  "filter.veganYes": "Vegan",
+  "filter.veganNo": "Non-Vegan",
+
+  "filter.veganJLabel": "Jay (Chinese Vegan)",
+  "filter.veganJTooltipHint": "(No pungent vegetables)",
+  "filter.veganJTooltipTitle": "5 Pungent Vegetables:",
+  "filter.veganJItem1": "• Garlic",
+  "filter.veganJItem2": "• All types of onions",
+  "filter.veganJItem3": "• Chinese scallions",
+  "filter.veganJItem4": "• Chives",
+  "filter.veganJItem5": "• Tobacco",
+  "filter.veganJAll": "All",
+  "filter.veganJYes": "Jay",
+  "filter.veganJNo": "Not Jay",
 
   // Cuisines
   "cuisine.all": "All Cuisines",
@@ -96,12 +163,20 @@ const enTranslations: Record<string, string> = {
   "wheel.matchingRestaurants": "matching restaurants",
   "wheel.preSpinText": "Tap to spin for today's menu",
   "wheel.revealPrefix": "Today you got",
+  "wheel.noMatchesTitle": "No menus found",
+  "wheel.noMatchesDesc": "Please adjust your filters and try again.",
 
   // Result banner
   "result.yourPick": "Your pick is",
   "result.spinOk": "OK",
   "result.buffet": "Buffet",
   "result.close": "Close result",
+  "result.categoryLabel": "Category: ",
+  "result.nearMe": "near me",
+  "result.findNearMe": 'Find "{menu}" near me',
+  "result.spicyTag": "Spicy",
+  "result.fastTag": "Fast",
+  "result.singleDishTag": "Single Dish",
 
   // Stats
   "stats.live": "LIVE",
@@ -119,6 +194,10 @@ const enTranslations: Record<string, string> = {
 
   // Marquee
   "marquee.supporters": "Supporters",
+  "marquee.empty1": "No kind souls yet...",
+  "marquee.empty2": "Be the first! ❤️",
+  "marquee.empty3": "Spin the wheel while you wait!",
+  "marquee.loading": "Loading...",
 
   // Top Spenders
   "topSpenders.title": "Top Supporters",
@@ -130,6 +209,9 @@ const enTranslations: Record<string, string> = {
   "spinHistory.justNow": "just now",
   "spinHistory.minutesAgo": "m ago",
   "spinHistory.hoursAgo": "h ago",
+  "spinHistory.you": "You",
+  "spinHistory.noHistory": "No spin history yet",
+  "spinHistory.anonymous": "Anonymous Spinner",
 
   // Hall of Fame
   "hallOfFame.title": "Hall of Fame",
@@ -141,6 +223,8 @@ const enTranslations: Record<string, string> = {
   "hallOfFame.runnerUp": "Runner-up",
   "hallOfFame.thirdPlace": "3rd Place",
   "hallOfFame.top10": "Top 10",
+  "hallOfFame.searching": "Searching supporters...",
+  "hallOfFame.noSearchResults": "No supporters matched your search",
 
   // Fun Facts
   "funFact.title": "Did you know?",
@@ -164,6 +248,105 @@ const enTranslations: Record<string, string> = {
   "ad.tryNow": "Try Now",
   "ad.tipTitle": "Pro Tip",
   "ad.close": "Close",
+
+  // Donate
+  "donate.anonymous": "Anonymous",
+  "donate.toastSuccessTitle": "🎉 Thank you!",
+  "donate.toastSuccessDesc": "Payment successfully processed.",
+  "donate.toastProfileError": "Failed to load profile data",
+  "donate.toastInvalidAmount": "Please enter a valid amount",
+  "donate.toastErrorTitle": "Error occurred",
+  "donate.toastErrorDesc": "Unable to connect to the payment system",
+  "donate.processing": "Processing your payment...",
+  "donate.previewTitle": "Check your look before going live!",
+  "donate.previewDesc": "This info will appear on the Hall of Fame and your thank you banner.",
+  "donate.displayName": "Display Name",
+  "donate.unnamed": "Unnamed",
+  "donate.previewNotice": "This name and photo will be visible to everyone on the site after your donation.",
+  "donate.useProfileBtn": "Use this profile & Proceed",
+  "donate.editProfileBtn": "Edit name/photo first",
+  "donate.paymentTitle": "Donate on Screen!",
+  "donate.paymentDesc": "Enter the amount you wish to support",
+  "donate.customAmount": "Custom",
+  "donate.enterAmount": "Enter amount (THB)",
+  "donate.amountPlaceholder": "e.g. 20",
+  "donate.minAmount": "Minimum 10 THB",
+  "donate.redirecting": "Redirecting to payment...",
+  "donate.confirmBtn": "Confirm Donation",
+
+  // Celebration Banner
+  "celebration.saveSuccessTitle": "📸 Image saved successfully!",
+  "celebration.saveSuccessDesc": "Thank you for supporting Foodfan.",
+  "celebration.saveErrorTitle": "❌ Error occurred",
+  "celebration.saveErrorDesc": "Unable to save the image. Please try again.",
+  "celebration.thankYouTop": "THANK YOU",
+  "celebration.thankYouBottom": "FOR SUPPORTING OUR SERVER",
+  "celebration.khun": "K.",
+  "celebration.supported": "Supported",
+  "celebration.pali": "Manapatayee Lapatae Manapung",
+  "celebration.translation": "The giver of pleasant things receives pleasant things",
+  "celebration.savingImage": "Saving image...",
+  "celebration.saveImageBtn": "Save this memory",
+  "celebration.backBtn": "Back to the wheel",
+
+  // Login
+  "login.errorTitle": "❌ Login Failed",
+  "login.errorDescDefault": "The link might be expired or an error occurred. Please try again.",
+  "login.toastEnterEmail": "Please enter your email",
+  "login.emailSentTitle": "✅ Email Sent",
+  "login.emailSentDesc": "Please check your inbox to log in",
+  "login.formTitle": "Log in to Foodfan",
+  "login.formDesc": "Spin the wheel for delicious food and save your favorite restaurants",
+  "login.googleBtn": "Continue with Google",
+  "login.orEmail": "Or use email",
+  "login.emailLabel": "Enter your email",
+  "login.magicLinkBtn": "Log in with Email Link",
+  "login.policyPreText": "By logging in, you agree to our",
+  "login.policyLink": "Privacy Policy",
+  "login.policyPostText": "",
+
+  // Profile Setup
+  "profile.fileTooLarge": "File too large",
+  "profile.fileSizeLimit": "Please select an image smaller than 5MB",
+  "profile.cropError": "Error cropping image",
+  "profile.nameRequired": "Please enter your name",
+  "profile.uploadError": "Failed to upload image",
+  "profile.saveSuccessTitle": "🎉 Success!",
+  "profile.saveSuccessDesc": "Profile saved successfully",
+  "profile.saveErrorTitle": "❌ Error occurred",
+  "profile.saveErrorDesc": "Unable to save profile data",
+  "profile.preparing": "Preparing data...",
+  "profile.backToDonate": "Back to Donate",
+  "profile.cancel": "Cancel",
+  "profile.confirmCrop": "Confirm Crop",
+  "profile.title": "Profile Setup",
+  "profile.descDonate": "Get ready before putting your name on the Hall of Fame!",
+  "profile.descNormal": "One last step! Let everyone know who you are.",
+  "profile.chooseAvatar": "Choose or upload an avatar",
+  "profile.uploadNew": "Upload new",
+  "profile.displayNameLabel": "Display Name",
+  "profile.namePlaceholder": "e.g. John Doe",
+  "profile.nameMaxLength": "Max 30 characters",
+  "profile.saving": "Saving...",
+  "profile.saveDonateBtn": "Save & Go Donate!",
+  "profile.saveNormalBtn": "Save & Find Food!",
+
+  // Wheel Categories
+  "category.rice": "🍚 Rice",
+  "category.noodle": "🍜 Noodle",
+  "category.grill": "🍖 Grill",
+  "category.spicy": "🌶 Spicy",
+  "category.soup": "🍲 Soup",
+  "category.fast": "⚡ Fast Food",
+  "category.heavy": "🥓 Heavy",
+  "category.light": "🥗 Light",
+  "category.buffet": "🍲 Buffet",
+  "category.random": "🎲 Random",
+
+  // Footer
+  "footer.privacyPolicy": "Privacy Policy",
+  "footer.cookieSettings": "Cookie Settings",
+
 };
 
 // Thai translations
@@ -174,8 +357,17 @@ const thTranslations: Record<string, string> = {
   "nav.hallOfFame": "หอเกียรติยศ",
   "nav.signIn": "เข้าสู่ระบบ",
   "nav.signOut": "ออกจากระบบ",
+  // 🌟 เพิ่มคีย์ใหม่ตรงนี้
+  "nav.wheelMode": "โหมดวงล้อ",
+  "nav.listMode": "โหมดรายการ",
+  "nav.wheelRandom": "สุ่มอาหาร",
+  "nav.wheelCustom": "กำหนดเอง",
+  "nav.updateProfile": "อัปเดตโปรไฟล์",
+  "nav.donateScreen": "โดเนทขึ้นจอ!",
+  "nav.checking": "กำลังเช็ค...",
+  "nav.navigating": "กำลังไป...",
 
-  // Filters
+  // Filter Panel
   "filter.title": "ตัวกรอง",
   "filter.priceRange": "ช่วงราคา",
   "filter.cuisine": "ประเภทอาหาร",
@@ -186,6 +378,62 @@ const thTranslations: Record<string, string> = {
   "filter.matches": "เมนู",
   "filter.matchCount": "ร้านอาหารที่ตรงกัน",
   "filter.selectCuisine": "เลือกประเภทอาหาร",
+   "filter.snackLabel": "หมวดหมู่ (จริงจัง/ของว่าง)",
+  "filter.snackAll": "ทั้งหมด",
+  "filter.snackMain": "จริงจัง",
+  "filter.snackOnly": "ของว่าง",
+
+  "filter.dessertLabel": "ประเภทอาหาร (คาว/หวาน)",
+  "filter.dessertAll": "ทั้งหมด",
+  "filter.dessertSavory": "ของคาว",
+  "filter.dessertOnly": "ของหวาน",
+
+  "filter.noodleLabel": "ก๋วยเตี๋ยว",
+  "filter.noodleAll": "ทั้งหมด",
+  "filter.noodleYes": "กินเส้น",
+  "filter.noodleNo": "ไม่กินเส้น",
+
+  "filter.spicyLabel": "ระดับความเผ็ด",
+  "filter.spicyAll": "ทั้งหมด",
+  "filter.spicyYes": "เผ็ด",
+  "filter.spicyNo": "ไม่เผ็ด",
+
+  "filter.speedLabel": "ความเร็วในการเสิร์ฟ",
+  "filter.speedAll": "ทั้งหมด",
+  "filter.speedFast": "จานด่วน (ได้เร็ว)",
+  "filter.speedSlow": "รอได้ ไม่รีบ",
+
+  "filter.typeLabel": "รูปแบบการทาน",
+  "filter.typeAll": "ทั้งหมด",
+  "filter.typeSingle": "อาหารจานเดียว",
+  "filter.typeShared": "กินเป็นกับข้าว (แชร์กัน)",
+
+  "filter.cleanLabel": "อาหารคลีน",
+  "filter.cleanAll": "ทั้งหมด",
+  "filter.cleanYes": "คลีน",
+  "filter.cleanNo": "ไม่คลีน",
+
+  "filter.vegetarianLabel": "อาหารมังสวิรัติ",
+  "filter.vegAll": "ทั้งหมด",
+  "filter.vegYes": "มังสวิรัติ",
+  "filter.vegNo": "ไม่มังสวิรัติ",
+
+  "filter.veganLabel": "วีแกน",
+  "filter.veganAll": "ทั้งหมด",
+  "filter.veganYes": "วีแกน",
+  "filter.veganNo": "ไม่วีแกน",
+
+  "filter.veganJLabel": "อาหารเจ",
+  "filter.veganJTooltipHint": "(ไม่ใส่ผักฉุน 5 อย่าง)",
+  "filter.veganJTooltipTitle": "ผักฉุน 5 อย่าง:",
+  "filter.veganJItem1": "• กระเทียม",
+  "filter.veganJItem2": "• หอมทุกชนิด",
+  "filter.veganJItem3": "• หลักเกียว (กระเทียมรูปร่างคล้ายต้นหอม)",
+  "filter.veganJItem4": "• กุยช่าย",
+  "filter.veganJItem5": "• ยาสูบ",
+  "filter.veganJAll": "ทั้งหมด",
+  "filter.veganJYes": "เจ",
+  "filter.veganJNo": "ไม่เจ",
 
   // Cuisines
   "cuisine.all": "อาหารทุกประเภท",
@@ -209,12 +457,20 @@ const thTranslations: Record<string, string> = {
   "wheel.matchingRestaurants": "ร้านอาหารที่ตรงกัน",
   "wheel.preSpinText": "กดเพื่อสุ่มเมนูวันนี้",
   "wheel.revealPrefix": "วันนี้คุณได้",
+  "wheel.noMatchesTitle": "ไม่พบเมนู",
+  "wheel.noMatchesDesc": "กรุณาปรับตัวกรองและลองใหม่อีกครั้ง",
 
   // Result banner
   "result.yourPick": "ปิ๊งป่อง!",
   "result.spinOk": "ตกลง",
   "result.buffet": "บุฟเฟ่ต์",
   "result.close": "ปิดผลลัพธ์",
+  "result.categoryLabel": "หมวดหมู่: ",
+  "result.nearMe": "ใกล้ฉัน",
+  "result.findNearMe": 'หาร้าน "{menu}" ใกล้ฉัน',
+  "result.spicyTag": "เผ็ด",
+  "result.fastTag": "จานด่วน",
+  "result.singleDishTag": "จานเดียว",
 
   // Stats
   "stats.live": "สด",
@@ -232,6 +488,10 @@ const thTranslations: Record<string, string> = {
 
   // Marquee
   "marquee.supporters": "ผู้สนับสนุน",
+  "marquee.empty1": "ยังไม่มีคนใจดี...",
+  "marquee.empty2": "มาเป็นคนแรกสิ ❤️",
+  "marquee.empty3": "หมุนวงล้อรอได้เลย!",
+  "marquee.loading": "โหลดข้อมูล...",
 
   // Top Spenders
   "topSpenders.title": "ผู้สนับสนุนหลัก",
@@ -243,6 +503,10 @@ const thTranslations: Record<string, string> = {
   "spinHistory.justNow": "เมื่อกี้",
   "spinHistory.minutesAgo": "นาทีที่แล้ว",
   "spinHistory.hoursAgo": "ชั่วโมงที่แล้ว",
+  "spinHistory.you": "คุณ (You)",
+  "spinHistory.noHistory": "ยังไม่มีประวัติการสุ่ม",
+  "spinHistory.anonymous": "ผู้สุ่มลึกลับ",
+
 
   // Hall of Fame
   "hallOfFame.title": "หอเกียรติยศ",
@@ -254,6 +518,9 @@ const thTranslations: Record<string, string> = {
   "hallOfFame.runnerUp": "อันดับ 2",
   "hallOfFame.thirdPlace": "อันดับ 3",
   "hallOfFame.top10": "10 อันดับแรก",
+  "hallOfFame.searching": "กำลังค้นหาผู้สนับสนุน...",
+  "hallOfFame.noSearchResults": "ไม่พบผู้สนับสนุนที่ค้นหา",
+
 
   // Fun Facts
   "funFact.title": "รู้หรือไม่?",
@@ -277,4 +544,103 @@ const thTranslations: Record<string, string> = {
   "ad.tryNow": "ลองเลย",
   "ad.tipTitle": "เคล็ดลับ",
   "ad.close": "ปิด",
+
+  // Donate
+  "donate.anonymous": "ผู้สนับสนุน",
+  "donate.toastSuccessTitle": "🎉 ขอบคุณมากครับ!",
+  "donate.toastSuccessDesc": "ชำระเงินสำเร็จแล้ว",
+  "donate.toastProfileError": "โหลดข้อมูลโปรไฟล์ไม่สำเร็จ",
+  "donate.toastInvalidAmount": "กรุณาระบุจำนวนเงินที่ถูกต้อง",
+  "donate.toastErrorTitle": "เกิดข้อผิดพลาด",
+  "donate.toastErrorDesc": "ไม่สามารถเชื่อมต่อระบบชำระเงินได้",
+  "donate.processing": "กำลังประมวลผลการชำระเงิน...",
+  "donate.previewTitle": "ตรวจสอบความหล่อก่อนขึ้นจอ!",
+  "donate.previewDesc": "ข้อมูลนี้จะปรากฏบน Hall of Fame และแบนเนอร์ขอบคุณของคุณ",
+  "donate.displayName": "Display Name",
+  "donate.unnamed": "ยังไม่ได้ตั้งชื่อ",
+  "donate.previewNotice": "ชื่อและรูปภาพนี้จะโชว์ให้ทุกคนเห็นบนเว็บไซต์หลังจากคุณโดเนทสำเร็จ",
+  "donate.useProfileBtn": "ใช้โปรไฟล์นี้ และไปหน้าชำระเงิน",
+  "donate.editProfileBtn": "แก้ไขชื่อ/รูปภาพก่อน",
+  "donate.paymentTitle": "โดเนทขึ้นจอ!",
+  "donate.paymentDesc": "ระบุจำนวนเงินที่ต้องการสนับสนุน",
+  "donate.customAmount": "ระบุเอง",
+  "donate.enterAmount": "ระบุจำนวนเงิน (บาท)",
+  "donate.amountPlaceholder": "เช่น 20",
+  "donate.minAmount": "ขั้นต่ำ 10 บาท",
+  "donate.redirecting": "กำลังไปยังหน้าชำระเงิน...",
+  "donate.confirmBtn": "ยืนยันการโดเนท",
+
+  // Celebration Banner
+  "celebration.saveSuccessTitle": "📸 บันทึกภาพสำเร็จ!",
+  "celebration.saveSuccessDesc": "ขอบคุณที่สนับสนุน Foodfan ครับ",
+  "celebration.saveErrorTitle": "❌ เกิดข้อผิดพลาด",
+  "celebration.saveErrorDesc": "ไม่สามารถบันทึกภาพได้ กรุณาลองใหม่อีกครั้ง",
+  "celebration.thankYouTop": "ขอบพระคุณ",
+  "celebration.thankYouBottom": "สำหรับการสนับสนุนเซิร์ฟเวอร์",
+  "celebration.khun": "คุณ",
+  "celebration.supported": "สนับสนุน",
+  "celebration.pali": "มนาปทายี ลภเต มนาปํ",
+  "celebration.translation": "ผู้ให้สิ่งที่ชอบใจ ย่อมได้สิ่งที่ชอบใจ",
+  "celebration.savingImage": "กำลังบันทึกภาพ...",
+  "celebration.saveImageBtn": "บันทึกภาพความทรงจำ",
+  "celebration.backBtn": "กลับไปดูผลงาน",
+
+  // Login
+  "login.errorTitle": "❌ เข้าสู่ระบบไม่สำเร็จ",
+  "login.errorDescDefault": "ลิงก์อาจหมดอายุ หรือเกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
+  "login.toastEnterEmail": "กรุณากรอกอีเมล",
+  "login.emailSentTitle": "✅ ส่งอีเมลสำเร็จ",
+  "login.emailSentDesc": "กรุณาตรวจสอบกล่องจดหมายของคุณเพื่อเข้าสู่ระบบ",
+  "login.formTitle": "เข้าสู่ระบบ Foodfan",
+  "login.formDesc": "หมุนวงล้อสุ่มของกินอร่อยๆ และบันทึกร้านโปรดของคุณ",
+  "login.googleBtn": "ดำเนินการต่อด้วย Google",
+  "login.orEmail": "หรือใช้อีเมล",
+  "login.emailLabel": "ระบุอีเมลของคุณ",
+  "login.magicLinkBtn": "เข้าสู่ระบบผ่านลิงก์อีเมล",
+  "login.policyPreText": "การเข้าสู่ระบบแสดงว่าคุณยอมรับ",
+  "login.policyLink": "นโยบายความเป็นส่วนตัว",
+  "login.policyPostText": "ของเรา",
+
+  // Profile Setup
+  "profile.fileTooLarge": "ไฟล์ใหญ่เกินไป",
+  "profile.fileSizeLimit": "กรุณาเลือกรูปขนาดไม่เกิน 5MB",
+  "profile.cropError": "เกิดข้อผิดพลาดในการตัดรูป",
+  "profile.nameRequired": "กรุณากรอกชื่อของคุณ",
+  "profile.uploadError": "อัปโหลดรูปไม่สำเร็จ",
+  "profile.saveSuccessTitle": "🎉 สำเร็จ!",
+  "profile.saveSuccessDesc": "ตั้งค่าโปรไฟล์ของคุณสำเร็จแล้ว",
+  "profile.saveErrorTitle": "❌ เกิดข้อผิดพลาด",
+  "profile.saveErrorDesc": "ไม่สามารถบันทึกข้อมูลได้",
+  "profile.preparing": "กำลังเตรียมข้อมูล...",
+  "profile.backToDonate": "กลับไปหน้าโดเนท",
+  "profile.cancel": "ยกเลิก",
+  "profile.confirmCrop": "ยืนยันการตัดรูป",
+  "profile.title": "ตั้งค่าโปรไฟล์",
+  "profile.descDonate": "เตรียมความพร้อมก่อนนำชื่อขึ้นจอ Hall of Fame!",
+  "profile.descNormal": "อีกขั้นตอนเดียว! บอกให้เพื่อนๆ รู้ว่าคุณคือใคร",
+  "profile.chooseAvatar": "เลือกหรืออัปโหลดรูปประจำตัว",
+  "profile.uploadNew": "อัปโหลดรูปใหม่",
+  "profile.displayNameLabel": "ชื่อที่ใช้แสดง (Display Name)",
+  "profile.namePlaceholder": "เช่น พี่ปิ๊กสายกิน",
+  "profile.nameMaxLength": "สูงสุด 30 ตัวอักษร",
+  "profile.saving": "กำลังบันทึก...",
+  "profile.saveDonateBtn": "บันทึกข้อมูลแล้วไปเปย์กันเลย!",
+  "profile.saveNormalBtn": "บันทึกและเริ่มหาของอร่อย!",
+
+  // Wheel Categories
+  "category.rice": "🍚 ข้าว",
+  "category.noodle": "🍜 เส้น",
+  "category.grill": "🍖 ปิ้งย่าง",
+  "category.spicy": "🌶 เผ็ด",
+  "category.soup": "🍲 ต้ม/แกง",
+  "category.fast": "⚡ จานด่วน",
+  "category.heavy": "🥓 จัดหนัก",
+  "category.light": "🥗 เบาๆ",
+  "category.buffet": "🍲 บุฟเฟ่ต์",
+  "category.random": "🎲 สุ่ม",
+
+  // Footer
+  "footer.privacyPolicy": "นโยบายความเป็นส่วนตัว",
+  "footer.cookieSettings": "ตั้งค่าคุกกี้",
+ 
 };

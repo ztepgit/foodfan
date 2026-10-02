@@ -17,6 +17,7 @@ import imageCompression from 'browser-image-compression'
 import { EmojiSelector } from "@/src/components/emoji-selector"
 import { createBrowserClient } from "@supabase/ssr"
 import { useEmojiSystem } from "@/src/hooks/use-emoji"
+import { useI18n } from "@/src/i18n/context" // 🌟 นำเข้า useI18n
 
 const DEFAULT_AVATARS = [
   "https://api.dicebear.com/7.x/adventurer/svg?seed=Aneka",
@@ -34,6 +35,7 @@ const DEFAULT_AVATARS = [
 ]
 
 function ProfileSetupForm() {
+  const { t } = useI18n() // 🌟 เรียกใช้ t function
   const { stats, isLoading: isEmojiLoading, updateEmoji, isUpdating: isEmojiUpdating } = useEmojiSystem()
 
   const [name, setName] = useState("")
@@ -93,7 +95,7 @@ function ProfileSetupForm() {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 5 * 1024 * 1024) {
-      toast({ title: "ไฟล์ใหญ่เกินไป", description: "กรุณาเลือกรูปขนาดไม่เกิน 5MB", variant: "destructive" })
+      toast({ title: t("profile.fileTooLarge"), description: t("profile.fileSizeLimit"), variant: "destructive" })
       return
     }
     const reader = new FileReader()
@@ -134,14 +136,14 @@ function ProfileSetupForm() {
         }, "image/webp", 0.9)
       })
     } catch (error) {
-      toast({ title: "เกิดข้อผิดพลาดในการตัดรูป", variant: "destructive" })
+      toast({ title: t("profile.cropError"), variant: "destructive" })
     }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) {
-      toast({ title: "กรุณากรอกชื่อของคุณ", variant: "destructive" })
+      toast({ title: t("profile.nameRequired"), variant: "destructive" })
       return
     }
 
@@ -154,7 +156,7 @@ function ProfileSetupForm() {
         .from("avatars").upload(fileName, finalAvatarFile, { cacheControl: '3600', upsert: false })
       if (uploadError) {
         setIsLoading(false)
-        toast({ title: "อัปโหลดรูปไม่สำเร็จ", description: uploadError.message, variant: "destructive" })
+        toast({ title: t("profile.uploadError"), description: uploadError.message, variant: "destructive" })
         return
       }
       const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(fileName)
@@ -174,10 +176,10 @@ function ProfileSetupForm() {
     const [profileResult] = await Promise.all([profilePromise, emojiPromise]);
 
     if (profileResult && profileResult.success) {
-      toast({ title: "🎉 สำเร็จ!", description: "ตั้งค่าโปรไฟล์ของคุณสำเร็จแล้ว" })
+      toast({ title: t("profile.saveSuccessTitle"), description: t("profile.saveSuccessDesc") })
       router.replace(nextRoute || "/")
     } else {
-      toast({ title: "❌ เกิดข้อผิดพลาด", description: profileResult?.error || "ไม่สามารถบันทึกข้อมูลได้", variant: "destructive" })
+      toast({ title: t("profile.saveErrorTitle"), description: profileResult?.error || t("profile.saveErrorDesc"), variant: "destructive" })
       setIsLoading(false)
     }
   }
@@ -194,7 +196,7 @@ function ProfileSetupForm() {
     return (
       <div className="flex flex-col items-center justify-center space-y-4 min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
-        <p className="text-sm text-muted-foreground animate-pulse">กำลังเตรียมข้อมูล...</p>
+        <p className="text-sm text-muted-foreground animate-pulse">{t("profile.preparing")}</p>
       </div>
     )
   }
@@ -204,7 +206,7 @@ function ProfileSetupForm() {
       {/* 🌟 ปุ่มย้อนกลับ แบบคลีนๆ */}
       <div className="mb-4">
         <button type="button" onClick={() => router.push('/donate')} className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" >
-          <ArrowLeft className="w-4 h-4" /> กลับไปหน้าโดเนท
+          <ArrowLeft className="w-4 h-4" /> {t("profile.backToDonate")}
         </button>
       </div>
 
@@ -219,8 +221,8 @@ function ProfileSetupForm() {
               <Cropper image={imageSrc} crop={crop} zoom={zoom} aspect={1} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onCropComplete} />
             </div>
             <div className="flex gap-2 w-full">
-              <Button type="button" variant="outline" onClick={() => setImageSrc(null)} className="flex-1">ยกเลิก</Button>
-              <Button type="button" onClick={createCroppedImage} className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"><Check className="mr-2 h-4 w-4" /> ยืนยันการตัดรูป</Button>
+              <Button type="button" variant="outline" onClick={() => setImageSrc(null)} className="flex-1">{t("profile.cancel")}</Button>
+              <Button type="button" onClick={createCroppedImage} className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"><Check className="mr-2 h-4 w-4" /> {t("profile.confirmCrop")}</Button>
             </div>
           </div>
         )}
@@ -229,25 +231,25 @@ function ProfileSetupForm() {
           <div className="h-2 w-full bg-gradient-to-r from-orange-400 via-red-500 to-yellow-500 rounded-t-xl"></div>
 
           <CardHeader className="space-y-1 text-center">
-            <CardTitle className="text-3xl font-extrabold tracking-tight">ตั้งค่าโปรไฟล์</CardTitle>
+            <CardTitle className="text-3xl font-extrabold tracking-tight">{t("profile.title")}</CardTitle>
             <CardDescription className="text-base">
               {nextRoute === '/donate'
-                ? "เตรียมความพร้อมก่อนนำชื่อขึ้นจอ Hall of Fame!"
-                : "อีกขั้นตอนเดียว! บอกให้เพื่อนๆ รู้ว่าคุณคือใคร"}
+                ? t("profile.descDonate")
+                : t("profile.descNormal")}
             </CardDescription>
           </CardHeader>
 
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-8 px-6 sm:px-10">
               <div className="space-y-4">
-                <Label className="text-base font-semibold block text-center">เลือกหรืออัปโหลดรูปประจำตัว</Label>
+                <Label className="text-base font-semibold block text-center">{t("profile.chooseAvatar")}</Label>
 
                 <div className="flex flex-col items-center justify-center gap-4 mb-6">
                   <div className="relative h-28 w-28 rounded-full overflow-hidden border-4 border-background shadow-lg ring-2 ring-primary/20 bg-muted flex items-center justify-center">
                     {selectedAvatar ? <img src={selectedAvatar} alt="Current Avatar" className="h-full w-full object-cover" /> : <UserCircle className="h-12 w-12 text-muted-foreground" />}
                   </div>
                   <Label htmlFor="avatar-upload" className="cursor-pointer flex items-center justify-center gap-2 bg-orange-100 hover:bg-orange-200 text-orange-700 px-6 py-2.5 rounded-full font-bold transition-all border border-orange-200">
-                    <Upload className="h-4 w-4" /> อัปโหลดรูปใหม่
+                    <Upload className="h-4 w-4" /> {t("profile.uploadNew")}
                     <input id="avatar-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} disabled={isAnyUpdating} />
                   </Label>
                 </div>
@@ -271,10 +273,10 @@ function ProfileSetupForm() {
               <div className="space-y-3">
                 <Label htmlFor="name" className="text-base font-semibold flex items-center gap-2">
                   <UserCircle className="h-5 w-5 text-orange-500" />
-                  ชื่อที่ใช้แสดง (Display Name) <span className="text-red-500">*</span>
+                  {t("profile.displayNameLabel")} <span className="text-red-500">*</span>
                 </Label>
-                <Input id="name" placeholder="เช่น พี่ปิ๊กสายกิน" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-lg px-4 focus-visible:ring-orange-500" maxLength={30} disabled={isAnyUpdating} autoComplete="off" required />
-                <p className="text-xs text-muted-foreground text-right">สูงสุด 30 ตัวอักษร</p>
+                <Input id="name" placeholder={t("profile.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-lg px-4 focus-visible:ring-orange-500" maxLength={30} disabled={isAnyUpdating} autoComplete="off" required />
+                <p className="text-xs text-muted-foreground text-right">{t("profile.nameMaxLength")}</p>
               </div>
 
               <div className="pt-4 border-t border-dashed">
@@ -285,7 +287,7 @@ function ProfileSetupForm() {
 
             <CardFooter className="px-6 sm:px-10 pb-10 pt-4">
               <Button type="submit" disabled={!hasChanged || isAnyUpdating} className="w-full h-14 text-lg font-bold bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 shadow-lg transition-all">
-                {isAnyUpdating ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> กำลังบันทึก...</> : (nextRoute === '/donate' ? "บันทึกข้อมูลแล้วไปเปย์กันเลย!" : "บันทึกและเริ่มหาของอร่อย!")}
+                {isAnyUpdating ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> {t("profile.saving")}</> : (nextRoute === '/donate' ? t("profile.saveDonateBtn") : t("profile.saveNormalBtn"))}
               </Button>
             </CardFooter>
           </form>
