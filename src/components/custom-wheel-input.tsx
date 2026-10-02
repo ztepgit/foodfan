@@ -6,6 +6,7 @@ import { Input } from "@/src/components/ui/input";
 import { Button } from "@/src/components/ui/button";
 import { Label } from "@/src/components/ui/label";
 import { Sparkles, Plus, X, ListTodo } from "lucide-react";
+import { useI18n } from "@/src/i18n/context"; // 🌟 นำเข้า useI18n
 import {
   Tooltip,
   TooltipContent,
@@ -18,6 +19,7 @@ interface CustomWheelInputProps {
 }
 
 export function CustomWheelInput({ disabled }: CustomWheelInputProps) {
+  const { t } = useI18n(); // 🌟 เรียกใช้ t function
   const { customItems, draftInput, setDraftInput, addCustomItem, removeCustomItem } = useWheelModeStore();
 
   const handleAdd = () => {
@@ -40,11 +42,11 @@ export function CustomWheelInput({ disabled }: CustomWheelInputProps) {
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-blue-500" />
           <h2 className="text-lg font-bold tracking-tight text-foreground">
-            สร้างวงล้อของคุณเอง
+            {t("customWheel.title")}
           </h2>
         </div>
         <p className="text-xs text-muted-foreground font-medium">
-          ใช้สุ่มชื่อเพื่อน, รางวัล, หรืออะไรก็ได้บนโลกนี้!
+          {t("customWheel.subtitle")}
         </p>
       </div>
 
@@ -52,9 +54,9 @@ export function CustomWheelInput({ disabled }: CustomWheelInputProps) {
         {/* 🌟 Input Section */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <Label className="text-sm font-semibold">รายการที่จะสุ่ม</Label>
+            <Label className="text-sm font-semibold">{t("customWheel.inputLabel")}</Label>
             <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-              {customItems.length} / 200
+              {customItems.length} / 100
             </span>
           </div>
           <div className="flex gap-2">
@@ -67,14 +69,14 @@ export function CustomWheelInput({ disabled }: CustomWheelInputProps) {
                       value={draftInput}
                       onChange={(e) => setDraftInput(e.target.value)}
                       onKeyDown={handleKeyDown}
-                      placeholder="เช่น ใครจ่ายค่าข้าว, ไปเที่ยวไหนดี..."
+                      placeholder={t("customWheel.placeholder")}
                       disabled={disabled || customItems.length >= 30}
                       className="w-full border-border/80 focus-visible:ring-blue-500"
                     />
                   </div>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>เช่น ใครจ่ายค่าข้าว, ไปเที่ยวไหนดี...</p>
+                  <p>{t("customWheel.placeholder")}</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
@@ -94,8 +96,8 @@ export function CustomWheelInput({ disabled }: CustomWheelInputProps) {
           {customItems.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-dashed border-border">
               <ListTodo className="h-8 w-8 text-muted-foreground/50 mb-2" />
-              <p className="text-sm text-muted-foreground font-medium">ยังไม่มีรายการ</p>
-              <p className="text-xs text-muted-foreground/70 mt-1">พิมพ์และกด + เพื่อเพิ่มตัวเลือก</p>
+              <p className="text-sm text-muted-foreground font-medium">{t("customWheel.emptyList")}</p>
+              <p className="text-xs text-muted-foreground/70 mt-1">{t("customWheel.emptyHint")}</p>
             </div>
           ) : (
             customItems.map((item, index) => (

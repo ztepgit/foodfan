@@ -15,7 +15,14 @@ interface WheelModeState {
   reset: () => void;
 }
 
-const DEFAULT_CUSTOM_ITEMS = ["กะเพราหมูกรอบ", "ชาบู", "ส้มตำ", "พิซซ่า", "ข้าวผัด"];
+// 🌟 เปลี่ยนเป็นคำภาษาอังกฤษ เพื่อใช้เป็นทั้ง Default Data และ i18n Key
+const DEFAULT_CUSTOM_ITEMS = [
+  "Crispy Pork Basil", 
+  "Shabu", 
+  "Papaya Salad", 
+  "Pizza", 
+  "Fried Rice"
+];
 
 export const useWheelModeStore = create<WheelModeState>((set) => ({
   mode: "random",

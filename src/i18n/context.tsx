@@ -343,6 +343,21 @@ const enTranslations: Record<string, string> = {
   "category.buffet": "🍲 Buffet",
   "category.random": "🎲 Random",
 
+  // Custom Wheel Input
+  "customWheel.title": "Create Your Own Wheel",
+  "customWheel.subtitle": "Use it to randomize names, prizes, or anything else!",
+  "customWheel.inputLabel": "Items to randomize",
+  "customWheel.placeholder": "e.g.,What's for dinner?",
+  "customWheel.emptyList": "No items yet",
+  "customWheel.emptyHint": "Type and press + to add options",
+
+  // Default Custom Wheel Items
+  "Crispy Pork Basil": "Crispy Pork Basil",
+  "Shabu": "Shabu",
+  "Papaya Salad": "Papaya Salad",
+  "Pizza": "Pizza",
+  "Fried Rice": "Fried Rice",
+
   // Footer
   "footer.privacyPolicy": "Privacy Policy",
   "footer.cookieSettings": "Cookie Settings",
@@ -638,6 +653,21 @@ const thTranslations: Record<string, string> = {
   "category.light": "🥗 เบาๆ",
   "category.buffet": "🍲 บุฟเฟ่ต์",
   "category.random": "🎲 สุ่ม",
+
+  // Custom Wheel Input
+  "customWheel.title": "สร้างวงล้อของคุณเอง",
+  "customWheel.subtitle": "ใช้สุ่มชื่อเพื่อน, รางวัล, หรืออะไรก็ได้บนโลกนี้!",
+  "customWheel.inputLabel": "รายการที่จะสุ่ม",
+  "customWheel.placeholder": "เช่น กินอะไร? ไปเที่ยวไหนดี?",
+  "customWheel.emptyList": "ยังไม่มีรายการ",
+  "customWheel.emptyHint": "พิมพ์และกด + เพื่อเพิ่มตัวเลือก",
+
+  // Default Custom Wheel Items
+  "Crispy Pork Basil": "กะเพราหมูกรอบ",
+  "Shabu": "ชาบู",
+  "Papaya Salad": "ส้มตำ",
+  "Pizza": "พิซซ่า",
+  "Fried Rice": "ข้าวผัด",
 
   // Footer
   "footer.privacyPolicy": "นโยบายความเป็นส่วนตัว",
