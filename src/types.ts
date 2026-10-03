@@ -55,6 +55,8 @@ export interface FilterState {
 export interface Menu {
   id: string;
   name: string;
+  engKaraokeMenuName?: string | null;
+  engMenuName?: string | null;
   nation: FoodNation;
   category: string | null; // เก็บ 'ของว่าง', 'ของหวาน', 'เส้น', 'ต้ม' ฯลฯ
   priceMin: number;

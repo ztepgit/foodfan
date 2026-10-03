@@ -170,15 +170,28 @@ export function ResultBanner({
                 >
                   {t("result.yourPick")}
                 </motion.p>
-
-                <motion.h2
+                <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.4 }}
-                  className="mt-1 text-center text-3xl font-bold text-card text-balance line-clamp-2"
+                  className="mt-1 flex flex-col items-center justify-center text-center text-card"
                 >
-                  {menu.name}
-                </motion.h2>
+                  <h2 className="text-3xl font-bold text-balance line-clamp-2">
+                    {menu.name}
+                  </h2>
+
+                  {language === "en" && menu.engKaraokeMenuName && (
+                    <h3 className="text-xl font-semibold opacity-90 mt-1 leading-tight">
+                      {menu.engKaraokeMenuName}
+                    </h3>
+                  )}
+
+                  {language === "en" && menu.engMenuName && (
+                    <p className="text-lg font-medium opacity-80 leading-tight">
+                      {menu.engMenuName}
+                    </p>
+                  )}
+                </motion.div>
               </div>
 
               <CardContent className="flex flex-col gap-4 px-6 pb-6 pt-5 bg-card">

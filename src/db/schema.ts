@@ -39,6 +39,8 @@ export type InsertCustomSpinEvent = typeof customSpinEvents.$inferInsert;
 export const menus = pgTable("menus", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
+  engKaraokeMenuName: text("eng_karaoke_menu_name"),
+  engMenuName: text("eng_menu_name"),
   nation: text("nation").notNull(),
   category: text("category").notNull(),
   priceMin: integer("price_min").notNull(),

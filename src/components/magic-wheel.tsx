@@ -25,7 +25,7 @@ export function MagicWheel({
   onSpinStart,
   spinId, 
 }: MagicWheelProps) {
-  const { t } = useI18n(); 
+  const { t, language } = useI18n(); // 🌟 ดึง language มาใช้
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controls = useAnimation();
   const currentRotationRef = useRef(0);
@@ -127,7 +127,7 @@ export function MagicWheel({
     ctx.arc(centerX, centerY, radius * 0.1, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255,255,255,0.05)";
     ctx.fill();
-  }, [segmentCount, wheelCategories]); // 🌟 เพิ่ม wheelCategories ใน dependency
+  }, [segmentCount, wheelCategories]);
 
   useEffect(() => {
     drawWheel();
@@ -306,12 +306,28 @@ export function MagicWheel({
               >
                 {t("wheel.revealPrefix",)}
               </motion.span>
-              <motion.span 
+              
+              {/* 🌟 3 Lines Reveal UI */}
+              <motion.div 
                 initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }}
-                className="text-3xl sm:text-4xl font-extrabold text-white text-center leading-tight drop-shadow-[0_0_20px_rgba(192,132,252,0.9)]"
+                className="flex flex-col items-center justify-center text-center text-white drop-shadow-[0_0_20px_rgba(192,132,252,0.9)]"
               >
-                {targetMenu.name}
-              </motion.span>
+                <span className="text-3xl sm:text-4xl font-extrabold leading-tight">
+                  {targetMenu.name}
+                </span>
+                
+                {language === "en" && targetMenu.engKaraokeMenuName && (
+                  <span className="text-2xl sm:text-3xl font-bold opacity-90 mt-1 leading-tight">
+                    {targetMenu.engKaraokeMenuName}
+                  </span>
+                )}
+                
+                {language === "en" && targetMenu.engMenuName && (
+                  <span className="text-xl sm:text-2xl font-semibold opacity-80 leading-tight">
+                    {targetMenu.engMenuName}
+                  </span>
+                )}
+              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>
