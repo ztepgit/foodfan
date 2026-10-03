@@ -1,3 +1,4 @@
+// src/hooks/useMenuData.ts
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { getInitialMenus } from '@/src/app/actions/menu';

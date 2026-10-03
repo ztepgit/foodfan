@@ -222,6 +222,13 @@ export function MagicWheel({
     setTimeout(() => setIsCooldown(false), 1000);
   };
 
+  console.log("TARGET MENU EN:", {
+  name: targetMenu?.name,
+  engKaraokeMenuName: targetMenu?.engKaraokeMenuName,
+  engMenuName: targetMenu?.engMenuName,
+  language,
+});
+
   return (
     <div className="flex flex-col items-center gap-8 w-full max-w-[360px] mx-auto relative">
       <div className="relative w-full aspect-square flex justify-center items-center rounded-full">

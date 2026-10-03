@@ -25,6 +25,8 @@ const FoodNationSchema = z.enum([
 const MenuSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
+  engKaraokeMenuName: z.string().nullable().optional(), 
+  engMenuName: z.string().nullable().optional(),
   nation: FoodNationSchema,
   category: z.string().nullable(), // 👈 ใช้ .nullable() รองรับค่าว่าง
   priceMin: z.number().min(0),
@@ -53,6 +55,8 @@ export async function getInitialMenus(): Promise<Menu[]> {
     const mappedObject = {
       id: String(item.id),
       name: item.name,
+      engKaraokeMenuName: item.eng_karaoke_menu_name ?? null, 
+      engMenuName: item.eng_menu_name ?? null,
       nation: item.nation,
       category: item.category ?? null, // 👈 ใช้ ?? null 
       priceMin: item.price_min,
