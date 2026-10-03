@@ -104,7 +104,7 @@ export function ResultBanner({
   const bannerColor = BANNER_COLORS[randomColorIndex];
 
   const handleFindRestaurant = () => {
-    window.open(`http://googleusercontent.com/maps.google.com/?q=${encodeURIComponent(menu.name)}+${t("result.nearMe")}`, '_blank');
+    window.open(`https://www.google.com/maps/?q=${encodeURIComponent(menu.name)}+${t("result.nearMe")}`, '_blank');
   };
 
   return (
