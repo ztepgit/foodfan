@@ -396,6 +396,25 @@ const enTranslations: Record<string, string> = {
   "privacy.section6.description": "If you have any questions regarding this Privacy Policy, please contact us through the channels provided on our website.",
   "privacy.backHome": "Back to Home",
 
+  // Cookie Banner
+  "cookie.bannerText": "We use cookies to ensure our website works properly and to improve your experience.",
+  "cookie.settings": "Cookie Settings",
+  "cookie.privacyPolicy": "Privacy Policy",
+  "cookie.rejectAll": "Reject All",
+  "cookie.acceptAll": "Accept All",
+
+  // Cookie Settings Modal
+  "cookieModal.title": "Cookie Settings",
+  "cookieModal.description": "Choose which types of cookies you allow us to use. \"Reject All\" will only keep strictly necessary cookies.",
+  "cookieModal.essentialTitle": "Strictly Necessary (Essential)",
+  "cookieModal.essentialDesc": "Essential cookies required for login and security (Security/CSRF) to function properly.",
+  "cookieModal.functionalTitle": "Functional Cookies",
+  "cookieModal.functionalDesc": "Helps us remember your food filters and screen preferences for a smoother experience next time.",
+  "cookieModal.analyticsTitle": "Analytics Cookies",
+  "cookieModal.analyticsDesc": "Helps us understand website usage, such as random spin statistics, to improve FoodWheel.",
+  "cookieModal.cancel": "Cancel",
+  "cookieModal.save": "Save Preferences",
+
 };
 
 // Thai translations
@@ -427,7 +446,7 @@ const thTranslations: Record<string, string> = {
   "filter.matches": "เมนู",
   "filter.matchCount": "ร้านอาหารที่ตรงกัน",
   "filter.selectCuisine": "เลือกประเภทอาหาร",
-   "filter.snackLabel": "หมวดหมู่ (จริงจัง/ของว่าง)",
+  "filter.snackLabel": "หมวดหมู่ (จริงจัง/ของว่าง)",
   "filter.snackAll": "ทั้งหมด",
   "filter.snackMain": "จริงจัง",
   "filter.snackOnly": "ของว่าง",
@@ -740,5 +759,24 @@ const thTranslations: Record<string, string> = {
   "privacy.section6.title": "6. การติดต่อเรา",
   "privacy.section6.description": "หากคุณมีข้อสงสัยเกี่ยวกับนโยบายความเป็นส่วนตัวนี้ สามารถติดต่อเราได้ผ่านช่องทางที่ระบุไว้ในเว็บไซต์",
   "privacy.backHome": "กลับหน้าหลัก",
- 
+
+
+  // Cookie Banner
+  "cookie.bannerText": "เราใช้คุกกี้เพื่อให้เว็บไซต์ทำงานได้ และปรับปรุงประสบการณ์ของคุณ",
+  "cookie.settings": "ตั้งค่าคุกกี้",
+  "cookie.privacyPolicy": "นโยบายความเป็นส่วนตัว",
+  "cookie.rejectAll": "ปฏิเสธทั้งหมด",
+  "cookie.acceptAll": "ยอมรับทั้งหมด",
+
+  // Cookie Settings Modal
+  "cookieModal.title": "ตั้งค่าคุกกี้",
+  "cookieModal.description": "เลือกประเภทของคุกกี้ที่คุณอนุญาตให้เราใช้งาน \"ปฏิเสธทั้งหมด\" จะคงไว้เฉพาะคุกกี้ที่จำเป็นต่อระบบเท่านั้น",
+  "cookieModal.essentialTitle": "คุกกี้ที่จำเป็น (Essential)",
+  "cookieModal.essentialDesc": "คุกกี้พื้นฐานที่ขาดไม่ได้ เพื่อให้ระบบ Login และระบบความปลอดภัย (Security/CSRF) ทำงานได้ปกติ",
+  "cookieModal.functionalTitle": "คุกกี้เพื่อการทำงาน (Functional)",
+  "cookieModal.functionalDesc": "ช่วยให้เราจดจำตัวเลือกการกรองอาหาร (Filters) และการตั้งค่าหน้าจอ เพื่อความสะดวกในการใช้งานครั้งถัดไป",
+  "cookieModal.analyticsTitle": "คุกกี้เพื่อการวิเคราะห์ (Analytics)",
+  "cookieModal.analyticsDesc": "ช่วยให้เราเข้าใจการใช้งานเว็บไซต์ เช่น สถิติการสุ่มเมนู เพื่อนำไปพัฒนา FoodWheel ให้ดียิ่งขึ้น",
+  "cookieModal.cancel": "ยกเลิก",
+  "cookieModal.save": "บันทึกการตั้งค่า",
 };

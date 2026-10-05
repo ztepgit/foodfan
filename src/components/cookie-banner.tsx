@@ -6,8 +6,10 @@ import { useCookieStore } from "@/src/store/useCookieStore";
 import { Button } from "@/src/components/ui/button";
 import { CookieSettingsModal } from "./cookie-settings-modal";
 import Link from "next/link";
+import { useI18n } from "@/src/i18n/context"; // 🌟 Import useI18n
 
 export function CookieBanner() {
+  const { t } = useI18n(); // 🌟 ดึงฟังก์ชัน t ออกมาใช้งาน
   const { 
     hasMounted, 
     showBanner, 
@@ -31,7 +33,7 @@ export function CookieBanner() {
             
             <div className="flex-1 text-center md:text-left">
               <p className="text-sm text-foreground/90 font-medium">
-                เราใช้คุกกี้เพื่อให้เว็บไซต์ทำงานได้ และปรับปรุงประสบการณ์ของคุณ
+                {t("cookie.bannerText")} {/* 🌟 แทนที่ข้อความ */}
               </p>
               <div className="flex items-center justify-center md:justify-start gap-4 mt-1.5 text-xs text-muted-foreground">
                 <button 
@@ -39,12 +41,12 @@ export function CookieBanner() {
                   // 🌟 แก้ไข: เปลี่ยน hover:text-primary เป็น hover:text-foreground เพื่อไม่ให้เป็นสีแดง
                   className="hover:text-foreground hover:underline transition-colors focus:outline-none"
                 >
-                  ตั้งค่าคุกกี้
+                  {t("cookie.settings")} {/* 🌟 แทนที่ข้อความ */}
                 </button>
                 <span className="opacity-50">|</span>
                 {/* 🌟 แก้ไข: เปลี่ยน hover:text-primary เป็น hover:text-foreground เพื่อไม่ให้เป็นสีแดง */}
                 <Link href="/privacy-policy" className="hover:text-foreground hover:underline transition-colors">
-                  นโยบายความเป็นส่วนตัว
+                  {t("cookie.privacyPolicy")} {/* 🌟 แทนที่ข้อความ */}
                 </Link>
               </div>
             </div>
@@ -55,13 +57,13 @@ export function CookieBanner() {
                 onClick={rejectAll}
                 className="flex-1 md:flex-none border-border/50 text-foreground hover:bg-secondary/80"
               >
-                ปฏิเสธทั้งหมด
+                {t("cookie.rejectAll")} {/* 🌟 แทนที่ข้อความ */}
               </Button>
               <Button 
                 onClick={acceptAll}
                 className="flex-1 md:flex-none bg-black text-white hover:bg-blue-600 font-semibold shadow-sm"
               >
-                ยอมรับทั้งหมด
+                {t("cookie.acceptAll")} {/* 🌟 แทนที่ข้อความ */}
               </Button>
             </div>
             

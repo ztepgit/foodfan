@@ -13,8 +13,10 @@ import {
   DialogDescription,
   DialogFooter 
 } from "@/src/components/ui/dialog";
+import { useI18n } from "@/src/i18n/context"; // 🌟 Import useI18n
 
 export function CookieSettingsModal() {
+  const { t } = useI18n(); // 🌟 ดึงฟังก์ชัน t ออกมาใช้งาน
   const { showSettings, closeSettings, preferences, savePreferences } = useCookieStore();
   
   const [localConsent, setLocalConsent] = useState<CookiePreferences>(preferences);
@@ -33,18 +35,18 @@ export function CookieSettingsModal() {
     <Dialog open={showSettings} onOpenChange={(open) => !open && closeSettings()}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle className="text-xl">ตั้งค่าคุกกี้</DialogTitle>
+          <DialogTitle className="text-xl">{t("cookieModal.title")}</DialogTitle>
           <DialogDescription className="text-sm pt-2">
-            เลือกประเภทของคุกกี้ที่คุณอนุญาตให้เราใช้งาน "ปฏิเสธทั้งหมด" จะคงไว้เฉพาะคุกกี้ที่จำเป็นต่อระบบเท่านั้น
+            {t("cookieModal.description")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-6 py-4">
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
-              <h4 className="font-semibold text-sm">คุกกี้ที่จำเป็น (Essential)</h4>
+              <h4 className="font-semibold text-sm">{t("cookieModal.essentialTitle")}</h4>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                คุกกี้พื้นฐานที่ขาดไม่ได้ เพื่อให้ระบบ Login และระบบความปลอดภัย (Security/CSRF) ทำงานได้ปกติ
+                {t("cookieModal.essentialDesc")}
               </p>
             </div>
             {/* 🌟 บังคับ Switch เป็นสีดำผ่าน data-[state=checked] */}
@@ -53,9 +55,9 @@ export function CookieSettingsModal() {
 
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
-              <h4 className="font-semibold text-sm">คุกกี้เพื่อการทำงาน (Functional)</h4>
+              <h4 className="font-semibold text-sm">{t("cookieModal.functionalTitle")}</h4>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                ช่วยให้เราจดจำตัวเลือกการกรองอาหาร (Filters) และการตั้งค่าหน้าจอ เพื่อความสะดวกในการใช้งานครั้งถัดไป
+                {t("cookieModal.functionalDesc")}
               </p>
             </div>
              {/* 🌟 บังคับ Switch เป็นสีดำผ่าน data-[state=checked] */}
@@ -68,9 +70,9 @@ export function CookieSettingsModal() {
 
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
-              <h4 className="font-semibold text-sm">คุกกี้เพื่อการวิเคราะห์ (Analytics)</h4>
+              <h4 className="font-semibold text-sm">{t("cookieModal.analyticsTitle")}</h4>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                ช่วยให้เราเข้าใจการใช้งานเว็บไซต์ เช่น สถิติการสุ่มเมนู เพื่อนำไปพัฒนา FoodWheel ให้ดียิ่งขึ้น
+                {t("cookieModal.analyticsDesc")}
               </p>
             </div>
              {/* 🌟 บังคับ Switch เป็นสีดำผ่าน data-[state=checked] */}
@@ -84,14 +86,14 @@ export function CookieSettingsModal() {
 
         <DialogFooter className="gap-2 sm:gap-0 mt-2">
           <Button variant="ghost" onClick={closeSettings}>
-            ยกเลิก
+            {t("cookieModal.cancel")}
           </Button>
           {/* 🌟 บังคับปุ่มบันทึกให้เป็นสีดำ */}
           <Button 
             onClick={handleSave} 
             className="bg-black text-white hover:bg-blue-600"
           >
-            บันทึกการตั้งค่า
+            {t("cookieModal.save")}
           </Button>
         </DialogFooter>
       </DialogContent>

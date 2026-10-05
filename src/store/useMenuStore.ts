@@ -18,7 +18,7 @@ interface MenuStore {
 // 🌟 แยกตัวแปร Default Filters ออกมา อัปเดตให้ตรงกับ Type ใหม่ล่าสุด
 const defaultFilters: FilterState = {
   nation: 'all',
-  priceRange: { min: 40, max: 200 }, // 🌟 ค่า Default 40-200
+  priceRange: { min: 40, max: 1000 }, // 🌟 ค่า Default 40-1000
   spicy: 'all',
   speed: 'all',
   type: 'all',
