@@ -59,7 +59,7 @@ async function seed() {
         // ==========================================
         // 👥 STEP 3: สร้าง Fake Users & Payments
         // ==========================================
-        const amounts = [5, 9, 10, 20, 22, 40, 50, 80,];
+        const amounts = [10, 20, 30, 40, 50, 80,];
         const fakeNames = [
             "Andy",
             "Bank",
@@ -67,24 +67,19 @@ async function seed() {
             "Nok",
             "Ploy",
             "ไก่ย่างบางตาล",
-            "นอติลุส",
-            "แม็คกายเวอร์",
             "เฉาก๊วยลอยฟ้า",
             "หนังไก่ทอด",
             "เมจปากแจ๋ว",
-            "โรมมิ่งวิ่งหนีเพื่อน",
-            "อิลิยามาแน่"
+            "โบจัง"
         ];
         const fakeUsers: any[] = [];
         const fakePayments: any[] = [];
 
         fakeNames.forEach((name, index) => {
-            const hasAvatar = Math.random() > 0.3;
-            let avatarUrl = null;
-            if (hasAvatar) {
-                const randomAvatarIndex = Math.floor(Math.random() * DEFAULT_AVATARS.length);
-                avatarUrl = DEFAULT_AVATARS[randomAvatarIndex];
-            }
+            // 🌟 แก้ไข: เลิกสุ่มและบังคับให้มี Avatar ทุกคน
+            const avatarUrl = DEFAULT_AVATARS[
+                Math.floor(Math.random() * DEFAULT_AVATARS.length)
+            ];
 
             const randomAmount = amounts[Math.floor(Math.random() * amounts.length)];
             const randomDate = new Date(Date.now() - Math.random() * 1000 * 60 * 60 * 24 * 7);
@@ -97,7 +92,7 @@ async function seed() {
                 id: userId,
                 email: `user_${index}_${uuidv4().substring(0, 8)}@fake.seed`, // ป้องกัน Email ซ้ำ
                 name: name,
-                avatarUrl: avatarUrl,
+                avatarUrl: avatarUrl, // ทุกคนจะได้ Avatar ที่ไม่เป็น null
                 createdAt: randomDate,
                 updatedAt: randomDate,
             });
@@ -123,10 +118,10 @@ async function seed() {
         console.log("✅ Seed ข้อมูลสำเร็จทั้งหมด!");
     } catch (error) {
         console.error("❌ เกิดข้อผิดพลาดในการ Seed:", error);
+        process.exitCode = 1;
     } finally {
         console.log("🔌 ปิด Connection Database...");
         await client.end();
-        process.exit(0);
     }
 }
 
