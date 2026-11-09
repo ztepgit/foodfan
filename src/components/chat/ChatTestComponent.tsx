@@ -1,31 +1,39 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import { supabase } from "@/lib/supabase";
 
 export function ChatTestComponent() {
   const [status, setStatus] = useState<string>("Checking auth...");
+  
+  // ใช้ useRef เพื่อให้ Socket และ Token รอดจากการ Re-render ของ React Strict Mode
+  const socketRef = useRef<Socket | null>(null);
+  const currentTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
-    // 🌟 ประกาศ socket ไว้ด้านนอกสุดของ useEffect เพื่อให้ Cleanup เข้าถึงได้
-    let socket: Socket | null = null;
-
     const initSocket = (token: string) => {
-      // ถ้าเชื่อมต่ออยู่แล้ว ให้ทำการอัปเดต Token และเชื่อมต่อใหม่ (กรณี Token Refreshed)
-      if (socket) {
-        socket.auth = { token };
-        socket.disconnect().connect();
+      // 🌟 ป้องกันการเชื่อมต่อซ้ำ หากมี Socket อยู่แล้วและ Token เป็นตัวเดิม
+      if (socketRef.current && currentTokenRef.current === token) {
         return;
       }
 
-      setStatus("Connecting to Chat Server (Port 8080)...");
+      // หากมี Socket เก่าแต่ Token เปลี่ยน (เช่น TOKEN_REFRESHED) ให้ Disconnect ของเก่าก่อน
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+      }
 
-      socket = io("http://localhost:8080", {
+      setStatus("Connecting to Chat Server (Port 8080)...");
+      currentTokenRef.current = token;
+
+      const socket = io("http://localhost:8080", {
         auth: { token },
+        transports: ['websocket'], // Force websocket เพื่อหลีกเลี่ยง xhr poll error
       });
 
-      // เพิ่มตรงนี้
+      socketRef.current = socket;
+
+      // 🌟 รับ Event pong จาก Backend
       socket.on("pong", (response: unknown) => {
         console.log("Response from server:", response);
       });
@@ -34,13 +42,13 @@ export function ChatTestComponent() {
         setStatus("✅ Connected to Chat Server");
         console.log("✅ Connected to Chat Server");
 
-        // ทดสอบส่ง Event ไปหา NestJS
-        socket?.emit("ping", "Test from Next.js");
+        // ทดสอบส่ง Event ไปหา NestJS แบบไม่มี Callback
+        socket.emit("ping", "Test from Next.js");
       });
 
-      socket.on("disconnect", () => {
-        setStatus("❌ Disconnected from Chat Server");
-        console.log("❌ Disconnected from Chat Server");
+      socket.on("disconnect", (reason) => {
+        setStatus(`❌ Disconnected from Chat Server (${reason})`);
+        console.log(`❌ Disconnected from Chat Server (${reason})`);
       });
 
       socket.on("connect_error", (err: Error) => {
@@ -58,33 +66,34 @@ export function ChatTestComponent() {
       }
     });
 
-    // 2. ดักจับเหตุการณ์ Auth State Changes (Login, Logout, Token หมดอายุแล้ว Refresh ใหม่)
+    // 2. ดักจับเหตุการณ์ Auth State Changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       console.log(`Auth event: ${event}`);
 
       if (session?.access_token) {
-        // อัปเดตการเชื่อมต่อเมื่อ Login หรือ Token ถูก Refresh
-        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+        // จัดการ INITIAL_SESSION, SIGNED_IN และ TOKEN_REFRESHED
+        if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
           initSocket(session.access_token);
         }
       } else if (event === "SIGNED_OUT") {
-        // ตัดการเชื่อมต่อทันทีเมื่อ Logout
         setStatus("Logged out. Socket disconnected.");
-        if (socket) {
-          socket.disconnect();
-          socket = null;
+        if (socketRef.current) {
+          socketRef.current.disconnect();
+          socketRef.current = null;
+          currentTokenRef.current = null;
         }
       }
     });
 
-    // 3. Cleanup อย่างถูกต้องเมื่อ Component โดนทำลาย (ออกจากหน้าแชท)
+    // 3. Cleanup เมื่อ Component Unmount (หรือเมื่อ Strict Mode สั่ง Re-mount)
     return () => {
       subscription.unsubscribe(); // หยุดฟัง Auth State
-      if (socket) {
-        socket.disconnect(); // ตัดการเชื่อมต่อ Socket ป้องกัน Memory Leak
-        socket = null;
+      if (socketRef.current) {
+        socketRef.current.disconnect(); // ตัดการเชื่อมต่อ Socket ป้องกัน Memory Leak
+        socketRef.current = null;
+        currentTokenRef.current = null;
       }
     };
   }, []);
