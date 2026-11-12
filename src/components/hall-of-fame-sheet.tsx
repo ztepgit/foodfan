@@ -22,6 +22,8 @@ import { searchDonators } from "@/src/lib/search-donators";
 import type { TopSpender } from "@/src/store/donation-queue";
 import { useDebounce } from "@/src/hooks/use-debounce";
 import { soundManager } from "@/src/lib/sound-manager";
+// 🌟 นำเข้า Hook ของระบบแชท
+import { useChat } from "@/src/components/chat/ChatProvider";
 
 interface HallOfFameSheetProps {
   donators: TopSpender[];
@@ -60,6 +62,8 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
   const getRankBadge = useRankBadge();
+  // 🌟 เรียกใช้ฟังก์ชันเปิดแชทจาก Hook
+  const { openChatWith } = useChat();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -180,15 +184,24 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                 const rank = donator.rank as number;
                 const isTopThree = rank > 0 && rank <= 3;
                 const isLargeRank = rank >= 101;
+                // 🌟 เช็คว่ากดได้ไหม (มี userId จริง)
+                const isClickable = !!donator.userId;
 
                 return (
                   <div
                     key={donator.userId}
+                    // 🌟 เมื่อคลิก ถ้ามี userId จริง ให้เปิดห้องแชท (และอาจจะปิด Modal ด้วยหากต้องการ)
+                    onClick={() => {
+                      if (isClickable) {
+                        openChatWith(donator.userId, donator.name || "Anonymous");
+                        setIsOpen(false); // ปิด Dialog หลังกดเพื่อให้ Chat เด่นขึ้นมา
+                      }
+                    }}
                     className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${
                       isTopThree
                         ? "bg-secondary/10 hover:bg-secondary/15"
                         : "hover:bg-muted/50"
-                    }`}
+                    } ${isClickable ? "cursor-pointer group" : ""}`}
                   >
                     {!isLargeRank && (
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground border border-border/40">
@@ -197,7 +210,7 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                     )}
 
                     <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ${
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-transform ${
                         donator.avatarUrl
                           ? ""
                           : rank === 1
@@ -207,7 +220,7 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                           : rank === 3
                           ? "bg-amber-700 text-white"
                           : "bg-muted text-foreground"
-                      }`}
+                      } ${isClickable ? "group-hover:scale-110" : ""}`}
                     >
                       {donator.avatarUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -225,7 +238,9 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="truncate font-medium text-foreground flex items-center gap-1">
+                        <p className={`truncate font-medium flex items-center gap-1 transition-colors ${
+                            isClickable ? "group-hover:text-blue-600 group-hover:underline text-foreground" : "text-foreground"
+                        }`}>
                           {donator.name || "Anonymous"}
                           {donator.emoji && <span>{donator.emoji}</span>}
                         </p>

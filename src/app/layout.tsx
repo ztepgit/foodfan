@@ -8,6 +8,9 @@ import { AuthProvider } from "@/src/providers/auth-provider"
 import { HeartbeatProvider } from "@/src/providers/heartbeat-provider";
 import { CookieBanner } from "../components/cookie-banner";
 
+// 🌟 นำเข้า Chat Components
+import { ChatProvider } from "@/src/components/chat/ChatProvider";
+import { FloatingChatWindow } from "@/src/components/chat/FloatingChatWindow";
 
 const fredoka = Fredoka({
   subsets: ["latin"],
@@ -19,8 +22,6 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-space-grotesk",
 });
-
-
 
 // ตั้งค่าฟอนต์ Noto Sans Thai
 const notoSansThai = Noto_Sans_Thai({
@@ -50,11 +51,17 @@ export default function RootLayout({
       <body
         suppressHydrationWarning
         className={`${fredoka.variable} ${spaceGrotesk.variable} ${notoSansThai.variable} ${notoSansThai.className} antialiased`}
-      >   <I18nProvider defaultLanguage="th">
+      >
+        <I18nProvider defaultLanguage="th">
           <AuthProvider>
             <HeartbeatProvider /> {/* ✅ inject client logic */}
             <QueryProvider>
-              {children}
+              {/* 🌟 ครอบเนื้อหาทั้งหมดด้วย ChatProvider */}
+              <ChatProvider>
+                {children}
+                {/* 🌟 แสดง FloatingChatWindow ลอยอยู่มุมขวาล่าง */}
+                <FloatingChatWindow />
+              </ChatProvider>
             </QueryProvider>
           </AuthProvider>
 

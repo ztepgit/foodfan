@@ -6,6 +6,8 @@ import { Crown, Medal } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/src/hooks/use-currency";
 import { cn } from "@/lib/utils";
+// 🌟 นำเข้า Hook ของระบบแชท
+import { useChat } from "@/src/components/chat/ChatProvider";
 
 // Use the exact interface from group-donators to guarantee strict typing
 export interface GroupedDonator {
@@ -59,6 +61,8 @@ function getPodiumStyle(rank: number) {
 export function TopSpendersPodium({ topThree = [] }: TopSpendersPodiumProps) {
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
+  // 🌟 เรียกใช้ฟังก์ชันเปิดแชทจาก Hook
+  const { openChatWith } = useChat();
 
   // 1. Sort deterministicly: Amount DESC, then Name ASC (dictionary order)
   const sortedSpenders = [...topThree].sort((a, b) => {
@@ -113,13 +117,27 @@ export function TopSpendersPodium({ topThree = [] }: TopSpendersPodiumProps) {
                 transition={{ delay: slot.delay, duration: 0.5 }}
               >
                 {/* 1. Header Section (Avatar + Info) */}
-                <div className="flex flex-col items-center min-h-[88px] justify-end">
+                <div 
+                  className={cn(
+                    "flex flex-col items-center min-h-[88px] justify-end",
+                    // 🌟 เพิ่มคลาสให้รู้ว่ากดได้เมื่อมี userId
+                    !isEmpty && spender.userId && "cursor-pointer group" 
+                  )}
+                  // 🌟 ฝัง event onClick ตรงนี้
+                  onClick={() => {
+                    if (!isEmpty && spender.userId) {
+                      openChatWith(spender.userId, spender.name || 'Anonymous');
+                    }
+                  }}
+                >
                   {!isEmpty ? (
                     <>
                       <motion.div
                         className={cn(
-                          "relative mb-2 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full ring-2 ring-offset-2 ring-offset-card",
-                          style.ringColor
+                          "relative mb-2 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full ring-2 ring-offset-2 ring-offset-card transition-transform",
+                          style.ringColor,
+                          // 🌟 เพิ่มลูกเล่นตอน hover ให้อวาตาร์ขยายขึ้นนิดนึง
+                          spender.userId && "group-hover:scale-110"
                         )}
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
@@ -135,7 +153,11 @@ export function TopSpendersPodium({ topThree = [] }: TopSpendersPodiumProps) {
                         )}
                       </motion.div>
 
-                      <p className="mb-1 max-w-[80px] truncate text-center text-xs font-medium text-foreground">
+                      <p className={cn(
+                        "mb-1 max-w-[80px] truncate text-center text-xs font-medium text-foreground transition-colors",
+                        // 🌟 เปลี่ยนสีชื่อตอน hover
+                        spender.userId && "group-hover:text-blue-600 group-hover:underline"
+                      )}>
                         {spender.name ? spender.name.split(" ")[0] : "Anonymous"}
                       </p>
 

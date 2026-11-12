@@ -1,4 +1,4 @@
-// src/components/donator-marquee.tsx
+//src/components/donator-marquee.tsx
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -9,12 +9,16 @@ import { useCurrency } from "@/src/hooks/use-currency";
 import { useLeaderboardStore } from "@/src/store/donation-queue";
 import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime";
 import { cn } from "@/lib/utils";
+// 🌟 นำเข้า Hook ของระบบแชท
+import { useChat } from "@/src/components/chat/ChatProvider";
 
 const MAX_VISIBLE = 12;
 
 export function DonatorMarquee() {
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
+  // 🌟 เรียกใช้ฟังก์ชันเปิดแชทจาก Hook
+  const { openChatWith } = useChat();
 
   const { isLoading } = useDonationsHybrid();
 
@@ -90,65 +94,82 @@ export function DonatorMarquee() {
           x: { duration: duration, repeat: Infinity, ease: "linear" },
         }}
       >
-        {items.map((donator, index) => (
-          <motion.div
-            key={`${donator.id}-${index}`}
-            initial={donator.highlight ? { scale: 0.6, opacity: 0 } : false}
-            animate={donator.highlight ? { scale: 1.15, opacity: 1 } : false}
-            transition={donator.highlight ? { type: "spring", stiffness: 300, damping: 15 } : undefined}
-            className={cn(
-              "relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 border transition-all duration-500",
-              donator.highlight
-                ? "bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-[length:200%_auto] animate-gradient-fast text-white shadow-[0_0_15px_rgba(168,85,247,0.5)] z-50 border-white/30"
-                : "bg-card border-border/40 z-10"
-            )}
-          >
-            {/* 🔥 Glow Pulse Effect */}
-            {donator.highlight && (
-              <div className="absolute inset-0 rounded-full bg-white/20 blur-md animate-pulse -z-10" />
-            )}
+        {items.map((donator, index) => {
+          // เช็คว่ากดได้ไหม (มี ID จริง ไม่ใช่ Empty)
+          const isClickable = donator.id && !donator.id.toString().startsWith("empty");
 
-            <div className={cn(
-              "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-white/10",
-              donator.highlight ? "ring-2 ring-white/80 shadow-inner" : "bg-gradient-to-br from-primary/20 to-secondary/20"
-            )}>
-              {donator.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={donator.avatarUrl}
-                  alt={donator.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className={cn("text-xs font-bold", donator.highlight ? "text-white" : "text-primary")}>
-                  {donator.name ? donator.name.charAt(0).toUpperCase() : "?"}
-                </span>
+          return (
+            <motion.div
+              key={`${donator.id}-${index}`}
+              // 🌟 เมื่อคลิก ถ้ามี userId จริง ให้เปิดห้องแชท
+              onClick={() => {
+                if (isClickable && donator.userId) {
+                  openChatWith(donator.userId, donator.name || "Anonymous");
+                }
+              }}
+              initial={donator.highlight ? { scale: 0.6, opacity: 0 } : false}
+              animate={donator.highlight ? { scale: 1.15, opacity: 1 } : false}
+              transition={donator.highlight ? { type: "spring", stiffness: 300, damping: 15 } : undefined}
+              className={cn(
+                "relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 border transition-all duration-500",
+                donator.highlight
+                  ? "bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-[length:200%_auto] animate-gradient-fast text-white shadow-[0_0_15px_rgba(168,85,247,0.5)] z-50 border-white/30"
+                  : "bg-card border-border/40 z-10",
+                // 🌟 เพิ่มคลาส cursor และ hover ถ้าสามารถกดคลิกได้
+                isClickable && donator.userId && "cursor-pointer hover:border-primary/50 group"
               )}
-            </div>
-
-            <span className={cn(
-              "text-sm whitespace-nowrap flex items-center gap-1.5",
-              donator.highlight ? "text-white font-extrabold tracking-wide drop-shadow-md" : "text-foreground font-medium"
-            )} suppressHydrationWarning>
-              {donator.highlight && <Sparkles className="h-4 w-4 text-white animate-pulse drop-shadow-lg" />}
-              {donator.name || "Anonymous"}
-              {donator.emoji && (
-                <span className="inline-block">
-                  {donator.emoji}
-                </span>
+            >
+              {/* 🔥 Glow Pulse Effect */}
+              {donator.highlight && (
+                <div className="absolute inset-0 rounded-full bg-white/20 blur-md animate-pulse -z-10" />
               )}
-            </span>
 
-            {donator.amount !== undefined && (
-              <span className={cn(
-                "text-xs",
-                donator.highlight ? "text-white bg-black/30 px-2 py-0.5 rounded-full font-bold backdrop-blur-sm" : "text-muted-foreground"
+              <div className={cn(
+                "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-white/10 transition-transform",
+                donator.highlight ? "ring-2 ring-white/80 shadow-inner" : "bg-gradient-to-br from-primary/20 to-secondary/20",
+                // 🌟 เอฟเฟกต์ Avatar ขยายเมื่อ hover ถ้ากดได้
+                isClickable && donator.userId && "group-hover:scale-110"
               )}>
-                {formatPrice(donator.amount)}
+                {donator.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={donator.avatarUrl}
+                    alt={donator.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className={cn("text-xs font-bold", donator.highlight ? "text-white" : "text-primary")}>
+                    {donator.name ? donator.name.charAt(0).toUpperCase() : "?"}
+                  </span>
+                )}
+              </div>
+
+              <span className={cn(
+                "text-sm whitespace-nowrap flex items-center gap-1.5 transition-colors",
+                donator.highlight ? "text-white font-extrabold tracking-wide drop-shadow-md" : "text-foreground font-medium",
+                // 🌟 เอฟเฟกต์ สี Text เปลื่ยนเมื่อ hover ถ้ากดได้
+                isClickable && donator.userId && !donator.highlight && "group-hover:text-primary"
+              )} suppressHydrationWarning>
+                {donator.highlight && <Sparkles className="h-4 w-4 text-white animate-pulse drop-shadow-lg" />}
+                {donator.name || "Anonymous"}
+                {donator.emoji && (
+                  <span className="inline-block">
+                    {donator.emoji}
+                  </span>
+                )}
               </span>
-            )}
-          </motion.div>
-        ))}
+
+              {donator.amount !== undefined && (
+                <span className={cn(
+                  "text-xs",
+                  donator.highlight ? "text-white bg-black/30 px-2 py-0.5 rounded-full font-bold backdrop-blur-sm" : "text-muted-foreground"
+                )}>
+                  {formatPrice(donator.amount)}
+                </span>
+              )}
+            </motion.div>
+          );
+        })}
       </motion.div>
     </div>
   );
