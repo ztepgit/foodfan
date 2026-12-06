@@ -67,7 +67,7 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
-  
+
   // 🌟 ใช้ useRef เพื่อป้องกันเสียงเล่นซ้ำซ้อนจาก React StrictMode
   const hasPlayedRef = useRef(false);
 
@@ -190,11 +190,17 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                 return (
                   <div
                     key={donator.userId}
-                    // 🌟 เมื่อคลิก ถ้ามี userId จริง ให้เปิดห้องแชท (และอาจจะปิด Modal ด้วยหากต้องการ)
-                    onClick={() => {
-                      if (isClickable) {
-                        openChatWith(donator.userId, donator.name || "Anonymous");
-                        setIsOpen(false); // ปิด Dialog หลังกดเพื่อให้ Chat เด่นขึ้นมา
+                    // 🌟 เมื่อคลิก ถ้ามี userId จริง ให้เปิดห้องแชท และปิด Dialog เมื่อเปิดห้องสำเร็จเท่านั้น
+                    onClick={async () => {
+                      if (!isClickable) return;
+
+                      const success = await openChatWith(
+                        donator.userId,
+                        donator.name || "Anonymous"
+                      );
+
+                      if (success) {
+                        setIsOpen(false);
                       }
                     }}
                     className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${
