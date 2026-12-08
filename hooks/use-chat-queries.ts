@@ -5,9 +5,10 @@ import { useAuth } from '@/src/providers/auth-provider';
 
 export interface ChatMessage {
   id: string;
-  roomId: string;
-  senderId: string;
+  roomId?: string;
+  senderId: string | null;
   content: string;
+  createdAt?: string | Date;
 }
 
 export interface DmRoom {
