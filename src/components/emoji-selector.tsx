@@ -1,11 +1,11 @@
 // src/components/emoji-selector.tsx
 "use client";
 
-import { useEmojiSystem } from "@/src/hooks/use-emoji";
+import { useEmojiSystem } from "@/hooks/use-emoji";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import { Skeleton } from "@/src/components/ui/skeleton";
-import { TIERS } from "@/src/lib/emoji-utils";
+import { TIERS } from "@/lib/emoji-utils";
 
 interface EmojiSelectorProps {
   value: string | null;
@@ -43,11 +43,11 @@ export function EmojiSelector({ value, onChange }: EmojiSelectorProps) {
 
       <div className="flex flex-wrap gap-3 pt-2">
         <Button
-          type="button" 
+          type="button"
           variant={value === null ? "default" : "outline"}
           onClick={(e) => {
-            e.preventDefault(); 
-            e.stopPropagation(); 
+            e.preventDefault();
+            e.stopPropagation();
             handleSelect(null);
           }}
           className="rounded-full"

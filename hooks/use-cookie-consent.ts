@@ -1,4 +1,4 @@
-// src/hooks/useCookieConsent.ts
+// src/hooks/use-cookie-consent.ts
 "use client";
 
 import { useState, useEffect, useCallback } from "react";

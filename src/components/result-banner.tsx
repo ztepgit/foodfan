@@ -9,8 +9,8 @@ import { Badge } from "@/src/components/ui/badge";
 import { Flame, Zap, CheckCircle2, X, MapPin, DollarSign, UtensilsCrossed } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import type { Menu } from "@/src/types";
-import { useCurrency } from "@/src/hooks/use-currency";
-import { soundManager } from "@/src/lib/sound-manager"; // 🌟 เพิ่ม import soundManager
+import { useCurrency } from "@/hooks/use-currency";
+import { soundManager } from "@/lib/sound-manager"; // 🌟 เพิ่ม import soundManager
 
 interface ResultBannerProps {
   menu: Menu | null;

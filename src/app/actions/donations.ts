@@ -10,7 +10,7 @@ import { z } from "zod";
 import { db } from "@/src/db";
 import { payments, donators, users } from "@/src/db/schema";
 import { eq, and } from "drizzle-orm";
-import { verifyDonationSchema } from "@/src/lib/validations/payment";
+import { verifyDonationSchema } from "@/lib/validations/payment";
 import { verifySlipWithSlipOk } from "@/src/services/slip-ok";
 
 import {
@@ -18,7 +18,7 @@ import {
   getAvailableEmojis,
   getNextTier,
   ALL_EMOJIS
-} from "@/src/lib/emoji-utils";
+} from "@/lib/emoji-utils";
 
 // ==========================================
 // 🚀 Main Server Actions (โดเนท & Leaderboard)
@@ -67,7 +67,7 @@ export async function verifyAndSaveDonation(
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { cookies: { getAll() { return cookieStore.getAll() }, setAll() {} } }
+      { cookies: { getAll() { return cookieStore.getAll() }, setAll() { } } }
     );
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { success: false, error: "กรุณาเข้าสู่ระบบ" };
@@ -103,10 +103,10 @@ export async function verifyAndSaveDonation(
       await db.transaction(async (tx) => {
         // อัปเดตสถานะ payment
         const updatedRows = await tx.update(payments)
-          .set({ 
-            status: "verified", 
+          .set({
+            status: "verified",
             verifiedAt: new Date(),
-            bankRef: verification.bankRef 
+            bankRef: verification.bankRef
           })
           .where(
             and(
@@ -123,7 +123,7 @@ export async function verifyAndSaveDonation(
 
         // ดึงข้อมูล User
         const [userProfile] = await tx.select().from(users).where(eq(users.id, user.id));
-        
+
         finalName = userProfile?.name || finalName;
         finalAvatar = userProfile?.avatarUrl || null;
 
@@ -141,8 +141,8 @@ export async function verifyAndSaveDonation(
       // 🌟 Revalidate Path เพื่อให้อัปเดตหน้าแรกทันที
       revalidatePath('/');
 
-      return { 
-        success: true, 
+      return {
+        success: true,
         donorName: finalName,
         donorAvatar: finalAvatar
       };
@@ -153,16 +153,16 @@ export async function verifyAndSaveDonation(
       }
 
       if (
-        typeof txError === "object" && 
-        txError !== null && 
-        "code" in txError && 
+        typeof txError === "object" &&
+        txError !== null &&
+        "code" in txError &&
         (txError as Record<string, unknown>).code === "23505"
       ) {
         await updatePaymentStatus(newPayment.id, "rejected");
         return { success: false, error: "สลิปนี้ถูกใช้งานไปแล้วในระบบ" };
       }
-      
-      throw txError; 
+
+      throw txError;
     }
 
   } catch (error: unknown) {
@@ -186,7 +186,7 @@ export async function getLeaderboard() {
     {
       cookies: {
         getAll() { return cookieStore.getAll() },
-        setAll() {},
+        setAll() { },
       },
     }
   );

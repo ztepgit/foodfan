@@ -13,7 +13,7 @@ import { Label } from "@/src/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/src/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/src/providers/auth-provider"
-import { useEmojiSystem } from "@/src/hooks/use-emoji"
+import { useEmojiSystem } from "@/hooks/use-emoji"
 import { Loader2, Check, UserCircle, Upload, ArrowLeft, Home, Heart, LogOut, Sparkles, CheckCircle2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import Cropper from "react-easy-crop"
@@ -44,13 +44,13 @@ export default function ProfilePage() {
   const { toast } = useToast()
 
   const { stats, isLoading: isEmojiLoading, updateEmoji, isUpdating: isEmojiUpdating } = useEmojiSystem()
-  
+
   const [name, setName] = useState("")
-  const [originalName, setOriginalName] = useState("") 
+  const [originalName, setOriginalName] = useState("")
   const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATARS[0])
-  const [originalAvatar, setOriginalAvatar] = useState(DEFAULT_AVATARS[0]) 
+  const [originalAvatar, setOriginalAvatar] = useState(DEFAULT_AVATARS[0])
   const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null)
-  
+
   const [isLoading, setIsLoading] = useState(false)
   const [isFetchingProfile, setIsFetchingProfile] = useState(true)
   const [initialEmojiLoaded, setInitialEmojiLoaded] = useState(false)
@@ -128,7 +128,7 @@ export default function ProfilePage() {
       canvas.width = size
       canvas.height = size
       ctx.drawImage(image, croppedAreaPixels.x, croppedAreaPixels.y, croppedAreaPixels.width, croppedAreaPixels.height, 0, 0, size, size)
-      
+
       return new Promise<void>((resolve, reject) => {
         canvas.toBlob(async (blob) => {
           if (!blob) return reject(new Error("Canvas empty"))
@@ -137,7 +137,7 @@ export default function ProfilePage() {
           try {
             const compressedBlob = await imageCompression(file, options)
             file = new File([compressedBlob], "avatar.webp", { type: "image/webp" })
-          } catch (e) {}
+          } catch (e) { }
           setFinalAvatarFile(file)
           const newUrl = URL.createObjectURL(file)
           setCustomAvatarUrl(newUrl)
@@ -157,7 +157,7 @@ export default function ProfilePage() {
       toast({ title: "กรุณากรอกชื่อของคุณ", variant: "destructive" })
       return
     }
-    
+
     setIsLoading(true)
     let avatarUrl = selectedAvatar
 
@@ -179,8 +179,8 @@ export default function ProfilePage() {
     formData.append("avatar_url", avatarUrl)
 
     const profilePromise = updateProfile(formData);
-    const emojiPromise = (stats && selectedEmoji !== stats.currentEmoji) 
-      ? updateEmoji(selectedEmoji).catch(console.error) 
+    const emojiPromise = (stats && selectedEmoji !== stats.currentEmoji)
+      ? updateEmoji(selectedEmoji).catch(console.error)
       : Promise.resolve();
 
     const [profileResult] = await Promise.all([profilePromise, emojiPromise]);
@@ -191,7 +191,7 @@ export default function ProfilePage() {
       setOriginalAvatar(avatarUrl)
       if (selectedAvatar === customAvatarUrl) setSelectedAvatar(avatarUrl)
       setIsLoading(false)
-      
+
       // 🌟 3. สั่งเปิด Modal เมื่อบันทึกสำเร็จ
       setIsSuccessModalOpen(true)
     } else {
@@ -200,11 +200,11 @@ export default function ProfilePage() {
     }
   }
 
-  const hasChanged = 
-    name.trim() !== originalName || 
-    selectedAvatar !== originalAvatar || 
+  const hasChanged =
+    name.trim() !== originalName ||
+    selectedAvatar !== originalAvatar ||
     (stats && selectedEmoji !== stats.currentEmoji);
-  
+
   const isAnyUpdating = isLoading || isEmojiUpdating;
   const isReady = !isFetchingProfile && !isEmojiLoading;
 
@@ -260,8 +260,8 @@ export default function ProfilePage() {
             </div>
           </div>
           <div className="text-right">
-             <p className="text-xs text-muted-foreground">ชื่อปัจจุบัน</p>
-             <p className="font-bold text-primary">{originalName || "ยังไม่ได้ตั้งชื่อ"}</p>
+            <p className="text-xs text-muted-foreground">ชื่อปัจจุบัน</p>
+            <p className="font-bold text-primary">{originalName || "ยังไม่ได้ตั้งชื่อ"}</p>
           </div>
         </div>
 
@@ -291,7 +291,7 @@ export default function ProfilePage() {
                   <Label className="text-sm font-semibold">รูปประจำตัว (Avatar)</Label>
                   <div className="flex flex-col items-center justify-center gap-4 mb-6">
                     <div className="relative h-28 w-28 rounded-full overflow-hidden border-4 border-background shadow-lg ring-2 ring-primary/20 bg-muted flex items-center justify-center">
-                       {selectedAvatar ? <img src={selectedAvatar} alt="Avatar" className="h-full w-full object-cover" /> : <UserCircle className="h-12 w-12 text-muted-foreground" />}
+                      {selectedAvatar ? <img src={selectedAvatar} alt="Avatar" className="h-full w-full object-cover" /> : <UserCircle className="h-12 w-12 text-muted-foreground" />}
                     </div>
                     <Label htmlFor="avatar-upload-profile" className="cursor-pointer flex items-center gap-2 bg-orange-100 hover:bg-orange-200 text-orange-700 px-6 py-2.5 rounded-full font-bold transition-all border border-orange-200">
                       <Upload className="h-4 w-4" /> อัปโหลดรูปใหม่
@@ -326,14 +326,14 @@ export default function ProfilePage() {
               </CardContent>
 
               <CardFooter className="flex flex-col gap-4">
-                <Button 
-                  type="submit" 
+                <Button
+                  type="submit"
                   disabled={!hasChanged || isAnyUpdating}
-                  className="w-full h-12 text-lg font-bold bg-orange-500 hover:bg-orange-600 shadow-md transition-all" 
+                  className="w-full h-12 text-lg font-bold bg-orange-500 hover:bg-orange-600 shadow-md transition-all"
                 >
                   {isAnyUpdating ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> กำลังบันทึกข้อมูล...</> : "บันทึกการเปลี่ยนแปลงทั้งหมด"}
                 </Button>
-                
+
                 <div className="w-full bg-primary/5 border border-primary/20 rounded-xl p-5 text-center mt-2">
                   <p className="text-primary/80 font-medium mb-3 text-sm italic">"ยิ่งสนับสนุนมาก ยิ่งปลดล็อค Badge สุดพิเศษได้มากขึ้น!"</p>
                   <Button type="button" variant="outline" size="sm" className="border-primary text-primary hover:bg-primary/10" onClick={() => router.push('/donate')}>

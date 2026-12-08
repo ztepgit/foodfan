@@ -4,7 +4,7 @@
 import { Slider } from "@/src/components/ui/slider";
 import { Label } from "@/src/components/ui/label";
 import { useI18n } from "@/src/i18n/context";
-import { useCurrency } from "@/src/hooks/use-currency"; 
+import { useCurrency } from "@/hooks/use-currency";
 import type { FilterState } from "@/src/types";
 
 interface PriceRangeFilterProps {
@@ -15,7 +15,7 @@ interface PriceRangeFilterProps {
 
 export function PriceRangeFilter({ value, onChange, matchCount }: PriceRangeFilterProps) {
   const { t } = useI18n();
-  const { formatPrice } = useCurrency(); 
+  const { formatPrice } = useCurrency();
 
   return (
     <div className="flex flex-col gap-3">
@@ -28,7 +28,7 @@ export function PriceRangeFilter({ value, onChange, matchCount }: PriceRangeFilt
           {matchCount} เมนู
         </span>
       </div>
-      
+
       <div className="flex items-center justify-between text-xs font-mono text-muted-foreground mt-1">
         <span className="rounded-md bg-muted px-2 py-1">
           {formatPrice(value.min)}
@@ -37,7 +37,7 @@ export function PriceRangeFilter({ value, onChange, matchCount }: PriceRangeFilt
           {formatPrice(value.max)}
         </span>
       </div>
-      
+
       <Slider
         min={0}
         max={2000}
@@ -48,7 +48,7 @@ export function PriceRangeFilter({ value, onChange, matchCount }: PriceRangeFilt
         }
         className="w-full my-1"
       />
-      
+
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>{formatPrice(0)}</span>
         <span>{formatPrice(2000)}</span>

@@ -1,4 +1,4 @@
-// src/hooks/useHeartbeat.ts
+// src/hooks/use-heartbeat.ts
 "use client";
 
 import { useEffect, useState } from "react";

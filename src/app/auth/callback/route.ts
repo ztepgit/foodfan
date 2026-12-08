@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server'
 import { db } from "@/src/db"; // เช็ค path ให้ตรงกับ alias ใน tsconfig ของคุณ
 import { users } from "@/src/db/schema";
 import { eq } from "drizzle-orm";
-import { extractProfileFromMetadata } from "@/src/lib/profile-utils";
+import { extractProfileFromMetadata } from "@/lib/profile-utils";
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   if (!next.startsWith('/') || next.startsWith('//')) {
     next = '/'
   }
-  
+
   if (code) {
     const cookieStore = await cookies()
     const supabase = createServerClient(
@@ -62,7 +62,7 @@ export async function GET(request: Request) {
         // ถ้ายังไม่เคยแก้ไขโปรไฟล์ตัวเอง -> Sync อัปเดตข้อมูลจาก Google (เผื่อเขาเปลี่ยนรูป)
         if (existingUser && !existingUser.isProfileCustomized) {
           const { name, avatarUrl } = extractProfileFromMetadata(authUser);
-          
+
           await db
             .update(users)
             .set({ name, avatarUrl, updatedAt: new Date() })

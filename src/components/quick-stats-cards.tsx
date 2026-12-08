@@ -2,11 +2,11 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { UtensilsCrossed, Globe2, Coins } from "lucide-react"; 
+import { UtensilsCrossed, Globe2, Coins } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import type { Menu } from "@/src/types";
 import { FOOD_NATIONS } from "@/src/data/nations";
-import { useCurrency } from "@/src/hooks/use-currency";
+import { useCurrency } from "@/hooks/use-currency";
 // สำคัญ: อย่าลืม import "flag-icons/css/flag-icons.min.css"; ไว้ที่ src/app/globals.css หรือ src/app/layout.tsx ด้วยนะครับ
 
 interface QuickStatsCardsProps {
@@ -14,11 +14,11 @@ interface QuickStatsCardsProps {
 }
 
 type StatCardData = {
-  icon: any; 
+  icon: any;
   hasFlag?: boolean;
   label: string;
   value: string | number;
-  subValue?: string; 
+  subValue?: string;
   color: string;
   bgColor: string;
 };
@@ -42,23 +42,23 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
 
   const totalMenus = menus.length;
   const uniqueCuisines = new Set(menus.map((m) => m.nation)).size;
-  
+
   const cuisineCounts = menus.reduce((acc, m) => {
     acc[m.nation] = (acc[m.nation] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
-  
+
   const popularCuisine = Object.entries(cuisineCounts).sort((a, b) => b[1] - a[1])[0];
   const popularNation = FOOD_NATIONS.find((n) => n.value === popularCuisine?.[0]);
-  
+
   // 🌟 3. ปรับสูตรคำนวณราคาเฉลี่ยใหม่ให้ดักจับ NaN จากตัวเลขที่หายไป
-  const avgPrice = totalMenus > 0 
+  const avgPrice = totalMenus > 0
     ? Math.round(menus.reduce((sum, m) => {
-        // เผื่อ fallback ไปหา key แบบเก่าเผื่อหลุดมา หรือบังคับเป็น 0 ถ้าเป็น undefined
-        const min = Number(m.priceMin ?? (m as any).price_min ?? 0);
-        const max = Number(m.priceMax ?? (m as any).price_max ?? 0);
-        return sum + (min + max) / 2;
-      }, 0) / totalMenus)
+      // เผื่อ fallback ไปหา key แบบเก่าเผื่อหลุดมา หรือบังคับเป็น 0 ถ้าเป็น undefined
+      const min = Number(m.priceMin ?? (m as any).price_min ?? 0);
+      const max = Number(m.priceMax ?? (m as any).price_max ?? 0);
+      return sum + (min + max) / 2;
+    }, 0) / totalMenus)
     : 0;
 
   const stats: StatCardData[] = [
@@ -77,10 +77,10 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
       bgColor: "bg-accent/10",
     },
     {
-      icon: popularNation ? null : Globe2, 
-      hasFlag: !!popularNation, 
+      icon: popularNation ? null : Globe2,
+      hasFlag: !!popularNation,
       label: t("stats.trending"),
-      value: popularNation ? getCuisineName(popularNation.value) : "-", 
+      value: popularNation ? getCuisineName(popularNation.value) : "-",
       color: "text-secondary",
       bgColor: "bg-secondary/10",
     },
@@ -88,7 +88,7 @@ export function QuickStatsCards({ menus }: QuickStatsCardsProps) {
       icon: Coins,
       label: t("stats.avgPrice"),
       // ป้องกันการเอาคำว่า NaN ไปโชว์ใน UI (ถ้ามีเหตุขัดข้องจะโชว์ 0 แทน)
-      value: isNaN(avgPrice) ? formatPrice(0) : formatPrice(avgPrice), 
+      value: isNaN(avgPrice) ? formatPrice(0) : formatPrice(avgPrice),
       color: "text-yellow-500",
       bgColor: "bg-yellow-500/10",
     },

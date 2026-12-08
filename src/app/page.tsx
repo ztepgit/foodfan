@@ -20,7 +20,7 @@ import { SponsoredTip } from "@/src/components/ads/sponsored-tip";
 import { useI18n } from "@/src/i18n/context";
 import { useToast } from "@/hooks/use-toast";
 import { useMenuStore } from "@/src/store/useMenuStore";
-import { useMenuData } from "@/src/hooks/useMenuData";
+import { useMenuData } from "@/hooks/use-menu-data";
 import { Button } from "@/src/components/ui/button";
 import { Heart, Loader2 } from "lucide-react";
 import { useAuth } from "@/src/providers/auth-provider";
@@ -28,7 +28,7 @@ import { useLeaderboardStore } from "@/src/store/donation-queue";
 import { useQueryClient } from "@tanstack/react-query";
 import { logSpin } from "@/src/app/actions/spin";
 import { incrementVisit } from "@/src/app/actions/stats";
-import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime";
+import { useDonationsHybrid } from "@/hooks/use-donations-realtime";
 import type { Menu } from "@/src/types";
 import { Footer } from "@/src/components/footer";
 
@@ -38,7 +38,7 @@ import { CustomWheel } from "@/src/components/custom-wheel";
 import { CustomWheelInput } from "@/src/components/custom-wheel-input";
 import { CustomResultBanner } from "@/src/components/custom-result-banner";
 
-import { soundManager } from "@/src/lib/sound-manager";
+import { soundManager } from "@/lib/sound-manager";
 
 export default function HomePage() {
   const { t } = useI18n(); // 🌟 นำเข้า t function
@@ -185,11 +185,11 @@ export default function HomePage() {
   const handleCustomSpinStart = useCallback(() => {
     if (isSpinning) return;
     setIsSpinning(true);
-    
+
     // 🌟 เปลี่ยนจาก Date.now() เป็น Counter เพื่อหลีกเลี่ยงการได้ ID ซ้ำกันในเสี้ยววินาที
     spinIdRef.current += 1;
     setCurrentSpinId(spinIdRef.current);
-    
+
     setShowCustomResult(false);
     setCustomResult(null);
   }, [isSpinning]);
@@ -271,7 +271,7 @@ export default function HomePage() {
 
             <NativeAdCard variant="sidebar" />
 
-             {/*<SponsoredTip /> //hide SponsoredTip component temporarily for decision*/}
+            {/*<SponsoredTip /> //hide SponsoredTip component temporarily for decision*/}
           </aside>
 
           {/* ขวา: วงล้อ */}

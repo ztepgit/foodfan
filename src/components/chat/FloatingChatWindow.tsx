@@ -4,7 +4,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useChat } from './ChatProvider'; // ปรับ Path ให้ตรง
 // 🌟 นำเข้า Hooks ของ TanStack Query และ Icons
-import { useChatMessages } from '@/src/hooks/use-chat-queries';
+import { useChatMessages } from '@/hooks/use-chat-queries';
 import { Loader2, MessageSquare, AlertCircle } from 'lucide-react';
 
 export function FloatingChatWindow() {
@@ -123,11 +123,10 @@ export function FloatingChatWindow() {
                     return (
                       <div
                         key={msg.id}
-                        className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
-                          isMe
+                        className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${isMe
                             ? 'bg-primary text-primary-foreground self-end rounded-br-sm'
                             : 'bg-card border border-border/50 text-foreground self-start rounded-bl-sm shadow-sm'
-                        }`}
+                          }`}
                       >
                         <p className="break-words leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                       </div>

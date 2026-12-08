@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Eye, Zap, Users, TrendingUp } from "lucide-react";
 import { getLiveStats } from "@/src/app/actions/stats";
 import { useI18n } from "@/src/i18n/context";
-import { useHeartbeat } from "@/src/hooks/useHeartbeat"; // 🌟 1. นำเข้า useHeartbeat
+import { useHeartbeat } from "@/hooks/use-heartbeat";
 
 // 🌟 Format Helper (หลักล้านใช้ "M", นอกนั้นใช้ลูกน้ำ ห้ามใช้ "K")
 const formatStat = (val: number) => {
@@ -31,9 +31,9 @@ function AnimatedNumber({ value, duration = 1000 }: { value: number; duration?: 
     const step = (timestamp: number) => {
       if (!startTimestamp) startTimestamp = timestamp;
       const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-      
+
       const easeProgress = 1 - Math.pow(1 - progress, 3); // Easing ให้ค่อยๆ ช้าลงตอนจบ
-      
+
       setDisplayValue(Math.floor(startValue + (endValue - startValue) * easeProgress));
 
       if (progress < 1) {
@@ -45,7 +45,7 @@ function AnimatedNumber({ value, duration = 1000 }: { value: number; duration?: 
 
     animationFrame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(animationFrame);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, duration]);
 
   return <span>{formatStat(displayValue)}</span>;
@@ -93,15 +93,15 @@ export function LiveStatsBar() {
   if (isLoading || !stats) {
     return (
       <div className="h-[66px] w-full rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm animate-pulse flex items-center px-4">
-          <div className="flex w-full items-center justify-between">
-            <div className="h-4 w-16 bg-muted rounded"></div>
-            <div className="flex gap-6 md:gap-8">
-              <div className="h-8 w-16 bg-muted rounded"></div>
-              <div className="h-8 w-16 bg-muted rounded"></div>
-              <div className="hidden sm:block h-8 w-16 bg-muted rounded"></div>
-              <div className="h-8 w-16 bg-muted rounded"></div>
-            </div>
+        <div className="flex w-full items-center justify-between">
+          <div className="h-4 w-16 bg-muted rounded"></div>
+          <div className="flex gap-6 md:gap-8">
+            <div className="h-8 w-16 bg-muted rounded"></div>
+            <div className="h-8 w-16 bg-muted rounded"></div>
+            <div className="hidden sm:block h-8 w-16 bg-muted rounded"></div>
+            <div className="h-8 w-16 bg-muted rounded"></div>
           </div>
+        </div>
       </div>
     );
   }
@@ -109,7 +109,7 @@ export function LiveStatsBar() {
   return (
     <div className="relative overflow-hidden rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm shadow-sm transition-all">
       <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-secondary/5 to-accent/5 opacity-50" />
-      
+
       <div className="relative flex items-center justify-between px-4 py-3">
         {/* จุดไฟ LIVE กระพริบ (ของเก่า) */}
         <div className="flex items-center gap-2">

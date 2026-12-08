@@ -5,7 +5,7 @@ import { useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/src/components/ui/button";
 import { RefreshCw } from "lucide-react";
-import { soundManager } from "@/src/lib/sound-manager";
+import { soundManager } from "@/lib/sound-manager";
 
 interface CustomResultBannerProps {
   value: string;
@@ -96,7 +96,7 @@ export function CustomResultBanner({ value, visible, onClose }: CustomResultBann
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
           {/* 🌟 เพิ่ม Confetti ตรงนี้ */}
           <Confetti />
-          
+
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}

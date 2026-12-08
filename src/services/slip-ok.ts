@@ -1,5 +1,5 @@
 // src/services/slip-ok.ts
-import { slipOkResponseSchema } from "@/src/lib/validations/payment";
+import { slipOkResponseSchema } from "@/lib/validations/payment";
 
 interface SlipVerificationResult {
     isValid: boolean;

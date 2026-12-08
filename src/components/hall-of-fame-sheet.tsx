@@ -17,11 +17,11 @@ import { Badge } from "@/src/components/ui/badge";
 import { Trophy, Search, Crown, Medal, Award, Loader2 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { useI18n } from "@/src/i18n/context";
-import { useCurrency } from "@/src/hooks/use-currency";
-import { searchDonators } from "@/src/lib/search-donators";
+import { useCurrency } from "@/hooks/use-currency";
+import { searchDonators } from "@/lib/search-donators";
 import type { TopSpender } from "@/src/store/donation-queue";
-import { useDebounce } from "@/src/hooks/use-debounce";
-import { soundManager } from "@/src/lib/sound-manager";
+import { useDebounce } from "@/hooks/use-debounce";
+import { soundManager } from "@/lib/sound-manager";
 // 🌟 นำเข้า Hook ของระบบแชท
 import { useChat } from "@/src/components/chat/ChatProvider";
 
@@ -203,11 +203,10 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                         setIsOpen(false);
                       }
                     }}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${
-                      isTopThree
-                        ? "bg-secondary/10 hover:bg-secondary/15"
-                        : "hover:bg-muted/50"
-                    } ${isClickable ? "cursor-pointer group" : ""}`}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${isTopThree
+                      ? "bg-secondary/10 hover:bg-secondary/15"
+                      : "hover:bg-muted/50"
+                      } ${isClickable ? "cursor-pointer group" : ""}`}
                   >
                     {!isLargeRank && (
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground border border-border/40">
@@ -216,17 +215,16 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                     )}
 
                     <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-transform ${
-                        donator.avatarUrl
-                          ? ""
-                          : rank === 1
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-transform ${donator.avatarUrl
+                        ? ""
+                        : rank === 1
                           ? "bg-secondary text-secondary-foreground"
                           : rank === 2
-                          ? "bg-slate-400 text-white"
-                          : rank === 3
-                          ? "bg-amber-700 text-white"
-                          : "bg-muted text-foreground"
-                      } ${isClickable ? "group-hover:scale-110" : ""}`}
+                            ? "bg-slate-400 text-white"
+                            : rank === 3
+                              ? "bg-amber-700 text-white"
+                              : "bg-muted text-foreground"
+                        } ${isClickable ? "group-hover:scale-110" : ""}`}
                     >
                       {donator.avatarUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -244,9 +242,8 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className={`truncate font-medium flex items-center gap-1 transition-colors ${
-                            isClickable ? "group-hover:text-blue-600 group-hover:underline text-foreground" : "text-foreground"
-                        }`}>
+                        <p className={`truncate font-medium flex items-center gap-1 transition-colors ${isClickable ? "group-hover:text-blue-600 group-hover:underline text-foreground" : "text-foreground"
+                          }`}>
                           {donator.name || "Anonymous"}
                           {donator.emoji && <span>{donator.emoji}</span>}
                         </p>
@@ -262,9 +259,8 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                     </div>
 
                     <p
-                      className={`shrink-0 font-semibold ${
-                        isTopThree ? "text-secondary" : "text-muted-foreground"
-                      }`}
+                      className={`shrink-0 font-semibold ${isTopThree ? "text-secondary" : "text-muted-foreground"
+                        }`}
                     >
                       {formatPrice(donator.totalAmount || 0)}
                     </p>

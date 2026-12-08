@@ -16,7 +16,7 @@ import Cropper from "react-easy-crop"
 import imageCompression from 'browser-image-compression'
 import { EmojiSelector } from "@/src/components/emoji-selector"
 import { createBrowserClient } from "@supabase/ssr"
-import { useEmojiSystem } from "@/src/hooks/use-emoji"
+import { useEmojiSystem } from "@/hooks/use-emoji"
 import { useI18n } from "@/src/i18n/context" // 🌟 นำเข้า useI18n
 
 const DEFAULT_AVATARS = [

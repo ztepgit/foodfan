@@ -6,7 +6,7 @@ import { io, Socket } from 'socket.io-client';
 import { useAuth } from '@/src/providers/auth-provider';
 // 🌟 นำเข้า QueryClient และ Hook ที่เกี่ยวกับ DM
 import { useQueryClient } from '@tanstack/react-query';
-import { useOpenDmRoom, type ChatMessage } from '@/src/hooks/use-chat-queries';
+import { useOpenDmRoom, type ChatMessage } from '@/hooks/use-chat-queries';
 
 export type ActiveRoom = { id: string; partnerId: string; partnerName: string };
 

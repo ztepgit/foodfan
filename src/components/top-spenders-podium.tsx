@@ -4,7 +4,7 @@
 import { motion } from "framer-motion";
 import { Crown, Medal } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
-import { useCurrency } from "@/src/hooks/use-currency";
+import { useCurrency } from "@/hooks/use-currency";
 import { cn } from "@/lib/utils";
 // 🌟 นำเข้า Hook ของระบบแชท
 import { useChat } from "@/src/components/chat/ChatProvider";
@@ -117,11 +117,11 @@ export function TopSpendersPodium({ topThree = [] }: TopSpendersPodiumProps) {
                 transition={{ delay: slot.delay, duration: 0.5 }}
               >
                 {/* 1. Header Section (Avatar + Info) */}
-                <div 
+                <div
                   className={cn(
                     "flex flex-col items-center min-h-[88px] justify-end",
                     // 🌟 เพิ่มคลาสให้รู้ว่ากดได้เมื่อมี userId
-                    !isEmpty && spender.userId && "cursor-pointer group" 
+                    !isEmpty && spender.userId && "cursor-pointer group"
                   )}
                   // 🌟 ฝัง event onClick ตรงนี้
                   onClick={() => {

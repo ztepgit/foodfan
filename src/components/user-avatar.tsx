@@ -1,6 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 
-import { getAvatarInitials } from "../lib/profile-utils";
+import { getAvatarInitials } from "../../lib/profile-utils";
 
 import { cn } from "@/lib/utils";
 
@@ -27,17 +27,17 @@ export function UserAvatar({ name, avatarUrl, className, fallbackClassName }: Us
 
     <Avatar className={cn("h-10 w-10 border border-border shadow-sm", className)}>
 
-      <AvatarImage 
+      <AvatarImage
 
-        src={avatarUrl || undefined} 
+        src={avatarUrl || undefined}
 
-        alt={name || "User Avatar"} 
+        alt={name || "User Avatar"}
 
         className="object-cover"
 
       />
 
-      <AvatarFallback 
+      <AvatarFallback
 
         className={cn("bg-primary text-primary-foreground font-semibold", fallbackClassName)}
 

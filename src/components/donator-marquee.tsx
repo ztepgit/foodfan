@@ -5,9 +5,9 @@ import { useEffect, useRef, useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Heart, Loader2, Sparkles } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
-import { useCurrency } from "@/src/hooks/use-currency";
+import { useCurrency } from "@/hooks/use-currency";
 import { useLeaderboardStore } from "@/src/store/donation-queue";
-import { useDonationsHybrid } from "@/src/hooks/use-donations-realtime";
+import { useDonationsHybrid } from "@/hooks/use-donations-realtime";
 import { cn } from "@/lib/utils";
 // 🌟 นำเข้า Hook ของระบบแชท
 import { useChat } from "@/src/components/chat/ChatProvider";
@@ -27,7 +27,7 @@ export function DonatorMarquee() {
 
   const [containerWidth, setContainerWidth] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
-  
+
   // 🌟 1. เพิ่ม mounted state
   const [mounted, setMounted] = useState(false);
 
@@ -56,8 +56,8 @@ export function DonatorMarquee() {
   // 🌟 3. Safe Hydration Logic: 
   // หากยังไม่ Mount ให้บังคับใช้ emptyItems เพื่อให้ HTML ฝั่ง Client กับ SSR ตรงกัน 100%
   const visible = (
-    mounted && queue?.length > 0 
-      ? queue.slice(0, MAX_VISIBLE) 
+    mounted && queue?.length > 0
+      ? queue.slice(0, MAX_VISIBLE)
       : emptyItems
   ) as typeof queue;
 
