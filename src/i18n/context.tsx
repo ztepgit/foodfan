@@ -72,6 +72,14 @@ const enTranslations: Record<string, string> = {
   "nav.checking": "Checking...",
   "nav.navigating": "Navigating...",
 
+  "nav.inbox": "Inbox",
+  "inbox.title": "Messages",
+  "inbox.empty": "No conversations yet",
+  "inbox.emptyHint": "Click on any supporter in the Hall of Fame to start a chat.",
+  "inbox.error": "Failed to load messages",
+  "inbox.retry": "Try Again",
+  "inbox.noMessages": "No messages yet",
+
   // Filter Panel
   "filter.title": "Filters",
   "filter.priceRange": "Price Range",
@@ -434,6 +442,14 @@ const thTranslations: Record<string, string> = {
   "nav.donateScreen": "โดเนทขึ้นจอ!",
   "nav.checking": "กำลังเช็ค...",
   "nav.navigating": "กำลังไป...",
+
+  "nav.inbox": "กล่องข้อความ",
+  "inbox.title": "กล่องข้อความ",
+  "inbox.empty": "ยังไม่มีบทสนทนา",
+  "inbox.emptyHint": "กดที่ชื่อผู้สนับสนุนในหอเกียรติยศเพื่อเริ่มพูดคุยได้เลย",
+  "inbox.error": "ไม่สามารถโหลดกล่องข้อความได้",
+  "inbox.retry": "ลองใหม่",
+  "inbox.noMessages": "ยังไม่มีข้อความ",
 
   // Filter Panel
   "filter.title": "ตัวกรอง",

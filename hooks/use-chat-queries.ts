@@ -1,5 +1,5 @@
-// src/hooks/use-chat-queries.ts
-import { useQuery, useMutation } from '@tanstack/react-query';
+// hooks/use-chat-queries.ts
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useAuth } from '@/src/providers/auth-provider';
 
@@ -13,6 +13,16 @@ export interface ChatMessage {
 
 export interface DmRoom {
   id: string;
+}
+
+export interface ConversationItem {
+  roomId: string;
+  partnerId: string;
+  partnerName: string;
+  partnerAvatar: string | null;
+  lastMessage: string | null;
+  lastMessageAt: string | null;
+  unreadCount: number;
 }
 
 // Helper เพื่อดึง Token
@@ -68,6 +78,60 @@ export function useOpenDmRoom() {
         throw new Error('Invalid room response');
       }
       return data as DmRoom;
+    },
+  });
+}
+
+// 3. โหลดรายการบทสนทนาทั้งหมดสำหรับ Inbox (Query)
+export function useConversations(enabled = true) {
+  const { supabase } = useAuth();
+
+  return useQuery<ConversationItem[]>({
+    queryKey: ['chat', 'conversations'],
+    queryFn: async () => {
+      const token = await getAuthToken(supabase);
+      if (!token) throw new Error('Unauthorized');
+
+      const res = await fetch(`${CHAT_API}/chat/conversations`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) throw new Error('Failed to fetch conversations');
+
+      return (await res.json()) as ConversationItem[];
+    },
+    enabled,
+    staleTime: 1000 * 30,
+  });
+}
+
+// 4. อัปเดตสถานะอ่านแล้วของห้อง DM (Mutation)
+export function useMarkRoomAsRead() {
+  const { supabase } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (roomId: string) => {
+      const token = await getAuthToken(supabase);
+      if (!token) throw new Error('Unauthorized');
+
+      const res = await fetch(`${CHAT_API}/chat/rooms/${roomId}/read`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) throw new Error('Failed to mark room as read');
+
+      return res.json();
+    },
+    onMutate: (roomId: string) => {
+      queryClient.setQueryData<ConversationItem[]>(
+        ['chat', 'conversations'],
+        (oldData) =>
+          oldData?.map((item) =>
+            item.roomId === roomId ? { ...item, unreadCount: 0 } : item,
+          ),
+      );
     },
   });
 }

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { UtensilsCrossed, LogIn, LogOut, User, Settings2, Dices, PenTool, Check, Heart, Loader2 } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { HallOfFameSheet } from "@/src/components/hall-of-fame-sheet";
+import { MessageInboxSheet } from "@/src/components/chat/MessageInboxSheet";
 import { LanguageSwitcher } from "@/src/components/language-switcher";
 import { useI18n } from "@/src/i18n/context";
 import Link from "next/link";
@@ -20,7 +21,7 @@ import { useWheelModeStore } from "@/src/store/useWheelModeStore";
 import { useRouter } from "next/navigation";
 
 interface HeaderProps {
-  donators: TopSpender[]; // 🌟 รับค่าเป็น TopSpender[]
+  donators: TopSpender[];
 }
 
 export function Header({ donators }: HeaderProps) {
@@ -29,14 +30,12 @@ export function Header({ donators }: HeaderProps) {
   const { user, isLoading, signOut } = useAuth();
   const router = useRouter();
 
-  // 🌟 เพิ่ม State จัดการสถานะกำลังไปหน้า Donate
   const [isNavigatingToDonate, setIsNavigatingToDonate] = useState(false);
 
   const handleLogout = async () => {
     await signOut();
   };
 
-  // 🌟 เพิ่มฟังก์ชัน handleDonateClick เหมือนใน page.tsx
   const handleDonateClick = () => {
     if (isLoading) return;
 
@@ -47,8 +46,7 @@ export function Header({ donators }: HeaderProps) {
     } else {
       router.push("/donate");
     }
-    
-    // ตั้ง timeout เผื่อกรณีกลับมาหน้าเดิม จะได้กดปุ่มได้อีก
+
     setTimeout(() => {
       setIsNavigatingToDonate(false);
     }, 1500);
@@ -75,8 +73,8 @@ export function Header({ donators }: HeaderProps) {
       <nav className="flex items-center gap-1 sm:gap-2">
         <LanguageSwitcher />
         <HallOfFameSheet donators={donators} />
+        <MessageInboxSheet />
 
-        {/* 🌟 เพิ่มปุ่ม Donate แบบเดียวกับปุ่มโหมดวงล้อ */}
         <Button
           variant="outline"
           size="sm"
@@ -98,11 +96,10 @@ export function Header({ donators }: HeaderProps) {
           </span>
         </Button>
 
-        {/* 🌟 ปุ่มเลือกโหมดวงล้อ (คงของเดิมไว้) */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-2">
-              <Settings2 className="w-4 h-4" /> 
+              <Settings2 className="w-4 h-4" />
               <span className="hidden sm:inline">{t("nav.wheelMode")}</span>
             </Button>
           </DropdownMenuTrigger>
