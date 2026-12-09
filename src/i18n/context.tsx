@@ -79,6 +79,8 @@ const enTranslations: Record<string, string> = {
   "inbox.error": "Failed to load messages",
   "inbox.retry": "Try Again",
   "inbox.noMessages": "No messages yet",
+  "inbox.openConversation": "Open Conversation",
+  "inbox.closeConversation": "Close conversation",
 
   // Filter Panel
   "filter.title": "Filters",
@@ -450,6 +452,8 @@ const thTranslations: Record<string, string> = {
   "inbox.error": "ไม่สามารถโหลดกล่องข้อความได้",
   "inbox.retry": "ลองใหม่",
   "inbox.noMessages": "ยังไม่มีข้อความ",
+  "inbox.openConversation": "เปิดบทสนทนา",
+  "inbox.closeConversation": "ปิดบทสนทนา",
 
   // Filter Panel
   "filter.title": "ตัวกรอง",

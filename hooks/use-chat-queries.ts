@@ -1,7 +1,7 @@
 // hooks/use-chat-queries.ts
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { useAuth } from '@/src/providers/auth-provider';
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useAuth } from "@/src/providers/auth-provider";
 
 export interface ChatMessage {
   id: string;
@@ -27,11 +27,14 @@ export interface ConversationItem {
 
 // Helper เพื่อดึง Token
 const getAuthToken = async (supabase: SupabaseClient) => {
-  const { data: { session } } = await supabase.auth.getSession();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
   return session?.access_token;
 };
 
-const CHAT_API = process.env.NEXT_PUBLIC_CHAT_API_URL || 'http://localhost:8080';
+const CHAT_API =
+  process.env.NEXT_PUBLIC_CHAT_API_URL || "http://localhost:8080";
 
 // 1. โหลดประวัติข้อความ (Query)
 export function useChatMessages(roomId: string | undefined) {
@@ -39,16 +42,16 @@ export function useChatMessages(roomId: string | undefined) {
   const validRoomId = roomId?.trim() || undefined;
 
   return useQuery<ChatMessage[]>({
-    queryKey: ['chat', 'messages', validRoomId],
+    queryKey: ["chat", "messages", validRoomId],
     queryFn: async () => {
       const token = await getAuthToken(supabase);
-      if (!token) throw new Error('Unauthorized');
+      if (!token) throw new Error("Unauthorized");
 
       const res = await fetch(`${CHAT_API}/chat/messages/${validRoomId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (!res.ok) throw new Error('Failed to fetch messages');
+      if (!res.ok) throw new Error("Failed to fetch messages");
 
       return (await res.json()) as ChatMessage[];
     },
@@ -64,18 +67,18 @@ export function useOpenDmRoom() {
   return useMutation<DmRoom, Error, string>({
     mutationFn: async (partnerId: string) => {
       const token = await getAuthToken(supabase);
-      if (!token) throw new Error('Unauthorized');
+      if (!token) throw new Error("Unauthorized");
 
       const res = await fetch(`${CHAT_API}/chat/dm/${partnerId}`, {
-        method: 'POST',
+        method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (!res.ok) throw new Error('Failed to open room');
+      if (!res.ok) throw new Error("Failed to open room");
 
       const data = await res.json();
-      if (!data?.id || typeof data.id !== 'string' || !data.id.trim()) {
-        throw new Error('Invalid room response');
+      if (!data?.id || typeof data.id !== "string" || !data.id.trim()) {
+        throw new Error("Invalid room response");
       }
       return data as DmRoom;
     },
@@ -87,16 +90,16 @@ export function useConversations(enabled = true) {
   const { supabase } = useAuth();
 
   return useQuery<ConversationItem[]>({
-    queryKey: ['chat', 'conversations'],
+    queryKey: ["chat", "conversations"],
     queryFn: async () => {
       const token = await getAuthToken(supabase);
-      if (!token) throw new Error('Unauthorized');
+      if (!token) throw new Error("Unauthorized");
 
       const res = await fetch(`${CHAT_API}/chat/conversations`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (!res.ok) throw new Error('Failed to fetch conversations');
+      if (!res.ok) throw new Error("Failed to fetch conversations");
 
       return (await res.json()) as ConversationItem[];
     },
@@ -113,25 +116,70 @@ export function useMarkRoomAsRead() {
   return useMutation({
     mutationFn: async (roomId: string) => {
       const token = await getAuthToken(supabase);
-      if (!token) throw new Error('Unauthorized');
+      if (!token) throw new Error("Unauthorized");
 
       const res = await fetch(`${CHAT_API}/chat/rooms/${roomId}/read`, {
-        method: 'PATCH',
+        method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (!res.ok) throw new Error('Failed to mark room as read');
+      if (!res.ok) throw new Error("Failed to mark room as read");
 
       return res.json();
     },
     onMutate: (roomId: string) => {
       queryClient.setQueryData<ConversationItem[]>(
-        ['chat', 'conversations'],
+        ["chat", "conversations"],
         (oldData) =>
           oldData?.map((item) =>
             item.roomId === roomId ? { ...item, unreadCount: 0 } : item,
           ),
       );
+    },
+  });
+}
+
+export function useHideConversation() {
+  const { supabase } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (roomId: string) => {
+      const token = await getAuthToken(supabase);
+      if (!token) throw new Error("Unauthorized");
+
+      const res = await fetch(`${CHAT_API}/chat/rooms/${roomId}/hide`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) throw new Error("Failed to hide conversation");
+
+      return res.json();
+    },
+    onMutate: async (roomId: string) => {
+      await queryClient.cancelQueries({ queryKey: ["chat", "conversations"] });
+      const previous = queryClient.getQueryData<ConversationItem[]>([
+        "chat",
+        "conversations",
+      ]);
+
+      queryClient.setQueryData<ConversationItem[]>(
+        ["chat", "conversations"],
+        (oldData) => oldData?.filter((item) => item.roomId !== roomId),
+      );
+
+      return { previous };
+    },
+    onError: (_err, _roomId, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["chat", "conversations"], context.previous);
+      }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["chat", "conversations"],
+      });
     },
   });
 }

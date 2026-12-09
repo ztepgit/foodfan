@@ -1,3 +1,4 @@
+
 // src/components/chat/MessageInboxSheet.tsx
 "use client";
 
@@ -12,13 +13,19 @@ import {
 import { Button } from "@/src/components/ui/button";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { Badge } from "@/src/components/ui/badge";
-import { MessageSquare, AlertCircle } from "lucide-react";
+import { MessageSquare, AlertCircle, X } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import { useAuth } from "@/src/providers/auth-provider";
-import { useConversations } from "@/hooks/use-chat-queries";
+import {
+  useConversations,
+  useHideConversation,
+} from "@/hooks/use-chat-queries";
 import { useChat } from "@/src/components/chat/ChatProvider";
 
-function formatConversationTime(isoString: string | null, language: string): string {
+function formatConversationTime(
+  isoString: string | null,
+  language: string,
+): string {
   if (!isoString) return "";
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return "";
@@ -46,7 +53,7 @@ function formatConversationTime(isoString: string | null, language: string): str
 export function MessageInboxSheet() {
   const { t, language } = useI18n();
   const { user } = useAuth();
-  const { openChatWith, activeRoom } = useChat();
+  const { openChatWith, activeRoom, closeChat } = useChat();
   const [isOpen, setIsOpen] = useState(false);
 
   const {
@@ -55,6 +62,8 @@ export function MessageInboxSheet() {
     isError,
     refetch,
   } = useConversations(Boolean(user));
+
+  const { mutate: hideConversation } = useHideConversation();
 
   const totalUnread = useMemo(
     () => conversations.reduce((sum, item) => sum + (item.unreadCount || 0), 0),
@@ -123,11 +132,7 @@ export function MessageInboxSheet() {
               <div className="py-12 px-4 flex flex-col items-center justify-center text-center gap-3 text-destructive">
                 <AlertCircle className="h-8 w-8 opacity-80" />
                 <p className="text-sm font-medium">{t("inbox.error")}</p>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => refetch()}
-                >
+                <Button variant="secondary" size="sm" onClick={() => refetch()}>
                   {t("inbox.retry")}
                 </Button>
               </div>
@@ -140,7 +145,9 @@ export function MessageInboxSheet() {
                 <p className="text-sm font-medium text-foreground">
                   {t("inbox.empty")}
                 </p>
-                <p className="text-xs max-w-[260px]">{t("inbox.emptyHint")}</p>
+                <p className="text-xs max-w-[260px]">
+                  {t("inbox.emptyHint")}
+                </p>
               </div>
             )}
 
@@ -152,14 +159,9 @@ export function MessageInboxSheet() {
                 const isActive = activeRoom?.id === item.roomId;
 
                 return (
-                  <button
+                  <div
                     key={item.roomId}
-                    type="button"
-                    onClick={async () => {
-                      setIsOpen(false);
-                      await openChatWith(item.partnerId, item.partnerName);
-                    }}
-                    className={`w-full text-left flex items-center gap-3 rounded-xl px-3 py-3 transition-colors ${
+                    className={`group w-full flex items-center gap-3 rounded-xl px-3 py-3 transition-colors ${
                       isActive
                         ? "bg-primary/10 border border-primary/20"
                         : isUnread
@@ -167,71 +169,105 @@ export function MessageInboxSheet() {
                           : "hover:bg-muted/60"
                     }`}
                   >
-                    {/* Avatar */}
-                    <div className="h-11 w-11 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0 border border-border/50 font-bold text-sm text-foreground">
-                      {item.partnerAvatar ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.partnerAvatar}
-                          alt={item.partnerName}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <span>
-                          {item.partnerName
-                            ? item.partnerName.charAt(0).toUpperCase()
-                            : "?"}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p
-                          className={`truncate text-sm ${
-                            isUnread
-                              ? "font-bold text-foreground"
-                              : "font-medium text-foreground"
-                          }`}
-                        >
-                          {item.partnerName || "Anonymous"}
-                        </p>
-                        {item.lastMessageAt && (
-                          <span
-                            className={`text-[11px] shrink-0 ${
-                              isUnread
-                                ? "font-semibold text-primary"
-                                : "text-muted-foreground"
-                            }`}
-                          >
-                            {formatConversationTime(
-                              item.lastMessageAt,
-                              language,
-                            )}
+                    {/* Open Conversation Button */}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setIsOpen(false);
+                        await openChatWith(
+                          item.partnerId,
+                          item.partnerName,
+                        );
+                      }}
+                      aria-label={`${t("inbox.openConversation")} ${item.partnerName || "Anonymous"}`}
+                      className="flex flex-1 min-w-0 items-center gap-3 text-left cursor-pointer"
+                    >
+                      {/* Avatar */}
+                      <div className="h-11 w-11 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0 border border-border/50 font-bold text-sm text-foreground">
+                        {item.partnerAvatar ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={item.partnerAvatar}
+                            alt={item.partnerName}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span>
+                            {item.partnerName
+                              ? item.partnerName.charAt(0).toUpperCase()
+                              : "?"}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 mt-0.5">
-                        <p
-                          className={`truncate text-xs ${
-                            isUnread
-                              ? "font-medium text-foreground"
-                              : "text-muted-foreground"
-                          }`}
-                        >
-                          {item.lastMessage ?? t("inbox.noMessages")}
-                        </p>
+                      {/* Content */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <p
+                            className={`truncate text-sm ${
+                              isUnread
+                                ? "font-bold text-foreground"
+                                : "font-medium text-foreground"
+                            }`}
+                          >
+                            {item.partnerName || "Anonymous"}
+                          </p>
 
-                        {isUnread && (
-                          <Badge className="h-5 min-w-5 px-1.5 text-[11px] font-bold bg-primary text-primary-foreground rounded-full shrink-0 flex items-center justify-center">
-                            {item.unreadCount > 99 ? "99+" : item.unreadCount}
-                          </Badge>
-                        )}
+                          {item.lastMessageAt && (
+                            <span
+                              className={`text-[11px] shrink-0 ${
+                                isUnread
+                                  ? "font-semibold text-primary"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              {formatConversationTime(
+                                item.lastMessageAt,
+                                language,
+                              )}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 mt-0.5">
+                          <p
+                            className={`truncate text-xs ${
+                              isUnread
+                                ? "font-medium text-foreground"
+                                : "text-muted-foreground"
+                            }`}
+                          >
+                            {item.lastMessage ?? t("inbox.noMessages")}
+                          </p>
+
+                          {isUnread && (
+                            <Badge className="h-5 min-w-5 px-1.5 text-[11px] font-bold bg-primary text-primary-foreground rounded-full shrink-0 flex items-center justify-center">
+                              {item.unreadCount > 99
+                                ? "99+"
+                                : item.unreadCount}
+                            </Badge>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </button>
+                    </button>
+
+                    {/* Hide Conversation Button */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (activeRoom?.id === item.roomId) {
+                          closeChat();
+                        }
+
+                        hideConversation(item.roomId);
+                      }}
+                      aria-label={t("inbox.closeConversation")}
+                      title={t("inbox.closeConversation")}
+                      className="h-7 w-7 rounded-full flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
                 );
               })}
           </div>
