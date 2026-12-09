@@ -39,6 +39,7 @@ const CHAT_API =
 // 1. โหลดประวัติข้อความ (Query)
 export function useChatMessages(roomId: string | undefined) {
   const { supabase } = useAuth();
+  const queryClient = useQueryClient();
   const validRoomId = roomId?.trim() || undefined;
 
   return useQuery<ChatMessage[]>({
@@ -53,10 +54,35 @@ export function useChatMessages(roomId: string | undefined) {
 
       if (!res.ok) throw new Error("Failed to fetch messages");
 
-      return (await res.json()) as ChatMessage[];
+      const data = (await res.json()) as
+        | ChatMessage[]
+        | { messages: ChatMessage[]; partnerLastReadAt: string | null };
+
+      if (Array.isArray(data)) {
+        return data;
+      }
+
+      queryClient.setQueryData<string | null>(
+        ["chat", "partner-read", validRoomId],
+        data.partnerLastReadAt ?? null,
+      );
+
+      return data.messages ?? [];
     },
     enabled: !!validRoomId,
     staleTime: 1000 * 60 * 5,
+  });
+}
+
+// 1.1 อ่านค่าเวลาที่คู่สนทนาอ่านข้อความล่าสุดจาก Cache
+export function usePartnerLastReadAt(roomId: string | undefined) {
+  const validRoomId = roomId?.trim() || undefined;
+
+  return useQuery<string | null>({
+    queryKey: ["chat", "partner-read", validRoomId],
+    queryFn: async () => null,
+    enabled: false,
+    initialData: null,
   });
 }
 

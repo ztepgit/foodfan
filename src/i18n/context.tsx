@@ -81,6 +81,7 @@ const enTranslations: Record<string, string> = {
   "inbox.noMessages": "No messages yet",
   "inbox.openConversation": "Open Conversation",
   "inbox.closeConversation": "Close conversation",
+  "chat.read": "Read",
 
   // Filter Panel
   "filter.title": "Filters",
@@ -454,6 +455,7 @@ const thTranslations: Record<string, string> = {
   "inbox.noMessages": "ยังไม่มีข้อความ",
   "inbox.openConversation": "เปิดบทสนทนา",
   "inbox.closeConversation": "ปิดบทสนทนา",
+  "chat.read": "อ่านแล้ว",
 
   // Filter Panel
   "filter.title": "ตัวกรอง",
