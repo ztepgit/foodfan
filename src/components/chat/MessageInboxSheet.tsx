@@ -177,6 +177,7 @@ export function MessageInboxSheet() {
                         await openChatWith(
                           item.partnerId,
                           item.partnerName,
+                          item.partnerAvatar,
                         );
                       }}
                       aria-label={`${t("inbox.openConversation")} ${item.partnerName || "Anonymous"}`}

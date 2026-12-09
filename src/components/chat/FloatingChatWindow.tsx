@@ -148,6 +148,7 @@ export function FloatingChatWindow() {
 
   const isInputDisabled =
     isOpeningRoom || isLoading || isError || !activeRoom?.id;
+  const partnerAvatarUrl = activeRoom?.partnerAvatar?.trim() || null;
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -167,8 +168,17 @@ export function FloatingChatWindow() {
           onClick={restoreChat}
           className="fixed bottom-4 right-4 bg-primary text-primary-foreground rounded-full p-4 shadow-lg hover:brightness-110 transition z-50 flex items-center gap-3"
         >
-          <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center font-bold">
-            {activeRoom.partnerName.charAt(0).toUpperCase()}
+          <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center font-bold overflow-hidden shrink-0">
+            {partnerAvatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={partnerAvatarUrl}
+                alt={activeRoom.partnerName}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              activeRoom.partnerName.charAt(0).toUpperCase()
+            )}
           </div>
           <span className="font-semibold pr-2">Chat</span>
         </button>
@@ -180,10 +190,19 @@ export function FloatingChatWindow() {
           {/* Header */}
           <div className="p-3 bg-primary text-primary-foreground flex justify-between items-center shadow-sm z-10 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center font-bold shrink-0">
-                {activeRoom?.partnerName
-                  ? activeRoom.partnerName.charAt(0).toUpperCase()
-                  : "?"}
+              <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center font-bold shrink-0 overflow-hidden">
+                {partnerAvatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={partnerAvatarUrl}
+                    alt={activeRoom?.partnerName || "Partner avatar"}
+                    className="w-full h-full object-cover"
+                  />
+                ) : activeRoom?.partnerName ? (
+                  activeRoom.partnerName.charAt(0).toUpperCase()
+                ) : (
+                  "?"
+                )}
               </div>
               <h3 className="font-semibold truncate">
                 {isOpeningRoom ? "Starting chat..." : activeRoom?.partnerName}

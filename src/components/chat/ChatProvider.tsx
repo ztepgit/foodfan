@@ -20,7 +20,12 @@ import {
   type ConversationItem,
 } from "@/hooks/use-chat-queries";
 
-export type ActiveRoom = { id: string; partnerId: string; partnerName: string };
+export type ActiveRoom = {
+  id: string;
+  partnerId: string;
+  partnerName: string;
+  partnerAvatar: string | null;
+};
 
 interface IncomingMessagePayload {
   id: string;
@@ -37,7 +42,11 @@ interface ChatContextType {
   activeRoom: ActiveRoom | null;
   currentUserId: string | null;
   isOpeningRoom: boolean; // 🌟 เพิ่ม Loading State ตอนสร้างห้อง
-  openChatWith: (partnerId: string, partnerName: string) => Promise<boolean>;
+  openChatWith: (
+    partnerId: string,
+    partnerName: string,
+    partnerAvatar?: string | null,
+  ) => Promise<boolean>;
   closeChat: () => void;
   minimizeChat: () => void;
   restoreChat: () => void;
@@ -313,6 +322,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             id: payload.roomId,
             partnerId: payload.senderId,
             partnerName: payload.senderName || "User",
+            partnerAvatar: null,
           };
           activeRoomRef.current = nextRoom;
           setActiveRoom(nextRoom);
@@ -392,7 +402,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   );
 
   const openChatWith = useCallback(
-    async (partnerId: string, partnerName: string): Promise<boolean> => {
+    async (
+      partnerId: string,
+      partnerName: string,
+      partnerAvatar: string | null = null,
+    ): Promise<boolean> => {
       if (openingRoomRef.current) return false;
 
       openingRoomRef.current = true;
@@ -421,6 +435,20 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           activeRoomRef.current?.id
         ) {
           const currentRoomId = activeRoomRef.current.id;
+          const resolvedAvatar =
+            partnerAvatar ?? activeRoomRef.current.partnerAvatar ?? null;
+          if (
+            activeRoomRef.current.partnerAvatar !== resolvedAvatar ||
+            activeRoomRef.current.partnerName !== partnerName
+          ) {
+            const updatedRoom: ActiveRoom = {
+              ...activeRoomRef.current,
+              partnerName,
+              partnerAvatar: resolvedAvatar,
+            };
+            activeRoomRef.current = updatedRoom;
+            setActiveRoom(updatedRoom);
+          }
           updateChatOpen(true);
           if (socketRef.current?.connected) {
             socketRef.current.emit("join_room", currentRoomId);
@@ -445,7 +473,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           throw new Error("Missing room id");
         }
 
-        const nextRoom: ActiveRoom = { id: room.id, partnerId, partnerName };
+        const nextRoom: ActiveRoom = {
+          id: room.id,
+          partnerId,
+          partnerName,
+          partnerAvatar: partnerAvatar ?? null,
+        };
         activeRoomRef.current = nextRoom;
         setActiveRoom(nextRoom);
 
