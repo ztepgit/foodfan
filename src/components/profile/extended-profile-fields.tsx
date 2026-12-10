@@ -1,0 +1,447 @@
+// src/components/profile/extended-profile-fields.tsx
+"use client";
+
+import React, { useState } from "react";
+import { Input } from "@/src/components/ui/input";
+import { Label } from "@/src/components/ui/label";
+import { Textarea } from "@/src/components/ui/textarea";
+import { Button } from "@/src/components/ui/button";
+import {
+  AtSign,
+  Clock,
+  ImagePlus,
+  Loader2,
+  Trash2,
+  ArrowLeft,
+  ArrowRight,
+  ExternalLink,
+} from "lucide-react";
+import imageCompression from "browser-image-compression";
+import { createBrowserClient } from "@supabase/ssr";
+import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/src/i18n/context";
+import {
+  FOODFAN_ID_MAX_LENGTH,
+  FOODFAN_ID_MIN_LENGTH,
+  MAX_PROFILE_BIO_LENGTH,
+  MAX_PROFILE_PHOTOS,
+  formatBangkokDateTime,
+  getFoodfanIdCooldownStatus,
+  validateAndNormalizeFoodfanId,
+} from "@/lib/validations/foodfan-id";
+
+interface ExtendedProfileFieldsProps {
+  userId: string;
+  currentFoodfanId: string | null;
+  foodfanIdChangedAt: string | null;
+  foodfanIdInput: string;
+  onFoodfanIdChange: (value: string) => void;
+  bio: string;
+  onBioChange: (value: string) => void;
+  facebookUrl: string;
+  onFacebookUrlChange: (value: string) => void;
+  instagramUrl: string;
+  onInstagramUrlChange: (value: string) => void;
+  tiktokUrl: string;
+  onTiktokUrlChange: (value: string) => void;
+  photos: string[];
+  onPhotosChange: (photos: string[]) => void;
+  disabled?: boolean;
+}
+
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
+export function ExtendedProfileFields({
+  userId,
+  currentFoodfanId,
+  foodfanIdChangedAt,
+  foodfanIdInput,
+  onFoodfanIdChange,
+  bio,
+  onBioChange,
+  facebookUrl,
+  onFacebookUrlChange,
+  instagramUrl,
+  onInstagramUrlChange,
+  tiktokUrl,
+  onTiktokUrlChange,
+  photos,
+  onPhotosChange,
+  disabled = false,
+}: ExtendedProfileFieldsProps) {
+  const { t, language } = useI18n();
+  const { toast } = useToast();
+  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
+
+  const supabase = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  );
+
+  const cooldown = getFoodfanIdCooldownStatus(
+    currentFoodfanId,
+    foodfanIdChangedAt,
+  );
+  const isIdLocked = Boolean(currentFoodfanId && !cooldown.canChange);
+
+  const trimmedId = foodfanIdInput.trim();
+  const idValidation =
+    trimmedId.length > 0
+      ? validateAndNormalizeFoodfanId(trimmedId, { allowLeadingAt: true })
+      : null;
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
+
+    const remainingSlots = MAX_PROFILE_PHOTOS - photos.length;
+    if (remainingSlots <= 0) {
+      toast({
+        title: t("profile.photosMaxError"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const selectedFiles = Array.from(fileList).slice(0, remainingSlots);
+    setIsUploadingPhotos(true);
+
+    try {
+      const uploadedUrls: string[] = [];
+
+      for (let i = 0; i < selectedFiles.length; i++) {
+        const file = selectedFiles[i];
+
+        if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+          toast({
+            title: t("profile.photoTypeError"),
+            variant: "destructive",
+          });
+          continue;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+          toast({
+            title: t("profile.fileTooLarge"),
+            description: t("profile.fileSizeLimit"),
+            variant: "destructive",
+          });
+          continue;
+        }
+
+        let uploadBlob: Blob = file;
+        try {
+          uploadBlob = await imageCompression(file, {
+            maxSizeMB: 0.6,
+            maxWidthOrHeight: 1280,
+            useWebWorker: true,
+            fileType: "image/webp",
+          });
+        } catch {
+          // ใช้ไฟล์ต้นฉบับหากบีบอัดไม่สำเร็จ
+        }
+
+        const fileName = `profile-photo-${userId}-${Date.now()}-${i}.webp`;
+        const { error: uploadError } = await supabase.storage
+          .from("avatars")
+          .upload(fileName, uploadBlob, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: "image/webp",
+          });
+
+        if (uploadError) {
+          toast({
+            title: t("profile.uploadError"),
+            description: uploadError.message,
+            variant: "destructive",
+          });
+          continue;
+        }
+
+        const { data: publicUrlData } = supabase.storage
+          .from("avatars")
+          .getPublicUrl(fileName);
+
+        if (publicUrlData?.publicUrl) {
+          uploadedUrls.push(publicUrlData.publicUrl);
+        }
+      }
+
+      if (uploadedUrls.length > 0) {
+        onPhotosChange(
+          [...photos, ...uploadedUrls].slice(0, MAX_PROFILE_PHOTOS),
+        );
+      }
+    } finally {
+      setIsUploadingPhotos(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleRemovePhoto = (index: number) => {
+    onPhotosChange(photos.filter((_, idx) => idx !== index));
+  };
+
+  const handleMovePhoto = (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= photos.length) return;
+    const next = [...photos];
+    const [moved] = next.splice(index, 1);
+    next.splice(targetIndex, 0, moved);
+    onPhotosChange(next);
+  };
+
+  return (
+    <div className="space-y-6 pt-4 border-t border-dashed">
+      {/* 1. Foodfan ID */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <Label
+            htmlFor="foodfan-id-input"
+            className="text-sm font-semibold flex items-center gap-1.5"
+          >
+            <AtSign className="w-4 h-4 text-orange-500" />
+            <span>Foodfan ID</span>
+          </Label>
+
+          {currentFoodfanId && (
+            <a
+              href={`/profile/${currentFoodfanId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 hover:underline"
+            >
+              <span>@{currentFoodfanId}</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          )}
+        </div>
+
+        <div className="relative flex items-center">
+          <span className="absolute left-3.5 text-muted-foreground font-semibold select-none">
+            @
+          </span>
+          <Input
+            id="foodfan-id-input"
+            value={foodfanIdInput}
+            onChange={(e) => onFoodfanIdChange(e.target.value)}
+            placeholder="boyza123"
+            maxLength={FOODFAN_ID_MAX_LENGTH}
+            disabled={disabled || isIdLocked}
+            autoComplete="off"
+            className="h-11 pl-8 font-mono text-base focus-visible:ring-orange-500"
+          />
+        </div>
+
+        {!isIdLocked && idValidation && !idValidation.valid && (
+          <p className="text-xs text-destructive font-medium">
+            {idValidation.message}
+          </p>
+        )}
+
+        {isIdLocked && cooldown.nextChangeAt ? (
+          <div className="flex items-start gap-2 rounded-lg bg-muted/70 px-3 py-2 text-xs text-muted-foreground">
+            <Clock className="w-4 h-4 shrink-0 mt-0.5 text-orange-500" />
+            <span>
+              {t("profile.foodfanIdLocked")}{" "}
+              <strong className="text-foreground">
+                {formatBangkokDateTime(cooldown.nextChangeAt, language)}
+              </strong>{" "}
+              ({cooldown.remainingDays} {t("profile.daysRemaining")})
+            </span>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {t("profile.foodfanIdHint")
+              .replace("{min}", String(FOODFAN_ID_MIN_LENGTH))
+              .replace("{max}", String(FOODFAN_ID_MAX_LENGTH))}
+          </p>
+        )}
+      </div>
+
+      {/* 2. Bio */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Label htmlFor="profile-bio" className="text-sm font-semibold">
+            {t("profile.bioLabel")}
+          </Label>
+          <span className="text-xs text-muted-foreground">
+            {bio.length}/{MAX_PROFILE_BIO_LENGTH}
+          </span>
+        </div>
+        <Textarea
+          id="profile-bio"
+          value={bio}
+          onChange={(e) => onBioChange(e.target.value)}
+          placeholder={t("profile.bioPlaceholder")}
+          maxLength={MAX_PROFILE_BIO_LENGTH}
+          rows={3}
+          disabled={disabled}
+          className="resize-none focus-visible:ring-orange-500"
+        />
+      </div>
+
+      {/* 3. Social Links */}
+      <div className="space-y-3">
+        <Label className="text-sm font-semibold block">
+          {t("profile.socialLinksLabel")}
+        </Label>
+
+        <div className="grid grid-cols-1 gap-3">
+          <div className="space-y-1">
+            <Label
+              htmlFor="facebook-url"
+              className="text-xs text-muted-foreground"
+            >
+              Facebook URL
+            </Label>
+            <Input
+              id="facebook-url"
+              type="url"
+              value={facebookUrl}
+              onChange={(e) => onFacebookUrlChange(e.target.value)}
+              placeholder="https://www.facebook.com/username"
+              disabled={disabled}
+              className="h-10 text-sm focus-visible:ring-orange-500"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Label
+              htmlFor="instagram-url"
+              className="text-xs text-muted-foreground"
+            >
+              Instagram URL
+            </Label>
+            <Input
+              id="instagram-url"
+              type="url"
+              value={instagramUrl}
+              onChange={(e) => onInstagramUrlChange(e.target.value)}
+              placeholder="https://www.instagram.com/username"
+              disabled={disabled}
+              className="h-10 text-sm focus-visible:ring-orange-500"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Label
+              htmlFor="tiktok-url"
+              className="text-xs text-muted-foreground"
+            >
+              TikTok URL
+            </Label>
+            <Input
+              id="tiktok-url"
+              type="url"
+              value={tiktokUrl}
+              onChange={(e) => onTiktokUrlChange(e.target.value)}
+              placeholder="https://www.tiktok.com/@username"
+              disabled={disabled}
+              className="h-10 text-sm focus-visible:ring-orange-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Additional Photos (Max 4) */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-sm font-semibold">
+            {t("profile.photosLabel")} ({photos.length}/{MAX_PROFILE_PHOTOS})
+          </Label>
+
+          {photos.length < MAX_PROFILE_PHOTOS && (
+            <Label
+              htmlFor="extended-photos-upload"
+              className="cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-orange-100 hover:bg-orange-200 text-orange-700 border border-orange-200 transition-colors"
+            >
+              {isUploadingPhotos ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ImagePlus className="w-3.5 h-3.5" />
+              )}
+              <span>{t("profile.addPhotoBtn")}</span>
+              <input
+                id="extended-photos-upload"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                multiple
+                className="hidden"
+                onChange={handlePhotoUpload}
+                disabled={disabled || isUploadingPhotos}
+              />
+            </Label>
+          )}
+        </div>
+
+        {photos.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {photos.map((url, idx) => (
+              <div
+                key={`${url}-${idx}`}
+                className="group relative aspect-square rounded-xl overflow-hidden border border-border bg-muted"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={url}
+                  alt={`Profile photo ${idx + 1}`}
+                  className="h-full w-full object-cover"
+                />
+
+                <div className="absolute inset-x-0 bottom-0 p-1.5 bg-black/60 flex items-center justify-between gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      disabled={disabled || idx === 0}
+                      onClick={() => handleMovePhoto(idx, -1)}
+                      className="h-6 w-6 text-white hover:bg-white/20"
+                      aria-label="Move left"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      disabled={disabled || idx === photos.length - 1}
+                      onClick={() => handleMovePhoto(idx, 1)}
+                      className="h-6 w-6 text-white hover:bg-white/20"
+                      aria-label="Move right"
+                    >
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    disabled={disabled}
+                    onClick={() => handleRemovePhoto(idx)}
+                    className="h-6 w-6 text-red-300 hover:text-red-200 hover:bg-red-500/30"
+                    aria-label="Remove photo"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {t("profile.photosEmptyHint")}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

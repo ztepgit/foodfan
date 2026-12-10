@@ -10,8 +10,11 @@ import {
   index,
   pgEnum,
   uniqueIndex,
-  varchar
+   varchar,
+  check,
+  unique,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 // --- 1. ตาราง Users ---
 export const users = pgTable("users", {
@@ -129,3 +132,66 @@ export const onlineUsers = pgTable("online_users", {
 
   lastSeen: timestamp("last_seen", { withTimezone: true }).notNull(),
 });
+
+// --- Public Profiles & Foodfan ID ---
+export const userProfiles = pgTable(
+  "user_profiles",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    foodfanId: text("foodfan_id"),
+    foodfanIdChangedAt: timestamp("foodfan_id_changed_at", {
+      withTimezone: true,
+    }),
+    bio: text("bio"),
+    facebookUrl: text("facebook_url"),
+    instagramUrl: text("instagram_url"),
+    tiktokUrl: text("tiktok_url"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("user_profiles_foodfan_id_lower_unique_idx")
+      .on(sql`lower(${table.foodfanId})`)
+      .where(sql`${table.foodfanId} IS NOT NULL`),
+    index("user_profiles_foodfan_id_lower_pattern_idx")
+      .on(sql`lower(${table.foodfanId}) text_pattern_ops`)
+      .where(sql`${table.foodfanId} IS NOT NULL`),
+  ],
+);
+
+export type SelectUserProfile = typeof userProfiles.$inferSelect;
+export type InsertUserProfile = typeof userProfiles.$inferInsert;
+
+export const userProfilePhotos = pgTable(
+  "user_profile_photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    imageUrl: text("image_url").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("user_profile_photos_user_sort_unique").on(
+      table.userId,
+      table.sortOrder,
+    ),
+    check(
+      "user_profile_photos_sort_order_check",
+      sql`${table.sortOrder} >= 0 AND ${table.sortOrder} <= 3`,
+    ),
+  ],
+);
+
+export type SelectUserProfilePhoto = typeof userProfilePhotos.$inferSelect;
+export type InsertUserProfilePhoto = typeof userProfilePhotos.$inferInsert;

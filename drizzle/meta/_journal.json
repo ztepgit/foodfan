@@ -148,6 +148,13 @@
       "when": 1791008403574,
       "tag": "0020_easy_toad_men",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796898177432,
+      "tag": "0021_breezy_spot",
+      "breakpoints": true
     }
   ]
 }

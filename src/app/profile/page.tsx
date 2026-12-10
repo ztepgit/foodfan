@@ -1,27 +1,59 @@
 // src/app/profile/page.tsx
-"use client"
+"use client";
 
-import { useState, useCallback, useEffect } from "react"
-import { useRouter } from "next/navigation"
-import { motion } from "framer-motion"
-import { updateProfile } from "@/src/app/actions/profile"
-import { Button } from "@/src/components/ui/button"
-import { Input } from "@/src/components/ui/input"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/src/components/ui/card"
-import { Label } from "@/src/components/ui/label"
+import { useState, useCallback, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { updateProfile } from "@/src/app/actions/profile";
+import { getMyExtendedProfile } from "@/src/app/actions/public-profile";
+import { ExtendedProfileFields } from "@/src/components/profile/extended-profile-fields";
+import { normalizeFoodfanIdSearch } from "@/lib/validations/foodfan-id";
+import { Button } from "@/src/components/ui/button";
+import { Input } from "@/src/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/src/components/ui/card";
+import { Label } from "@/src/components/ui/label";
 // 🌟 1. นำเข้า Dialog components จาก shadcn
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/src/components/ui/dialog"
-import { useToast } from "@/hooks/use-toast"
-import { useAuth } from "@/src/providers/auth-provider"
-import { useEmojiSystem } from "@/hooks/use-emoji"
-import { Loader2, Check, UserCircle, Upload, ArrowLeft, Home, Heart, LogOut, Sparkles, CheckCircle2 } from "lucide-react"
-import { cn } from "@/lib/utils"
-import Cropper from "react-easy-crop"
-import imageCompression from 'browser-image-compression'
-import { EmojiSelector } from "@/src/components/emoji-selector"
-import { createBrowserClient } from "@supabase/ssr"
-import { Skeleton } from "@/src/components/ui/skeleton"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/src/components/ui/tooltip"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/src/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/src/providers/auth-provider";
+import { useEmojiSystem } from "@/hooks/use-emoji";
+import {
+  Loader2,
+  Check,
+  UserCircle,
+  Upload,
+  ArrowLeft,
+  Home,
+  Heart,
+  LogOut,
+  Sparkles,
+  CheckCircle2,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import Cropper from "react-easy-crop";
+import imageCompression from "browser-image-compression";
+import { EmojiSelector } from "@/src/components/emoji-selector";
+import { createBrowserClient } from "@supabase/ssr";
+import { Skeleton } from "@/src/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/src/components/ui/tooltip";
 
 const DEFAULT_AVATARS = [
   "https://api.dicebear.com/7.x/adventurer/svg?seed=Aneka",
@@ -35,65 +67,109 @@ const DEFAULT_AVATARS = [
   "https://api.dicebear.com/9.x/adventurer/svg?seed=Andrea",
   "https://api.dicebear.com/7.x/adventurer/svg?seed=Cookie",
   "https://api.dicebear.com/9.x/adventurer/svg?seed=Annabelle",
-  "https://api.dicebear.com/9.x/adventurer/svg?seed=Jude"
-]
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Jude",
+];
 
 export default function ProfilePage() {
-  const { user, isLoading: isAuthLoading, signOut } = useAuth()
-  const router = useRouter()
-  const { toast } = useToast()
+  const { user, isLoading: isAuthLoading, signOut } = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
 
-  const { stats, isLoading: isEmojiLoading, updateEmoji, isUpdating: isEmojiUpdating } = useEmojiSystem()
+  const {
+    stats,
+    isLoading: isEmojiLoading,
+    updateEmoji,
+    isUpdating: isEmojiUpdating,
+  } = useEmojiSystem();
 
-  const [name, setName] = useState("")
-  const [originalName, setOriginalName] = useState("")
-  const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATARS[0])
-  const [originalAvatar, setOriginalAvatar] = useState(DEFAULT_AVATARS[0])
-  const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null)
+  const [name, setName] = useState("");
+  const [originalName, setOriginalName] = useState("");
+  const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATARS[0]);
+  const [originalAvatar, setOriginalAvatar] = useState(DEFAULT_AVATARS[0]);
+  const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null);
 
-  const [isLoading, setIsLoading] = useState(false)
-  const [isFetchingProfile, setIsFetchingProfile] = useState(true)
-  const [initialEmojiLoaded, setInitialEmojiLoaded] = useState(false)
+  const [isLoading, setIsLoading] = useState(false);
+  const [isFetchingProfile, setIsFetchingProfile] = useState(true);
+  const [initialEmojiLoaded, setInitialEmojiLoaded] = useState(false);
 
   // 🌟 2. เพิ่ม State สำหรับเปิด/ปิด Success Modal
-  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false)
+  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
 
-  const [imageSrc, setImageSrc] = useState<string | null>(null)
-  const [crop, setCrop] = useState({ x: 0, y: 0 })
-  const [zoom, setZoom] = useState(1)
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null)
-  const [finalAvatarFile, setFinalAvatarFile] = useState<File | null>(null)
-  const [customAvatarUrl, setCustomAvatarUrl] = useState<string | null>(null)
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null);
+  const [finalAvatarFile, setFinalAvatarFile] = useState<File | null>(null);
+  const [customAvatarUrl, setCustomAvatarUrl] = useState<string | null>(null);
+  const [currentFoodfanId, setCurrentFoodfanId] = useState<string | null>(null);
+  const [foodfanIdChangedAt, setFoodfanIdChangedAt] = useState<string | null>(
+    null,
+  );
+  const [foodfanIdInput, setFoodfanIdInput] = useState("");
+  const [bio, setBio] = useState("");
+  const [originalBio, setOriginalBio] = useState("");
+  const [facebookUrl, setFacebookUrl] = useState("");
+  const [originalFacebookUrl, setOriginalFacebookUrl] = useState("");
+  const [instagramUrl, setInstagramUrl] = useState("");
+  const [originalInstagramUrl, setOriginalInstagramUrl] = useState("");
+  const [tiktokUrl, setTiktokUrl] = useState("");
+  const [originalTiktokUrl, setOriginalTiktokUrl] = useState("");
+  const [profilePhotos, setProfilePhotos] = useState<string[]>([]);
+  const [originalProfilePhotos, setOriginalProfilePhotos] = useState<string[]>(
+    [],
+  );
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  );
 
   useEffect(() => {
     const fetchProfile = async () => {
-      if (!user) return
+      if (!user) return;
       try {
-        const { data } = await supabase.from('users').select('name, avatar_url').eq('id', user.id).single()
+        const [{ data }, extended] = await Promise.all([
+          supabase
+            .from("users")
+            .select("name, avatar_url")
+            .eq("id", user.id)
+            .single(),
+          getMyExtendedProfile(),
+        ]);
         if (data) {
           if (data.name) {
-            setName(data.name)
-            setOriginalName(data.name)
+            setName(data.name);
+            setOriginalName(data.name);
           }
           if (data.avatar_url) {
-            setSelectedAvatar(data.avatar_url)
-            setOriginalAvatar(data.avatar_url)
+            setSelectedAvatar(data.avatar_url);
+            setOriginalAvatar(data.avatar_url);
           }
         }
+        if (extended) {
+          setCurrentFoodfanId(extended.foodfanId);
+          setFoodfanIdChangedAt(extended.foodfanIdChangedAt);
+          setFoodfanIdInput(extended.foodfanId ?? "");
+          setBio(extended.bio);
+          setOriginalBio(extended.bio);
+          setFacebookUrl(extended.facebookUrl);
+          setOriginalFacebookUrl(extended.facebookUrl);
+          setInstagramUrl(extended.instagramUrl);
+          setOriginalInstagramUrl(extended.instagramUrl);
+          setTiktokUrl(extended.tiktokUrl);
+          setOriginalTiktokUrl(extended.tiktokUrl);
+          setProfilePhotos(extended.photos);
+          setOriginalProfilePhotos(extended.photos);
+        }
       } catch (error) {
-        console.error("Error fetching profile:", error)
+        console.error("Error fetching profile:", error);
       } finally {
-        setIsFetchingProfile(false)
+        setIsFetchingProfile(false);
       }
-    }
-    if (!isAuthLoading && user) fetchProfile()
-    else if (!isAuthLoading && !user) router.push("/")
-  }, [user, isAuthLoading, supabase, router])
+    };
+    if (!isAuthLoading && user) fetchProfile();
+    else if (!isAuthLoading && !user) router.push("/");
+  }, [user, isAuthLoading, supabase, router]);
 
   useEffect(() => {
     if (stats && !initialEmojiLoaded) {
@@ -103,107 +179,191 @@ export default function ProfilePage() {
   }, [stats, initialEmojiLoaded]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const file = e.target.files?.[0];
+    if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      toast({ title: "ไฟล์ใหญ่เกินไป", description: "กรุณาเลือกรูปขนาดไม่เกิน 5MB", variant: "destructive" })
-      return
+      toast({
+        title: "ไฟล์ใหญ่เกินไป",
+        description: "กรุณาเลือกรูปขนาดไม่เกิน 5MB",
+        variant: "destructive",
+      });
+      return;
     }
-    const reader = new FileReader()
-    reader.onload = () => setImageSrc(reader.result as string)
-    reader.readAsDataURL(file)
-  }
+    const reader = new FileReader();
+    reader.onload = () => setImageSrc(reader.result as string);
+    reader.readAsDataURL(file);
+  };
 
-  const onCropComplete = useCallback((_: any, croppedPixels: any) => setCroppedAreaPixels(croppedPixels), [])
+  const onCropComplete = useCallback(
+    (_: any, croppedPixels: any) => setCroppedAreaPixels(croppedPixels),
+    [],
+  );
 
   const createCroppedImage = async () => {
-    if (!imageSrc || !croppedAreaPixels) return
+    if (!imageSrc || !croppedAreaPixels) return;
     try {
-      const image = new Image()
-      image.src = imageSrc
-      await new Promise((resolve) => { image.onload = resolve })
-      const canvas = document.createElement("canvas")
-      const ctx = canvas.getContext("2d")!
-      const size = 256
-      canvas.width = size
-      canvas.height = size
-      ctx.drawImage(image, croppedAreaPixels.x, croppedAreaPixels.y, croppedAreaPixels.width, croppedAreaPixels.height, 0, 0, size, size)
+      const image = new Image();
+      image.src = imageSrc;
+      await new Promise((resolve) => {
+        image.onload = resolve;
+      });
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d")!;
+      const size = 256;
+      canvas.width = size;
+      canvas.height = size;
+      ctx.drawImage(
+        image,
+        croppedAreaPixels.x,
+        croppedAreaPixels.y,
+        croppedAreaPixels.width,
+        croppedAreaPixels.height,
+        0,
+        0,
+        size,
+        size,
+      );
 
       return new Promise<void>((resolve, reject) => {
-        canvas.toBlob(async (blob) => {
-          if (!blob) return reject(new Error("Canvas empty"))
-          let file = new File([blob], "avatar.webp", { type: "image/webp" })
-          const options = { maxSizeMB: 0.1, maxWidthOrHeight: 256, useWebWorker: true }
-          try {
-            const compressedBlob = await imageCompression(file, options)
-            file = new File([compressedBlob], "avatar.webp", { type: "image/webp" })
-          } catch (e) { }
-          setFinalAvatarFile(file)
-          const newUrl = URL.createObjectURL(file)
-          setCustomAvatarUrl(newUrl)
-          setSelectedAvatar(newUrl)
-          setImageSrc(null)
-          resolve()
-        }, "image/webp", 0.9)
-      })
+        canvas.toBlob(
+          async (blob) => {
+            if (!blob) return reject(new Error("Canvas empty"));
+            let file = new File([blob], "avatar.webp", { type: "image/webp" });
+            const options = {
+              maxSizeMB: 0.1,
+              maxWidthOrHeight: 256,
+              useWebWorker: true,
+            };
+            try {
+              const compressedBlob = await imageCompression(file, options);
+              file = new File([compressedBlob], "avatar.webp", {
+                type: "image/webp",
+              });
+            } catch (e) {}
+            setFinalAvatarFile(file);
+            const newUrl = URL.createObjectURL(file);
+            setCustomAvatarUrl(newUrl);
+            setSelectedAvatar(newUrl);
+            setImageSrc(null);
+            resolve();
+          },
+          "image/webp",
+          0.9,
+        );
+      });
     } catch (e) {
-      toast({ title: "เกิดข้อผิดพลาดในการตัดรูป", variant: "destructive" })
+      toast({ title: "เกิดข้อผิดพลาดในการตัดรูป", variant: "destructive" });
     }
-  }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!name.trim()) {
-      toast({ title: "กรุณากรอกชื่อของคุณ", variant: "destructive" })
-      return
+      toast({ title: "กรุณากรอกชื่อของคุณ", variant: "destructive" });
+      return;
     }
 
-    setIsLoading(true)
-    let avatarUrl = selectedAvatar
+    setIsLoading(true);
+    let avatarUrl = selectedAvatar;
 
     if (finalAvatarFile && selectedAvatar === customAvatarUrl) {
-      const fileName = `avatar-${Date.now()}.webp`
+      const fileName = `avatar-${Date.now()}.webp`;
       const { data: uploadData, error: uploadError } = await supabase.storage
-        .from("avatars").upload(fileName, finalAvatarFile, { cacheControl: '3600', upsert: false })
+        .from("avatars")
+        .upload(fileName, finalAvatarFile, {
+          cacheControl: "3600",
+          upsert: false,
+        });
       if (uploadError) {
-        setIsLoading(false)
-        toast({ title: "อัปโหลดรูปไม่สำเร็จ", variant: "destructive", description: uploadError.message })
-        return
+        setIsLoading(false);
+        toast({
+          title: "อัปโหลดรูปไม่สำเร็จ",
+          variant: "destructive",
+          description: uploadError.message,
+        });
+        return;
       }
-      const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(fileName)
-      avatarUrl = publicUrlData.publicUrl
+      const { data: publicUrlData } = supabase.storage
+        .from("avatars")
+        .getPublicUrl(fileName);
+      avatarUrl = publicUrlData.publicUrl;
     }
 
-    const formData = new FormData()
-    formData.append("name", name.trim())
-    formData.append("avatar_url", avatarUrl)
+    const formData = new FormData();
+    formData.append("name", name.trim());
+    formData.append("avatar_url", avatarUrl);
+    formData.append("has_extended_profile", "true");
+    formData.append("foodfan_id", foodfanIdInput.trim());
+    formData.append("bio", bio.trim());
+    formData.append("facebook_url", facebookUrl.trim());
+    formData.append("instagram_url", instagramUrl.trim());
+    formData.append("tiktok_url", tiktokUrl.trim());
+    formData.append("profile_photos", JSON.stringify(profilePhotos));
 
     const profilePromise = updateProfile(formData);
-    const emojiPromise = (stats && selectedEmoji !== stats.currentEmoji)
-      ? updateEmoji(selectedEmoji).catch(console.error)
-      : Promise.resolve();
+    const emojiPromise =
+      stats && selectedEmoji !== stats.currentEmoji
+        ? updateEmoji(selectedEmoji).catch(console.error)
+        : Promise.resolve();
 
     const [profileResult] = await Promise.all([profilePromise, emojiPromise]);
 
     if (profileResult && profileResult.success) {
-      toast({ title: "🎉 สำเร็จ!", description: "อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว" })
-      setOriginalName(name.trim())
-      setOriginalAvatar(avatarUrl)
-      if (selectedAvatar === customAvatarUrl) setSelectedAvatar(avatarUrl)
-      setIsLoading(false)
+      toast({
+        title: "🎉 สำเร็จ!",
+        description: "อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว",
+      });
+      setOriginalName(name.trim());
+      setOriginalAvatar(avatarUrl);
+      if (selectedAvatar === customAvatarUrl) setSelectedAvatar(avatarUrl);
+      const refreshedExtended = await getMyExtendedProfile();
+      if (refreshedExtended) {
+        setCurrentFoodfanId(refreshedExtended.foodfanId);
+        setFoodfanIdChangedAt(refreshedExtended.foodfanIdChangedAt);
+        setFoodfanIdInput(refreshedExtended.foodfanId ?? "");
+        setBio(refreshedExtended.bio);
+        setOriginalBio(refreshedExtended.bio);
+        setFacebookUrl(refreshedExtended.facebookUrl);
+        setOriginalFacebookUrl(refreshedExtended.facebookUrl);
+        setInstagramUrl(refreshedExtended.instagramUrl);
+        setOriginalInstagramUrl(refreshedExtended.instagramUrl);
+        setTiktokUrl(refreshedExtended.tiktokUrl);
+        setOriginalTiktokUrl(refreshedExtended.tiktokUrl);
+        setProfilePhotos(refreshedExtended.photos);
+        setOriginalProfilePhotos(refreshedExtended.photos);
+      }
+      setIsLoading(false);
 
       // 🌟 3. สั่งเปิด Modal เมื่อบันทึกสำเร็จ
-      setIsSuccessModalOpen(true)
+      setIsSuccessModalOpen(true);
     } else {
-      toast({ title: "❌ ผิดพลาด", description: profileResult?.error || "เกิดข้อผิดพลาด", variant: "destructive" })
-      setIsLoading(false)
+      toast({
+        title: "❌ ผิดพลาด",
+        description: profileResult?.error || "เกิดข้อผิดพลาด",
+        variant: "destructive",
+      });
+      setIsLoading(false);
     }
-  }
+  };
+
+  const normalizedInputId = foodfanIdInput.trim()
+    ? normalizeFoodfanIdSearch(foodfanIdInput)
+    : "";
+  const hasFoodfanIdChanged = normalizedInputId !== (currentFoodfanId ?? "");
+  const hasPhotosChanged =
+    profilePhotos.length !== originalProfilePhotos.length ||
+    profilePhotos.some((url, idx) => url !== originalProfilePhotos[idx]);
 
   const hasChanged =
     name.trim() !== originalName ||
     selectedAvatar !== originalAvatar ||
-    (stats && selectedEmoji !== stats.currentEmoji);
+    (stats && selectedEmoji !== stats.currentEmoji) ||
+    hasFoodfanIdChanged ||
+    bio.trim() !== originalBio ||
+    facebookUrl.trim() !== originalFacebookUrl ||
+    instagramUrl.trim() !== originalInstagramUrl ||
+    tiktokUrl.trim() !== originalTiktokUrl ||
+    hasPhotosChanged;
 
   const isAnyUpdating = isLoading || isEmojiUpdating;
   const isReady = !isFetchingProfile && !isEmojiLoading;
@@ -214,7 +374,7 @@ export default function ProfilePage() {
         <Skeleton className="h-12 w-1/3" />
         <Skeleton className="h-64 w-full" />
       </div>
-    )
+    );
   }
 
   return (
@@ -222,7 +382,12 @@ export default function ProfilePage() {
       <nav className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-border mb-6">
         <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => router.push('/')} className="gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push("/")}
+              className="gap-2"
+            >
               <ArrowLeft className="w-4 h-4" />
               <span className="hidden sm:inline">หน้าหลัก</span>
             </Button>
@@ -230,14 +395,25 @@ export default function ProfilePage() {
             <h1 className="font-bold text-lg">จัดการโปรไฟล์</h1>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => router.push('/donate')} className="text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.push("/donate")}
+              className="text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100"
+            >
               <Heart className="w-4 h-4 mr-1 fill-orange-600" />
               โดเนท
             </Button>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="sm" onClick={signOut} className="text-muted-foreground" aria-label="ออกจากระบบ">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={signOut}
+                    className="text-muted-foreground"
+                    aria-label="ออกจากระบบ"
+                  >
                     <LogOut className="w-4 h-4" />
                   </Button>
                 </TooltipTrigger>
@@ -253,15 +429,26 @@ export default function ProfilePage() {
       <div className="max-w-3xl mx-auto px-4 space-y-6">
         <div className="bg-card border border-border p-4 rounded-xl flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-muted rounded-full"><UserCircle className="w-6 h-6 text-muted-foreground" /></div>
+            <div className="p-2 bg-muted rounded-full">
+              <UserCircle className="w-6 h-6 text-muted-foreground" />
+            </div>
             <div>
-              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">อีเมลของคุณ</p>
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+                อีเมลของคุณ
+              </p>
               <p className="font-semibold">{user?.email}</p>
             </div>
           </div>
           <div className="text-right">
             <p className="text-xs text-muted-foreground">ชื่อปัจจุบัน</p>
-            <p className="font-bold text-primary">{originalName || "ยังไม่ได้ตั้งชื่อ"}</p>
+            <p className="font-bold text-primary">
+              {originalName || "ยังไม่ได้ตั้งชื่อ"}
+              <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                {currentFoodfanId
+                  ? `@${currentFoodfanId}`
+                  : "ยังไม่ได้ตั้ง Foodfan ID"}
+              </p>
+            </p>
           </div>
         </div>
 
@@ -269,11 +456,32 @@ export default function ProfilePage() {
           {imageSrc && (
             <div className="absolute inset-0 z-50 bg-background/95 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-4 min-h-[400px]">
               <div className="relative h-64 w-full bg-black rounded-lg overflow-hidden mb-4">
-                <Cropper image={imageSrc} crop={crop} zoom={zoom} aspect={1} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onCropComplete} />
+                <Cropper
+                  image={imageSrc}
+                  crop={crop}
+                  zoom={zoom}
+                  aspect={1}
+                  onCropChange={setCrop}
+                  onZoomChange={setZoom}
+                  onCropComplete={onCropComplete}
+                />
               </div>
               <div className="flex gap-2 w-full max-w-sm">
-                <Button type="button" variant="outline" onClick={() => setImageSrc(null)} className="flex-1">ยกเลิก</Button>
-                <Button type="button" onClick={createCroppedImage} className="flex-1 bg-orange-500 text-white">ยืนยัน</Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setImageSrc(null)}
+                  className="flex-1"
+                >
+                  ยกเลิก
+                </Button>
+                <Button
+                  type="button"
+                  onClick={createCroppedImage}
+                  className="flex-1 bg-orange-500 text-white"
+                >
+                  ยืนยัน
+                </Button>
               </div>
             </div>
           )}
@@ -281,48 +489,139 @@ export default function ProfilePage() {
           <Card className="border-border/60 shadow-lg">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-orange-500" /> แก้ไขข้อมูลส่วนตัว
+                <Sparkles className="w-5 h-5 text-orange-500" />{" "}
+                แก้ไขข้อมูลส่วนตัว
               </CardTitle>
-              <CardDescription>ปรับแต่งชื่อ, รูปประจำตัว และเหรียญตราของคุณให้น่าจดจำ</CardDescription>
+              <CardDescription>
+                ปรับแต่งชื่อ, รูปประจำตัว และเหรียญตราของคุณให้น่าจดจำ
+              </CardDescription>
             </CardHeader>
             <form onSubmit={handleSubmit}>
               <CardContent className="space-y-8">
                 <div className="space-y-4">
-                  <Label className="text-sm font-semibold">รูปประจำตัว (Avatar)</Label>
+                  <Label className="text-sm font-semibold">
+                    รูปประจำตัว (Avatar)
+                  </Label>
                   <div className="flex flex-col items-center justify-center gap-4 mb-6">
                     <div className="relative h-28 w-28 rounded-full overflow-hidden border-4 border-background shadow-lg ring-2 ring-primary/20 bg-muted flex items-center justify-center">
-                      {selectedAvatar ? <img src={selectedAvatar} alt="Avatar" className="h-full w-full object-cover" /> : <UserCircle className="h-12 w-12 text-muted-foreground" />}
+                      {selectedAvatar ? (
+                        <img
+                          src={selectedAvatar}
+                          alt="Avatar"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <UserCircle className="h-12 w-12 text-muted-foreground" />
+                      )}
                     </div>
-                    <Label htmlFor="avatar-upload-profile" className="cursor-pointer flex items-center gap-2 bg-orange-100 hover:bg-orange-200 text-orange-700 px-6 py-2.5 rounded-full font-bold transition-all border border-orange-200">
+                    <Label
+                      htmlFor="avatar-upload-profile"
+                      className="cursor-pointer flex items-center gap-2 bg-orange-100 hover:bg-orange-200 text-orange-700 px-6 py-2.5 rounded-full font-bold transition-all border border-orange-200"
+                    >
                       <Upload className="h-4 w-4" /> อัปโหลดรูปใหม่
-                      <input id="avatar-upload-profile" type="file" accept="image/*" className="hidden" onChange={handleFileChange} disabled={isAnyUpdating} />
+                      <input
+                        id="avatar-upload-profile"
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleFileChange}
+                        disabled={isAnyUpdating}
+                      />
                     </Label>
                   </div>
                   <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
                     {/* 🌟 นำ opacity-60 hover:opacity-100 ออก */}
                     {customAvatarUrl && (
-                      <button type="button" onClick={() => setSelectedAvatar(customAvatarUrl)} className={cn("relative h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted", selectedAvatar === customAvatarUrl ? "border-orange-500 ring-4 ring-orange-500/20" : "border-transparent hover:border-muted-foreground/30")}>
-                        <img src={customAvatarUrl} alt="Custom" className="h-full w-full object-cover" />
-                        {selectedAvatar === customAvatarUrl && <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center"><Check className="text-white w-6 h-6 drop-shadow-md" /></div>}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAvatar(customAvatarUrl)}
+                        className={cn(
+                          "relative h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted",
+                          selectedAvatar === customAvatarUrl
+                            ? "border-orange-500 ring-4 ring-orange-500/20"
+                            : "border-transparent hover:border-muted-foreground/30",
+                        )}
+                      >
+                        <img
+                          src={customAvatarUrl}
+                          alt="Custom"
+                          className="h-full w-full object-cover"
+                        />
+                        {selectedAvatar === customAvatarUrl && (
+                          <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center">
+                            <Check className="text-white w-6 h-6 drop-shadow-md" />
+                          </div>
+                        )}
                       </button>
                     )}
                     {DEFAULT_AVATARS.map((url) => (
-                      <button key={url} type="button" onClick={() => setSelectedAvatar(url)} className={cn("relative h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted", selectedAvatar === url ? "border-orange-500 ring-4 ring-orange-500/20" : "border-transparent hover:border-muted-foreground/30")}>
-                        <img src={url} alt="Option" className="h-full w-full object-cover" />
-                        {selectedAvatar === url && <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center"><Check className="text-white w-6 h-6" /></div>}
+                      <button
+                        key={url}
+                        type="button"
+                        onClick={() => setSelectedAvatar(url)}
+                        className={cn(
+                          "relative h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 bg-muted",
+                          selectedAvatar === url
+                            ? "border-orange-500 ring-4 ring-orange-500/20"
+                            : "border-transparent hover:border-muted-foreground/30",
+                        )}
+                      >
+                        <img
+                          src={url}
+                          alt="Option"
+                          className="h-full w-full object-cover"
+                        />
+                        {selectedAvatar === url && (
+                          <div className="absolute inset-0 bg-orange-500/10 flex items-center justify-center">
+                            <Check className="text-white w-6 h-6" />
+                          </div>
+                        )}
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <Label htmlFor="profile-name">ชื่อที่ใช้แสดง (Display Name)</Label>
-                  <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-lg focus-visible:ring-orange-500" maxLength={30} disabled={isAnyUpdating} required />
+                  <Label htmlFor="profile-name">
+                    ชื่อที่ใช้แสดง (Display Name)
+                  </Label>
+                  <Input
+                    id="profile-name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="h-12 text-lg focus-visible:ring-orange-500"
+                    maxLength={30}
+                    disabled={isAnyUpdating}
+                    required
+                  />
                 </div>
 
                 <div className="pt-4 border-t border-dashed">
-                  <EmojiSelector value={selectedEmoji} onChange={setSelectedEmoji} />
+                  <EmojiSelector
+                    value={selectedEmoji}
+                    onChange={setSelectedEmoji}
+                  />
                 </div>
+                {user?.id && (
+                  <ExtendedProfileFields
+                    userId={user.id}
+                    currentFoodfanId={currentFoodfanId}
+                    foodfanIdChangedAt={foodfanIdChangedAt}
+                    foodfanIdInput={foodfanIdInput}
+                    onFoodfanIdChange={setFoodfanIdInput}
+                    bio={bio}
+                    onBioChange={setBio}
+                    facebookUrl={facebookUrl}
+                    onFacebookUrlChange={setFacebookUrl}
+                    instagramUrl={instagramUrl}
+                    onInstagramUrlChange={setInstagramUrl}
+                    tiktokUrl={tiktokUrl}
+                    onTiktokUrlChange={setTiktokUrl}
+                    photos={profilePhotos}
+                    onPhotosChange={setProfilePhotos}
+                    disabled={isAnyUpdating}
+                  />
+                )}
               </CardContent>
 
               <CardFooter className="flex flex-col gap-4">
@@ -331,13 +630,29 @@ export default function ProfilePage() {
                   disabled={!hasChanged || isAnyUpdating}
                   className="w-full h-12 text-lg font-bold bg-orange-500 hover:bg-orange-600 shadow-md transition-all"
                 >
-                  {isAnyUpdating ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> กำลังบันทึกข้อมูล...</> : "บันทึกการเปลี่ยนแปลงทั้งหมด"}
+                  {isAnyUpdating ? (
+                    <>
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />{" "}
+                      กำลังบันทึกข้อมูล...
+                    </>
+                  ) : (
+                    "บันทึกการเปลี่ยนแปลงทั้งหมด"
+                  )}
                 </Button>
 
                 <div className="w-full bg-primary/5 border border-primary/20 rounded-xl p-5 text-center mt-2">
-                  <p className="text-primary/80 font-medium mb-3 text-sm italic">"ยิ่งสนับสนุนมาก ยิ่งปลดล็อค Badge สุดพิเศษได้มากขึ้น!"</p>
-                  <Button type="button" variant="outline" size="sm" className="border-primary text-primary hover:bg-primary/10" onClick={() => router.push('/donate')}>
-                    <Heart className="w-4 h-4 mr-2 fill-current" /> ไปที่หน้าโดเนท
+                  <p className="text-primary/80 font-medium mb-3 text-sm italic">
+                    "ยิ่งสนับสนุนมาก ยิ่งปลดล็อค Badge สุดพิเศษได้มากขึ้น!"
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="border-primary text-primary hover:bg-primary/10"
+                    onClick={() => router.push("/donate")}
+                  >
+                    <Heart className="w-4 h-4 mr-2 fill-current" />{" "}
+                    ไปที่หน้าโดเนท
                   </Button>
                 </div>
               </CardFooter>
@@ -346,7 +661,11 @@ export default function ProfilePage() {
         </div>
 
         <div className="flex justify-center pt-4">
-          <Button variant="ghost" onClick={() => router.push('/')} className="text-muted-foreground gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => router.push("/")}
+            className="text-muted-foreground gap-2"
+          >
             <Home className="w-4 h-4" /> กลับไปหน้าแรก
           </Button>
         </div>
@@ -359,7 +678,9 @@ export default function ProfilePage() {
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
               <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-500" />
             </div>
-            <DialogTitle className="text-xl font-bold">บันทึกข้อมูลเรียบร้อยแล้ว</DialogTitle>
+            <DialogTitle className="text-xl font-bold">
+              บันทึกข้อมูลเรียบร้อยแล้ว
+            </DialogTitle>
             <DialogDescription className="text-base text-muted-foreground">
               โปรไฟล์ของคุณถูกอัปเดตสำเร็จ
             </DialogDescription>
@@ -375,5 +696,5 @@ export default function ProfilePage() {
         </DialogContent>
       </Dialog>
     </main>
-  )
+  );
 }

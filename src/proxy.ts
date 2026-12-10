@@ -13,31 +13,39 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-     cookies: {
+      cookies: {
         // 🌟 ใช้ getAll() แทน get()
         getAll() {
           return request.cookies.getAll();
         },
         // 🌟 ใช้ setAll() แทน set() และ remove() เพื่อให้จัดการ Cookie ได้ทีละหลายตัวพร้อมกัน
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value),
+          );
+
           response = NextResponse.next({
             request: {
               headers: request.headers,
             },
           });
-          
+
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
+            response.cookies.set(name, value, options),
           );
         },
       },
-    }
+    },
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   const url = request.nextUrl;
+  const pathname =
+    url.pathname.length > 1 && url.pathname.endsWith("/")
+      ? url.pathname.slice(0, -1)
+      : url.pathname;
   const nextParam = url.searchParams.get("next");
 
   // =========================
@@ -81,10 +89,20 @@ export async function proxy(request: NextRequest) {
   // =========================
   // 🔐 PROTECTED: /profile/setup
   // =========================
-  if (url.pathname.startsWith("/profile/setup")) {
+  if (pathname === "/profile/setup" || pathname.startsWith("/profile/setup/")) {
     if (!user) {
       // 🌟 ถ้าทะลึ่งเข้าหน้านี้แต่ไม่ได้ล็อกอิน ให้เด้งไปหน้าแรก
       // (เพราะเราให้ login ก่อนค่อยมา setup อยู่แล้ว)
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+  }
+
+  // =========================
+  // 🔐 PROTECTED: /profile (ส่วนตัวของเจ้าของบัญชี)
+  // ส่วน /profile/[foodfanId] เป็น Public Profile เข้าดูได้โดยไม่ต้อง Login
+  // =========================
+  if (pathname === "/profile") {
+    if (!user) {
       return NextResponse.redirect(new URL("/", request.url));
     }
   }
