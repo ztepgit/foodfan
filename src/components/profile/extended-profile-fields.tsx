@@ -21,13 +21,17 @@ import { createBrowserClient } from "@supabase/ssr";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/src/i18n/context";
 import {
+  ALLOWED_PROFILE_PHOTO_MIME_TYPES,
   FOODFAN_ID_MAX_LENGTH,
   FOODFAN_ID_MIN_LENGTH,
   MAX_PROFILE_BIO_LENGTH,
   MAX_PROFILE_PHOTOS,
+  MAX_PROFILE_PHOTO_SIZE_BYTES,
+  buildProfilePhotoStoragePath,
   formatBangkokDateTime,
   getFoodfanIdCooldownStatus,
-  validateAndNormalizeFoodfanId,
+  validateAndNormalizeFoodfanIdForSave,
+  validateSocialUrl,
 } from "@/lib/validations/foodfan-id";
 
 interface ExtendedProfileFieldsProps {
@@ -48,13 +52,6 @@ interface ExtendedProfileFieldsProps {
   onPhotosChange: (photos: string[]) => void;
   disabled?: boolean;
 }
-
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
 
 export function ExtendedProfileFields({
   userId,
@@ -92,8 +89,19 @@ export function ExtendedProfileFields({
   const trimmedId = foodfanIdInput.trim();
   const idValidation =
     trimmedId.length > 0
-      ? validateAndNormalizeFoodfanId(trimmedId, { allowLeadingAt: true })
+      ? validateAndNormalizeFoodfanIdForSave(trimmedId)
       : null;
+
+  const fbValidation =
+    facebookUrl.trim().length > 0
+      ? validateSocialUrl(facebookUrl, "facebook")
+      : null;
+  const igValidation =
+    instagramUrl.trim().length > 0
+      ? validateSocialUrl(instagramUrl, "instagram")
+      : null;
+  const ttValidation =
+    tiktokUrl.trim().length > 0 ? validateSocialUrl(tiktokUrl, "tiktok") : null;
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files;
@@ -113,11 +121,12 @@ export function ExtendedProfileFields({
 
     try {
       const uploadedUrls: string[] = [];
+      const batchTimestamp = Date.now();
 
       for (let i = 0; i < selectedFiles.length; i++) {
         const file = selectedFiles[i];
 
-        if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+        if (!ALLOWED_PROFILE_PHOTO_MIME_TYPES.has(file.type)) {
           toast({
             title: t("profile.photoTypeError"),
             variant: "destructive",
@@ -125,7 +134,7 @@ export function ExtendedProfileFields({
           continue;
         }
 
-        if (file.size > 5 * 1024 * 1024) {
+        if (file.size > MAX_PROFILE_PHOTO_SIZE_BYTES) {
           toast({
             title: t("profile.fileTooLarge"),
             description: t("profile.fileSizeLimit"),
@@ -146,10 +155,14 @@ export function ExtendedProfileFields({
           // ใช้ไฟล์ต้นฉบับหากบีบอัดไม่สำเร็จ
         }
 
-        const fileName = `profile-photo-${userId}-${Date.now()}-${i}.webp`;
+        const storagePath = buildProfilePhotoStoragePath(
+          userId,
+          batchTimestamp,
+          i,
+        );
         const { error: uploadError } = await supabase.storage
           .from("avatars")
-          .upload(fileName, uploadBlob, {
+          .upload(storagePath, uploadBlob, {
             cacheControl: "3600",
             upsert: false,
             contentType: "image/webp",
@@ -166,7 +179,7 @@ export function ExtendedProfileFields({
 
         const { data: publicUrlData } = supabase.storage
           .from("avatars")
-          .getPublicUrl(fileName);
+          .getPublicUrl(storagePath);
 
         if (publicUrlData?.publicUrl) {
           uploadedUrls.push(publicUrlData.publicUrl);
@@ -310,6 +323,11 @@ export function ExtendedProfileFields({
               disabled={disabled}
               className="h-10 text-sm focus-visible:ring-orange-500"
             />
+            {fbValidation && !fbValidation.valid && (
+              <p className="text-xs text-destructive font-medium">
+                {fbValidation.message}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1">
@@ -328,6 +346,11 @@ export function ExtendedProfileFields({
               disabled={disabled}
               className="h-10 text-sm focus-visible:ring-orange-500"
             />
+            {igValidation && !igValidation.valid && (
+              <p className="text-xs text-destructive font-medium">
+                {igValidation.message}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1">
@@ -346,6 +369,11 @@ export function ExtendedProfileFields({
               disabled={disabled}
               className="h-10 text-sm focus-visible:ring-orange-500"
             />
+            {ttValidation && !ttValidation.valid && (
+              <p className="text-xs text-destructive font-medium">
+                {ttValidation.message}
+              </p>
+            )}
           </div>
         </div>
       </div>

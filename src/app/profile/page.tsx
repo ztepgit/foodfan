@@ -7,7 +7,12 @@ import { motion } from "framer-motion";
 import { updateProfile } from "@/src/app/actions/profile";
 import { getMyExtendedProfile } from "@/src/app/actions/public-profile";
 import { ExtendedProfileFields } from "@/src/components/profile/extended-profile-fields";
-import { normalizeFoodfanIdSearch } from "@/lib/validations/foodfan-id";
+import {
+  normalizeFoodfanIdForSaveComparison,
+  validateAndNormalizeFoodfanIdForSave,
+  validateProfileBio,
+  validateSocialUrl,
+} from "@/lib/validations/foodfan-id";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import {
@@ -63,9 +68,9 @@ const DEFAULT_AVATARS = [
   "https://api.dicebear.com/7.x/adventurer/svg?seed=Jasper",
   "https://api.dicebear.com/9.x/adventurer/svg?seed=Jocelyn",
   "https://api.dicebear.com/9.x/adventurer/svg?seed=Mason",
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=Jameson",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Jameson",
   "https://api.dicebear.com/9.x/adventurer/svg?seed=Andrea",
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=Cookie",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Cookie",
   "https://api.dicebear.com/9.x/adventurer/svg?seed=Annabelle",
   "https://api.dicebear.com/9.x/adventurer/svg?seed=Jude",
 ];
@@ -263,6 +268,38 @@ export default function ProfilePage() {
       return;
     }
 
+    if (foodfanIdInput.trim().length > 0) {
+      const idCheck = validateAndNormalizeFoodfanIdForSave(foodfanIdInput);
+      if (!idCheck.valid) {
+        toast({ title: idCheck.message, variant: "destructive" });
+        return;
+      }
+    }
+
+    const bioCheck = validateProfileBio(bio);
+    if (!bioCheck.valid) {
+      toast({ title: bioCheck.message, variant: "destructive" });
+      return;
+    }
+
+    const fbCheck = validateSocialUrl(facebookUrl, "facebook");
+    if (!fbCheck.valid) {
+      toast({ title: fbCheck.message, variant: "destructive" });
+      return;
+    }
+
+    const igCheck = validateSocialUrl(instagramUrl, "instagram");
+    if (!igCheck.valid) {
+      toast({ title: igCheck.message, variant: "destructive" });
+      return;
+    }
+
+    const ttCheck = validateSocialUrl(tiktokUrl, "tiktok");
+    if (!ttCheck.valid) {
+      toast({ title: ttCheck.message, variant: "destructive" });
+      return;
+    }
+
     setIsLoading(true);
     let avatarUrl = selectedAvatar;
 
@@ -347,7 +384,7 @@ export default function ProfilePage() {
   };
 
   const normalizedInputId = foodfanIdInput.trim()
-    ? normalizeFoodfanIdSearch(foodfanIdInput)
+    ? normalizeFoodfanIdForSaveComparison(foodfanIdInput)
     : "";
   const hasFoodfanIdChanged = normalizedInputId !== (currentFoodfanId ?? "");
   const hasPhotosChanged =
@@ -443,11 +480,11 @@ export default function ProfilePage() {
             <p className="text-xs text-muted-foreground">ชื่อปัจจุบัน</p>
             <p className="font-bold text-primary">
               {originalName || "ยังไม่ได้ตั้งชื่อ"}
-              <p className="text-xs font-mono text-muted-foreground mt-0.5">
-                {currentFoodfanId
-                  ? `@${currentFoodfanId}`
-                  : "ยังไม่ได้ตั้ง Foodfan ID"}
-              </p>
+            </p>
+            <p className="text-xs font-mono text-muted-foreground mt-0.5">
+              {currentFoodfanId
+                ? `@${currentFoodfanId}`
+                : "ยังไม่ได้ตั้ง Foodfan ID"}
             </p>
           </div>
         </div>

@@ -5,32 +5,17 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/src/db'
-import { userProfiles, userProfilePhotos } from '@/src/db/schema'
+import { users, userProfiles, userProfilePhotos } from '@/src/db/schema'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import {
-    MAX_PROFILE_BIO_LENGTH,
     MAX_PROFILE_PHOTOS,
     formatBangkokDateTime,
     getFoodfanIdCooldownStatus,
-    validateAndNormalizeFoodfanId,
+    parseOwnedProfilePhotoStoragePath,
+    validateAndNormalizeFoodfanIdForSave,
+    validateProfileBio,
     validateSocialUrl,
 } from '@/lib/validations/foodfan-id'
-
-function isAllowedStoragePhotoUrl(url: string): boolean {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    if (!supabaseUrl) return false
-    try {
-        const parsed = new URL(url)
-        const base = new URL(supabaseUrl)
-        return (
-            parsed.protocol === 'https:' &&
-            parsed.hostname === base.hostname &&
-            parsed.pathname.startsWith('/storage/v1/object/public/avatars/')
-        )
-    } catch {
-        return false
-    }
-}
 
 export async function updateProfile(formData: FormData) {
     const cookieStore = await cookies()
@@ -55,7 +40,7 @@ export async function updateProfile(formData: FormData) {
     const name = formData.get('name')?.toString().trim() || ""
     const avatar_url = formData.get('avatar_url')?.toString() || ""
 
-    // 🛡️ ระบบ Validate ชื่อ (ดีมากครับที่ทำไว้)
+    // 🛡️ ระบบ Validate ชื่อ
     if (!name || name.length > 30) {
         return { error: "ชื่อไม่ถูกต้อง" }
     }
@@ -63,19 +48,19 @@ export async function updateProfile(formData: FormData) {
     const hasExtendedProfile = formData.get('has_extended_profile') === 'true'
     let oldFoodfanIdToRevalidate: string | null = null
     let newFoodfanIdToRevalidate: string | null = null
+    let removedStoragePaths: string[] = []
 
     // 🌟 จัดการข้อมูลโปรไฟล์สาธารณะ (Foodfan ID, Bio, Social Links, รูปภาพเพิ่มเติม)
     if (hasExtendedProfile) {
         const rawFoodfanId = formData.get('foodfan_id')?.toString() ?? ""
-        const rawBio = formData.get('bio')?.toString().trim() ?? ""
+        const rawBio = formData.get('bio')?.toString() ?? ""
         const rawFacebook = formData.get('facebook_url')?.toString() ?? ""
         const rawInstagram = formData.get('instagram_url')?.toString() ?? ""
         const rawTiktok = formData.get('tiktok_url')?.toString() ?? ""
         const rawPhotosJson = formData.get('profile_photos')?.toString() ?? "[]"
 
-        if (rawBio.length > MAX_PROFILE_BIO_LENGTH) {
-            return { error: `แนะนำตัว (Bio) ต้องไม่เกิน ${MAX_PROFILE_BIO_LENGTH} ตัวอักษร` }
-        }
+        const bioCheck = validateProfileBio(rawBio)
+        if (!bioCheck.valid) return { error: bioCheck.message }
 
         const fbCheck = validateSocialUrl(rawFacebook, 'facebook')
         if (!fbCheck.valid) return { error: fbCheck.message }
@@ -103,17 +88,28 @@ export async function updateProfile(formData: FormData) {
             return { error: `อัปโหลดรูปภาพเพิ่มเติมได้สูงสุด ${MAX_PROFILE_PHOTOS} รูป` }
         }
 
+        // ตรวจสอบรูปซ้ำและยืนยัน Ownership (${user.id}/profile-photos/*)
+        const supabaseBaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+        const seenPhotoUrls = new Set<string>()
         for (const photoUrl of parsedPhotos) {
-            if (!isAllowedStoragePhotoUrl(photoUrl)) {
-                return { error: "URL รูปภาพไม่ถูกต้อง" }
+            if (seenPhotoUrls.has(photoUrl)) {
+                return { error: "พบรูปภาพซ้ำในรายการ" }
+            }
+            seenPhotoUrls.add(photoUrl)
+
+            const ownedStoragePath = parseOwnedProfilePhotoStoragePath(
+                photoUrl,
+                user.id,
+                supabaseBaseUrl,
+            )
+            if (!ownedStoragePath) {
+                return { error: "ไม่พบสิทธิ์เข้าถึงไฟล์รูปภาพที่ระบุ" }
             }
         }
 
         let normalizedFoodfanId: string | null = null
         if (rawFoodfanId.trim().length > 0) {
-            const idValidation = validateAndNormalizeFoodfanId(rawFoodfanId, {
-                allowLeadingAt: true,
-            })
+            const idValidation = validateAndNormalizeFoodfanIdForSave(rawFoodfanId)
             if (!idValidation.valid) {
                 return { error: idValidation.message }
             }
@@ -122,7 +118,13 @@ export async function updateProfile(formData: FormData) {
 
         try {
             await db.transaction(async (tx) => {
-                // ล็อกแถวของ user_profiles ปัจจุบันป้องกัน Race Condition
+                // ล็อกแถวผู้ใช้ในตาราง users ป้องกัน Race Condition แม้ยังไม่มีแถวใน user_profiles
+                await tx
+                    .select({ id: users.id })
+                    .from(users)
+                    .where(eq(users.id, user.id))
+                    .for('update')
+
                 const [existing] = await tx
                     .select({
                         userId: userProfiles.userId,
@@ -193,7 +195,7 @@ export async function updateProfile(formData: FormData) {
                         userId: user.id,
                         foodfanId: normalizedFoodfanId,
                         foodfanIdChangedAt: isSettingFirstId ? sql`now()` : null,
-                        bio: rawBio || null,
+                        bio: bioCheck.value,
                         facebookUrl: fbCheck.value,
                         instagramUrl: igCheck.value,
                         tiktokUrl: ttCheck.value,
@@ -207,7 +209,7 @@ export async function updateProfile(formData: FormData) {
                             ...(isSettingFirstId || isChangingExistingId
                                 ? { foodfanIdChangedAt: sql`now()` }
                                 : {}),
-                            bio: rawBio || null,
+                            bio: bioCheck.value,
                             facebookUrl: fbCheck.value,
                             instagramUrl: igCheck.value,
                             tiktokUrl: ttCheck.value,
@@ -215,6 +217,24 @@ export async function updateProfile(formData: FormData) {
                         })
                         .where(eq(userProfiles.userId, user.id))
                 }
+
+                // เก็บ Path รูปภาพเดิมที่ถูกนำออกเพื่อไปลบออกจาก Storage หลัง Commit
+                const existingPhotos = await tx
+                    .select({ imageUrl: userProfilePhotos.imageUrl })
+                    .from(userProfilePhotos)
+                    .where(eq(userProfilePhotos.userId, user.id))
+
+                const nextPhotoSet = new Set(parsedPhotos)
+                removedStoragePaths = existingPhotos
+                    .filter((row) => !nextPhotoSet.has(row.imageUrl))
+                    .map((row) =>
+                        parseOwnedProfilePhotoStoragePath(
+                            row.imageUrl,
+                            user.id,
+                            supabaseBaseUrl,
+                        ),
+                    )
+                    .filter((storagePath): storagePath is string => Boolean(storagePath))
 
                 await tx
                     .delete(userProfilePhotos)
@@ -251,14 +271,23 @@ export async function updateProfile(formData: FormData) {
         .update({
             name,
             avatar_url: avatar_url || null,
-            is_profile_customized: true, // 🔒 [ผสานจากโค้ดของผม] ล็อค Profile ทันที! ป้องกัน Google ทับ
+            is_profile_customized: true, // 🔒 ล็อค Profile ทันที! ป้องกัน Google ทับ
             updated_at: new Date().toISOString()
         })
         .eq('id', user.id)
 
     if (error) return { error: error.message }
 
-    // 🌟 [ผสานจากโค้ดของผม] เติม 'layout' เข้าไป เพื่อให้ Avatar บน Header ของเว็บอัปเดตทันที
+    // ลบไฟล์รูปที่ผู้ใช้นำออกจาก Storage หลัง Database บันทึกสำเร็จแล้ว (Best-effort)
+    if (removedStoragePaths.length > 0) {
+        try {
+            await supabase.storage.from('avatars').remove(removedStoragePaths)
+        } catch (storageErr) {
+            console.error('Failed to cleanup removed profile photos from storage:', storageErr)
+        }
+    }
+
+    // 🌟 เติม 'layout' เข้าไป เพื่อให้ Avatar บน Header ของเว็บอัปเดตทันที
     revalidatePath('/', 'layout')
     revalidatePath('/profile')
     if (oldFoodfanIdToRevalidate) {
