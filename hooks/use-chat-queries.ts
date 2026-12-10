@@ -100,7 +100,20 @@ export function useOpenDmRoom() {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (!res.ok) throw new Error("Failed to open room");
+      if (!res.ok) {
+        const errorText = await res.text();
+
+        console.error("Open DM API Error:", {
+          status: res.status,
+          statusText: res.statusText,
+          partnerId,
+          response: errorText,
+        });
+
+        throw new Error(
+          `Failed to open room (${res.status}): ${errorText}`
+        );
+      }
 
       const data = await res.json();
       if (!data?.id || typeof data.id !== "string" || !data.id.trim()) {
