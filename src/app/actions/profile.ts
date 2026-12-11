@@ -46,11 +46,17 @@ export async function updateProfile(formData: FormData) {
     }
 
     const hasExtendedProfile = formData.get('has_extended_profile') === 'true'
+    const rawFoodfanIdFromSetup = !hasExtendedProfile
+        ? (formData.get('foodfan_id')?.toString() ?? "")
+        : ""
+    const hasFoodfanIdOnlyUpdate =
+        !hasExtendedProfile && rawFoodfanIdFromSetup.trim().length > 0
+
     let oldFoodfanIdToRevalidate: string | null = null
     let newFoodfanIdToRevalidate: string | null = null
     let removedStoragePaths: string[] = []
 
-    // 🌟 จัดการข้อมูลโปรไฟล์สาธารณะ (Foodfan ID, Bio, Social Links, รูปภาพเพิ่มเติม)
+    // 🌟 กรณีที่ 1: บันทึกข้อมูลโปรไฟล์สาธารณะครบชุดจากหน้า /profile
     if (hasExtendedProfile) {
         const rawFoodfanId = formData.get('foodfan_id')?.toString() ?? ""
         const rawBio = formData.get('bio')?.toString() ?? ""
@@ -264,6 +270,111 @@ export async function updateProfile(formData: FormData) {
                 err instanceof Error ? err.message : "ไม่สามารถบันทึกข้อมูลโปรไฟล์ได้"
             return { error: message }
         }
+    } else if (hasFoodfanIdOnlyUpdate) {
+        // 🌟 กรณีที่ 2: บันทึกเฉพาะ Foodfan ID จากหน้า /profile/setup (ไม่แตะ Bio, Social Links และ Photos เดิม)
+        const idValidation = validateAndNormalizeFoodfanIdForSave(rawFoodfanIdFromSetup)
+        if (!idValidation.valid) {
+            return { error: idValidation.message }
+        }
+        const normalizedFoodfanId = idValidation.normalized
+
+        try {
+            await db.transaction(async (tx) => {
+                await tx
+                    .select({ id: users.id })
+                    .from(users)
+                    .where(eq(users.id, user.id))
+                    .for('update')
+
+                const [existing] = await tx
+                    .select({
+                        userId: userProfiles.userId,
+                        foodfanId: userProfiles.foodfanId,
+                        foodfanIdChangedAt: userProfiles.foodfanIdChangedAt,
+                    })
+                    .from(userProfiles)
+                    .where(eq(userProfiles.userId, user.id))
+                    .for('update')
+
+                oldFoodfanIdToRevalidate = existing?.foodfanId ?? null
+
+                const nowResult = await tx.execute<{ db_now: string | Date }>(
+                    sql`SELECT now() AS db_now`,
+                )
+                const rawDbNow = Array.isArray(nowResult)
+                    ? nowResult[0]?.db_now
+                    : (nowResult as { rows?: Array<{ db_now?: string | Date }> })?.rows?.[0]?.db_now
+                const dbNow = rawDbNow ? new Date(rawDbNow) : new Date()
+
+                const isChangingExistingId = Boolean(
+                    existing?.foodfanId &&
+                    existing.foodfanId !== normalizedFoodfanId,
+                )
+                const isSettingFirstId = Boolean(!existing?.foodfanId)
+
+                if (isChangingExistingId && existing) {
+                    const cooldown = getFoodfanIdCooldownStatus(
+                        existing.foodfanId,
+                        existing.foodfanIdChangedAt,
+                        dbNow,
+                    )
+                    if (!cooldown.canChange && cooldown.nextChangeAt) {
+                        const formattedDate = formatBangkokDateTime(cooldown.nextChangeAt, 'th')
+                        throw new Error(
+                            `คุณสามารถเปลี่ยน Foodfan ID ได้อีกครั้งในวันที่ ${formattedDate} น. (เหลืออีก ${cooldown.remainingDays} วัน)`,
+                        )
+                    }
+                }
+
+                const [duplicate] = await tx
+                    .select({ userId: userProfiles.userId })
+                    .from(userProfiles)
+                    .where(
+                        and(
+                            sql`lower(${userProfiles.foodfanId}) = ${normalizedFoodfanId}`,
+                            ne(userProfiles.userId, user.id),
+                        ),
+                    )
+                    .limit(1)
+
+                if (duplicate) {
+                    throw new Error("Foodfan ID นี้ถูกใช้งานแล้ว กรุณาเลือก ID อื่น")
+                }
+
+                if (!existing) {
+                    await tx.insert(userProfiles).values({
+                        userId: user.id,
+                        foodfanId: normalizedFoodfanId,
+                        foodfanIdChangedAt: sql`now()`,
+                        updatedAt: sql`now()`,
+                    })
+                } else {
+                    await tx
+                        .update(userProfiles)
+                        .set({
+                            foodfanId: normalizedFoodfanId,
+                            ...(isSettingFirstId || isChangingExistingId
+                                ? { foodfanIdChangedAt: sql`now()` }
+                                : {}),
+                            updatedAt: sql`now()`,
+                        })
+                        .where(eq(userProfiles.userId, user.id))
+                }
+
+                newFoodfanIdToRevalidate = normalizedFoodfanId
+            })
+        } catch (err: unknown) {
+            const pgCode =
+                typeof err === 'object' && err !== null && 'code' in err
+                    ? String((err as { code?: unknown }).code)
+                    : ''
+            if (pgCode === '23505') {
+                return { error: "Foodfan ID นี้ถูกใช้งานแล้ว กรุณาเลือก ID อื่น" }
+            }
+            const message =
+                err instanceof Error ? err.message : "ไม่สามารถบันทึก Foodfan ID ได้"
+            return { error: message }
+        }
     }
 
     const { error } = await supabase
@@ -290,6 +401,7 @@ export async function updateProfile(formData: FormData) {
     // 🌟 เติม 'layout' เข้าไป เพื่อให้ Avatar บน Header ของเว็บอัปเดตทันที
     revalidatePath('/', 'layout')
     revalidatePath('/profile')
+    revalidatePath('/profile/setup')
     if (oldFoodfanIdToRevalidate) {
         revalidatePath(`/profile/${oldFoodfanIdToRevalidate}`)
     }

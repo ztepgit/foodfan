@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
 import { Textarea } from "@/src/components/ui/textarea";
@@ -15,6 +16,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ExternalLink,
+  AlertCircle,
 } from "lucide-react";
 import imageCompression from "browser-image-compression";
 import { createBrowserClient } from "@supabase/ssr";
@@ -223,16 +225,28 @@ export function ExtendedProfileFields({
             <span>Foodfan ID</span>
           </Label>
 
-          {currentFoodfanId && (
-            <a
-              href={`/profile/${currentFoodfanId}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 hover:underline"
+          {currentFoodfanId ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              asChild
+              className="h-8 gap-1.5 border-orange-200 bg-orange-50/80 text-orange-700 hover:bg-orange-100 hover:text-orange-800 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300 dark:hover:bg-orange-500/20 font-semibold"
             >
-              <span>@{currentFoodfanId}</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
+              <Link
+                href={`/profile/${encodeURIComponent(currentFoodfanId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>ดูโปรไฟล์สาธารณะของคุณ</span>
+              </Link>
+            </Button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>สร้างID เพื่อใช้งานโปรไฟล์สาธารณะของคุณ</span>
+            </span>
           )}
         </div>
 

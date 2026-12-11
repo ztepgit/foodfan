@@ -530,7 +530,7 @@ export default function ProfilePage() {
             <p className="text-xs font-mono text-muted-foreground mt-0.5">
               {currentFoodfanId
                 ? `@${currentFoodfanId}`
-                : "ยังไม่ได้ตั้ง Foodfan ID"}
+                : "สร้าง Foodfan ID เพื่อใช้งานโปรไฟล์สาธารณะของคุณ"}
             </p>
           </div>
         </div>
