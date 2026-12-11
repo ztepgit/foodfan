@@ -337,48 +337,94 @@ export default function ProfilePage() {
     formData.append("tiktok_url", tiktokUrl.trim());
     formData.append("profile_photos", JSON.stringify(profilePhotos));
 
-    const profilePromise = updateProfile(formData);
-    const emojiPromise =
-      stats && selectedEmoji !== stats.currentEmoji
-        ? updateEmoji(selectedEmoji).catch(console.error)
-        : Promise.resolve();
+    try {
+      const emojiChanged = stats && selectedEmoji !== stats.currentEmoji;
 
-    const [profileResult] = await Promise.all([profilePromise, emojiPromise]);
+      // รอให้ทั้งสองงานจบ ไม่ว่างานใดงานหนึ่งจะล้มเหลว
+      const [profileSettled, emojiSettled] = await Promise.allSettled([
+        updateProfile(formData),
+        emojiChanged ? updateEmoji(selectedEmoji) : Promise.resolve(null),
+      ]);
 
-    if (profileResult && profileResult.success) {
-      toast({
-        title: "🎉 สำเร็จ!",
-        description: "อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว",
-      });
-      setOriginalName(name.trim());
-      setOriginalAvatar(avatarUrl);
-      if (selectedAvatar === customAvatarUrl) setSelectedAvatar(avatarUrl);
-      const refreshedExtended = await getMyExtendedProfile();
-      if (refreshedExtended) {
-        setCurrentFoodfanId(refreshedExtended.foodfanId);
-        setFoodfanIdChangedAt(refreshedExtended.foodfanIdChangedAt);
-        setFoodfanIdInput(refreshedExtended.foodfanId ?? "");
-        setBio(refreshedExtended.bio);
-        setOriginalBio(refreshedExtended.bio);
-        setFacebookUrl(refreshedExtended.facebookUrl);
-        setOriginalFacebookUrl(refreshedExtended.facebookUrl);
-        setInstagramUrl(refreshedExtended.instagramUrl);
-        setOriginalInstagramUrl(refreshedExtended.instagramUrl);
-        setTiktokUrl(refreshedExtended.tiktokUrl);
-        setOriginalTiktokUrl(refreshedExtended.tiktokUrl);
-        setProfilePhotos(refreshedExtended.photos);
-        setOriginalProfilePhotos(refreshedExtended.photos);
+      const profileResult =
+        profileSettled.status === "fulfilled" ? profileSettled.value : null;
+
+      const profileSucceeded = profileResult?.success === true;
+      const emojiSucceeded = emojiSettled.status === "fulfilled";
+
+      // หาก Profile บันทึกสำเร็จ ให้อัปเดตข้อมูลต้นฉบับ
+      // แม้ Emoji จะบันทึกไม่สำเร็จก็ตาม
+      if (profileSucceeded) {
+        setOriginalName(name.trim());
+        setOriginalAvatar(avatarUrl);
+
+        if (selectedAvatar === customAvatarUrl) {
+          setSelectedAvatar(avatarUrl);
+        }
+
+        try {
+          const refreshedExtended = await getMyExtendedProfile();
+
+          if (refreshedExtended) {
+            setCurrentFoodfanId(refreshedExtended.foodfanId);
+            setFoodfanIdChangedAt(refreshedExtended.foodfanIdChangedAt);
+            setFoodfanIdInput(refreshedExtended.foodfanId ?? "");
+            setBio(refreshedExtended.bio);
+            setOriginalBio(refreshedExtended.bio);
+            setFacebookUrl(refreshedExtended.facebookUrl);
+            setOriginalFacebookUrl(refreshedExtended.facebookUrl);
+            setInstagramUrl(refreshedExtended.instagramUrl);
+            setOriginalInstagramUrl(refreshedExtended.instagramUrl);
+            setTiktokUrl(refreshedExtended.tiktokUrl);
+            setOriginalTiktokUrl(refreshedExtended.tiktokUrl);
+            setProfilePhotos(refreshedExtended.photos);
+            setOriginalProfilePhotos(refreshedExtended.photos);
+          }
+        } catch (error) {
+          console.error("Error refreshing extended profile:", error);
+        }
       }
-      setIsLoading(false);
 
-      // 🌟 3. สั่งเปิด Modal เมื่อบันทึกสำเร็จ
-      setIsSuccessModalOpen(true);
-    } else {
+      if (profileSucceeded && emojiSucceeded) {
+        // ทั้งสองรายการสำเร็จ
+        toast({
+          title: "🎉 สำเร็จ!",
+          description: "อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว",
+        });
+
+        setIsSuccessModalOpen(true);
+      } else if (profileSucceeded && !emojiSucceeded) {
+        // Profile สำเร็จ แต่ Emoji ล้มเหลว
+        toast({
+          title: "บันทึกโปรไฟล์แล้ว แต่บันทึกป้ายไม่สำเร็จ",
+          description: "กรุณาลองเปลี่ยนป้ายประจำตัวและบันทึกอีกครั้ง",
+          variant: "destructive",
+        });
+      } else {
+        // Profile ล้มเหลว
+        const errorMessage =
+          profileSettled.status === "rejected"
+            ? profileSettled.reason instanceof Error
+              ? profileSettled.reason.message
+              : "เกิดข้อผิดพลาดในการบันทึกโปรไฟล์"
+            : profileResult?.error || "เกิดข้อผิดพลาดในการบันทึกโปรไฟล์";
+
+        toast({
+          title: "❌ บันทึกไม่สำเร็จ",
+          description: errorMessage,
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Profile save error:", error);
+
       toast({
-        title: "❌ ผิดพลาด",
-        description: profileResult?.error || "เกิดข้อผิดพลาด",
+        title: "❌ เกิดข้อผิดพลาด",
+        description:
+          error instanceof Error ? error.message : "กรุณาลองใหม่อีกครั้ง",
         variant: "destructive",
       });
+    } finally {
       setIsLoading(false);
     }
   };
