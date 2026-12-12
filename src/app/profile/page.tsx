@@ -94,6 +94,7 @@ export default function ProfilePage() {
   const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isCreatingFoodfanId, setIsCreatingFoodfanId] = useState(false);
   const [isFetchingProfile, setIsFetchingProfile] = useState(true);
   const [initialEmojiLoaded, setInitialEmojiLoaded] = useState(false);
 
@@ -127,6 +128,10 @@ export default function ProfilePage() {
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  );
+
+  const hasPersistedFoodfanId = Boolean(
+    currentFoodfanId && currentFoodfanId.trim().length > 0,
   );
 
   useEffect(() => {
@@ -261,8 +266,228 @@ export default function ProfilePage() {
     }
   };
 
+  // ขั้นตอนที่ 1: สร้าง Foodfan ID แยกจากการบันทึก Public Profile โดยเด็ดขาด
+  const handleCreateFoodfanId = async () => {
+    if (hasPersistedFoodfanId) return;
+
+    const trimmedFoodfanId = foodfanIdInput.trim();
+    if (!trimmedFoodfanId) {
+      toast({
+        title: "กรุณากรอก Foodfan ID",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const idCheck = validateAndNormalizeFoodfanIdForSave(trimmedFoodfanId);
+    if (!idCheck.valid) {
+      toast({
+        title: idCheck.message,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsCreatingFoodfanId(true);
+    try {
+      // ส่งเฉพาะข้อมูลสำหรับสร้าง Foodfan ID เท่านั้น
+      // ห้ามส่ง bio, facebook_url, instagram_url, tiktok_url, profile_photos หรือ has_extended_profile=true
+      const formData = new FormData();
+      formData.append("has_extended_profile", "false");
+      formData.append("foodfan_id", trimmedFoodfanId);
+
+      const result = await updateProfile(formData);
+
+      if (!result?.success) {
+        toast({
+          title: "❌ สร้าง Foodfan ID ไม่สำเร็จ",
+          description: result?.error || "เกิดข้อผิดพลาดในการสร้าง Foodfan ID",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const refreshedExtended = await getMyExtendedProfile();
+      const createdId =
+        refreshedExtended?.foodfanId ??
+        ("foodfanId" in result && typeof result.foodfanId === "string"
+          ? result.foodfanId
+          : idCheck.normalized);
+
+      setCurrentFoodfanId(createdId);
+      setFoodfanIdInput(createdId);
+
+      if (refreshedExtended) {
+        setFoodfanIdChangedAt(refreshedExtended.foodfanIdChangedAt);
+        setBio(refreshedExtended.bio);
+        setOriginalBio(refreshedExtended.bio);
+        setFacebookUrl(refreshedExtended.facebookUrl);
+        setOriginalFacebookUrl(refreshedExtended.facebookUrl);
+        setInstagramUrl(refreshedExtended.instagramUrl);
+        setOriginalInstagramUrl(refreshedExtended.instagramUrl);
+        setTiktokUrl(refreshedExtended.tiktokUrl);
+        setOriginalTiktokUrl(refreshedExtended.tiktokUrl);
+        setProfilePhotos(refreshedExtended.photos);
+        setOriginalProfilePhotos(refreshedExtended.photos);
+      }
+
+      toast({
+        title: "🎉 สร้าง Foodfan ID สำเร็จ!",
+        description: `ปลดล็อกข้อมูลโปรไฟล์สาธารณะสำหรับ @${createdId} เรียบร้อยแล้ว`,
+      });
+    } catch (error) {
+      console.error("Create Foodfan ID error:", error);
+      toast({
+        title: "❌ เกิดข้อผิดพลาด",
+        description:
+          error instanceof Error ? error.message : "กรุณาลองใหม่อีกครั้ง",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingFoodfanId(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const hasPhotosChangedLocal =
+      profilePhotos.length !== originalProfilePhotos.length ||
+      profilePhotos.some((url, idx) => url !== originalProfilePhotos[idx]);
+
+    const hasExtendedChanges =
+      bio.trim() !== originalBio ||
+      facebookUrl.trim() !== originalFacebookUrl ||
+      instagramUrl.trim() !== originalInstagramUrl ||
+      tiktokUrl.trim() !== originalTiktokUrl ||
+      hasPhotosChangedLocal;
+
+    const hasBasicProfileChanges =
+      name.trim() !== originalName ||
+      selectedAvatar !== originalAvatar ||
+      Boolean(stats && selectedEmoji !== stats.currentEmoji);
+
+    // ป้องกันการ Submit Extended Profile โดยไม่มี Foodfan ID ที่บันทึกแล้วในระบบ
+    if (!hasPersistedFoodfanId) {
+      if (hasExtendedChanges) {
+        toast({
+          title:
+            "กรุณาสร้าง Foodfan ID ก่อน คุณจึงจะสามารถบันทึก Bio, Social Links และ Gallery ได้",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // หากผู้ใช้พิมพ์ Foodfan ID และกด Submit โดยไม่ได้แก้ไขข้อมูลพื้นฐานอื่น ให้เข้าขั้นตอนที่ 1 ทันที
+      if (foodfanIdInput.trim().length > 0 && !hasBasicProfileChanges) {
+        await handleCreateFoodfanId();
+        return;
+      }
+
+      if (!name.trim()) {
+        toast({ title: "กรุณากรอกชื่อของคุณ", variant: "destructive" });
+        return;
+      }
+
+      setIsLoading(true);
+      let avatarUrl = selectedAvatar;
+
+      if (finalAvatarFile && selectedAvatar === customAvatarUrl) {
+        const fileName = `avatar-${Date.now()}.webp`;
+        const { error: uploadError } = await supabase.storage
+          .from("avatars")
+          .upload(fileName, finalAvatarFile, {
+            cacheControl: "3600",
+            upsert: false,
+          });
+        if (uploadError) {
+          setIsLoading(false);
+          toast({
+            title: "อัปโหลดรูปไม่สำเร็จ",
+            variant: "destructive",
+            description: uploadError.message,
+          });
+          return;
+        }
+        const { data: publicUrlData } = supabase.storage
+          .from("avatars")
+          .getPublicUrl(fileName);
+        avatarUrl = publicUrlData.publicUrl;
+      }
+
+      // บันทึกเฉพาะข้อมูลโปรไฟล์หลัก (has_extended_profile = "false")
+      const basicFormData = new FormData();
+      basicFormData.append("name", name.trim());
+      basicFormData.append("avatar_url", avatarUrl);
+      basicFormData.append("has_extended_profile", "false");
+
+      try {
+        const emojiChanged = stats && selectedEmoji !== stats.currentEmoji;
+        const [profileSettled, emojiSettled] = await Promise.allSettled([
+          updateProfile(basicFormData),
+          emojiChanged ? updateEmoji(selectedEmoji) : Promise.resolve(null),
+        ]);
+
+        const profileResult =
+          profileSettled.status === "fulfilled" ? profileSettled.value : null;
+        const profileSucceeded = profileResult?.success === true;
+        const emojiSucceeded = emojiSettled.status === "fulfilled";
+
+        if (profileSucceeded) {
+          setOriginalName(name.trim());
+          setOriginalAvatar(avatarUrl);
+          if (selectedAvatar === customAvatarUrl) {
+            setSelectedAvatar(avatarUrl);
+          }
+
+          if (foodfanIdInput.trim().length > 0) {
+            setIsLoading(false);
+            await handleCreateFoodfanId();
+            return;
+          }
+        }
+
+        if (profileSucceeded && emojiSucceeded) {
+          toast({
+            title: "🎉 สำเร็จ!",
+            description: "อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว",
+          });
+          setIsSuccessModalOpen(true);
+        } else if (profileSucceeded && !emojiSucceeded) {
+          toast({
+            title: "บันทึกโปรไฟล์แล้ว แต่บันทึกป้ายไม่สำเร็จ",
+            description: "กรุณาลองเปลี่ยนป้ายประจำตัวและบันทึกอีกครั้ง",
+            variant: "destructive",
+          });
+        } else {
+          const errorMessage =
+            profileSettled.status === "rejected"
+              ? profileSettled.reason instanceof Error
+                ? profileSettled.reason.message
+                : "เกิดข้อผิดพลาดในการบันทึกโปรไฟล์"
+              : profileResult?.error || "เกิดข้อผิดพลาดในการบันทึกโปรไฟล์";
+
+          toast({
+            title: "❌ บันทึกไม่สำเร็จ",
+            description: errorMessage,
+            variant: "destructive",
+          });
+        }
+      } catch (error) {
+        console.error("Basic profile save error:", error);
+        toast({
+          title: "❌ เกิดข้อผิดพลาด",
+          description:
+            error instanceof Error ? error.message : "กรุณาลองใหม่อีกครั้ง",
+          variant: "destructive",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    // ขั้นตอนที่ 2: แก้ไข Public Profile (มี currentFoodfanId อยู่ใน Database แล้ว)
     if (!name.trim()) {
       toast({ title: "กรุณากรอกชื่อของคุณ", variant: "destructive" });
       return;
@@ -305,7 +530,7 @@ export default function ProfilePage() {
 
     if (finalAvatarFile && selectedAvatar === customAvatarUrl) {
       const fileName = `avatar-${Date.now()}.webp`;
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from("avatars")
         .upload(fileName, finalAvatarFile, {
           cacheControl: "3600",
@@ -330,7 +555,10 @@ export default function ProfilePage() {
     formData.append("name", name.trim());
     formData.append("avatar_url", avatarUrl);
     formData.append("has_extended_profile", "true");
-    formData.append("foodfan_id", foodfanIdInput.trim());
+    formData.append(
+      "foodfan_id",
+      (foodfanIdInput.trim() || currentFoodfanId || "").trim(),
+    );
     formData.append("bio", bio.trim());
     formData.append("facebook_url", facebookUrl.trim());
     formData.append("instagram_url", instagramUrl.trim());
@@ -352,8 +580,6 @@ export default function ProfilePage() {
       const profileSucceeded = profileResult?.success === true;
       const emojiSucceeded = emojiSettled.status === "fulfilled";
 
-      // หาก Profile บันทึกสำเร็จ ให้อัปเดตข้อมูลต้นฉบับ
-      // แม้ Emoji จะบันทึกไม่สำเร็จก็ตาม
       if (profileSucceeded) {
         setOriginalName(name.trim());
         setOriginalAvatar(avatarUrl);
@@ -386,7 +612,6 @@ export default function ProfilePage() {
       }
 
       if (profileSucceeded && emojiSucceeded) {
-        // ทั้งสองรายการสำเร็จ
         toast({
           title: "🎉 สำเร็จ!",
           description: "อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว",
@@ -394,14 +619,12 @@ export default function ProfilePage() {
 
         setIsSuccessModalOpen(true);
       } else if (profileSucceeded && !emojiSucceeded) {
-        // Profile สำเร็จ แต่ Emoji ล้มเหลว
         toast({
           title: "บันทึกโปรไฟล์แล้ว แต่บันทึกป้ายไม่สำเร็จ",
           description: "กรุณาลองเปลี่ยนป้ายประจำตัวและบันทึกอีกครั้ง",
           variant: "destructive",
         });
       } else {
-        // Profile ล้มเหลว
         const errorMessage =
           profileSettled.status === "rejected"
             ? profileSettled.reason instanceof Error
@@ -442,13 +665,14 @@ export default function ProfilePage() {
     selectedAvatar !== originalAvatar ||
     (stats && selectedEmoji !== stats.currentEmoji) ||
     hasFoodfanIdChanged ||
-    bio.trim() !== originalBio ||
-    facebookUrl.trim() !== originalFacebookUrl ||
-    instagramUrl.trim() !== originalInstagramUrl ||
-    tiktokUrl.trim() !== originalTiktokUrl ||
-    hasPhotosChanged;
+    (hasPersistedFoodfanId &&
+      (bio.trim() !== originalBio ||
+        facebookUrl.trim() !== originalFacebookUrl ||
+        instagramUrl.trim() !== originalInstagramUrl ||
+        tiktokUrl.trim() !== originalTiktokUrl ||
+        hasPhotosChanged));
 
-  const isAnyUpdating = isLoading || isEmojiUpdating;
+  const isAnyUpdating = isLoading || isEmojiUpdating || isCreatingFoodfanId;
   const isReady = !isFetchingProfile && !isEmojiLoading;
 
   if (isAuthLoading || !isReady) {
@@ -527,7 +751,14 @@ export default function ProfilePage() {
             <p className="font-bold text-primary">
               {originalName || "ยังไม่ได้ตั้งชื่อ"}
             </p>
-            <p className="text-xs font-mono text-muted-foreground mt-0.5">
+            <p
+              className={cn(
+                "text-xs mt-0.5",
+                currentFoodfanId
+                  ? "font-mono text-muted-foreground"
+                  : "text-amber-600 dark:text-amber-400 font-medium",
+              )}
+            >
               {currentFoodfanId
                 ? `@${currentFoodfanId}`
                 : "สร้าง Foodfan ID เพื่อใช้งานโปรไฟล์สาธารณะของคุณ"}
@@ -692,6 +923,8 @@ export default function ProfilePage() {
                     foodfanIdChangedAt={foodfanIdChangedAt}
                     foodfanIdInput={foodfanIdInput}
                     onFoodfanIdChange={setFoodfanIdInput}
+                    onCreateFoodfanId={handleCreateFoodfanId}
+                    isCreatingFoodfanId={isCreatingFoodfanId}
                     bio={bio}
                     onBioChange={setBio}
                     facebookUrl={facebookUrl}

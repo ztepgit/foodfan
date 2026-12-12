@@ -17,7 +17,13 @@ import {
     validateSocialUrl,
 } from '@/lib/validations/foodfan-id'
 
-export async function updateProfile(formData: FormData) {
+export interface UpdateProfileResult {
+    success?: boolean
+    error?: string
+    foodfanId?: string | null
+}
+
+export async function updateProfile(formData: FormData): Promise<UpdateProfileResult> {
     const cookieStore = await cookies()
     const supabase = createServerClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -37,149 +43,98 @@ export async function updateProfile(formData: FormData) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { error: "Unauthorized" }
 
-    const name = formData.get('name')?.toString().trim() || ""
-    const avatar_url = formData.get('avatar_url')?.toString() || ""
-
-    // 🛡️ ระบบ Validate ชื่อ
-    if (!name || name.length > 30) {
-        return { error: "ชื่อไม่ถูกต้อง" }
-    }
-
     const hasExtendedProfile = formData.get('has_extended_profile') === 'true'
-    const rawFoodfanIdFromSetup = !hasExtendedProfile
-        ? (formData.get('foodfan_id')?.toString() ?? "")
-        : ""
-    const hasFoodfanIdOnlyUpdate =
-        !hasExtendedProfile && rawFoodfanIdFromSetup.trim().length > 0
+    const hasNameField = formData.has('name')
+    const hasAvatarField = formData.has('avatar_url')
 
     let oldFoodfanIdToRevalidate: string | null = null
     let newFoodfanIdToRevalidate: string | null = null
     let removedStoragePaths: string[] = []
 
-    // 🌟 กรณีที่ 1: บันทึกข้อมูลโปรไฟล์สาธารณะครบชุดจากหน้า /profile
-    if (hasExtendedProfile) {
-        const rawFoodfanId = formData.get('foodfan_id')?.toString() ?? ""
-        const rawBio = formData.get('bio')?.toString() ?? ""
-        const rawFacebook = formData.get('facebook_url')?.toString() ?? ""
-        const rawInstagram = formData.get('instagram_url')?.toString() ?? ""
-        const rawTiktok = formData.get('tiktok_url')?.toString() ?? ""
-        const rawPhotosJson = formData.get('profile_photos')?.toString() ?? "[]"
+    // =========================================================================
+    // กรณีที่ 1: has_extended_profile !== "true" ("false" หรือไม่ได้ส่งมา)
+    // ใช้สำหรับอัปเดตข้อมูลพื้นฐาน (name, avatar_url) และ/หรือ สร้าง/เปลี่ยน Foodfan ID เท่านั้น
+    // อ่านเฉพาะ foodfan_id (ไม่อ่าน bio, facebook_url, instagram_url, tiktok_url, profile_photos โดยเด็ดขาด)
+    // =========================================================================
+    if (!hasExtendedProfile) {
+        const rawFoodfanId = formData.get('foodfan_id')
+        const submittedFoodfanId =
+            typeof rawFoodfanId === 'string' ? rawFoodfanId.trim() : ""
 
-        const bioCheck = validateProfileBio(rawBio)
-        if (!bioCheck.valid) return { error: bioCheck.message }
+        let validatedName = ""
+        let avatarUrl = ""
 
-        const fbCheck = validateSocialUrl(rawFacebook, 'facebook')
-        if (!fbCheck.valid) return { error: fbCheck.message }
+        if (hasNameField || hasAvatarField) {
+            validatedName = formData.get('name')?.toString().trim() || ""
+            avatarUrl = formData.get('avatar_url')?.toString().trim() || ""
 
-        const igCheck = validateSocialUrl(rawInstagram, 'instagram')
-        if (!igCheck.valid) return { error: igCheck.message }
-
-        const ttCheck = validateSocialUrl(rawTiktok, 'tiktok')
-        if (!ttCheck.valid) return { error: ttCheck.message }
-
-        let parsedPhotos: string[] = []
-        try {
-            const unknownParsed: unknown = JSON.parse(rawPhotosJson)
-            if (!Array.isArray(unknownParsed)) {
-                return { error: "ข้อมูลรูปภาพโปรไฟล์ไม่ถูกต้อง" }
+            if (hasNameField && (!validatedName || validatedName.length > 30)) {
+                return { error: "ชื่อไม่ถูกต้อง" }
             }
-            parsedPhotos = unknownParsed
-                .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-                .map((item) => item.trim())
-        } catch {
-            return { error: "ข้อมูลรูปภาพโปรไฟล์ไม่ถูกต้อง" }
+        } else if (!submittedFoodfanId) {
+            return { error: "กรุณากรอก Foodfan ID" }
         }
 
-        if (parsedPhotos.length > MAX_PROFILE_PHOTOS) {
-            return { error: `อัปโหลดรูปภาพเพิ่มเติมได้สูงสุด ${MAX_PROFILE_PHOTOS} รูป` }
-        }
-
-        // ตรวจสอบรูปซ้ำและยืนยัน Ownership (${user.id}/profile-photos/*)
-        const supabaseBaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-        const seenPhotoUrls = new Set<string>()
-        for (const photoUrl of parsedPhotos) {
-            if (seenPhotoUrls.has(photoUrl)) {
-                return { error: "พบรูปภาพซ้ำในรายการ" }
-            }
-            seenPhotoUrls.add(photoUrl)
-
-            const ownedStoragePath = parseOwnedProfilePhotoStoragePath(
-                photoUrl,
-                user.id,
-                supabaseBaseUrl,
-            )
-            if (!ownedStoragePath) {
-                return { error: "ไม่พบสิทธิ์เข้าถึงไฟล์รูปภาพที่ระบุ" }
-            }
-        }
-
-        let normalizedFoodfanId: string | null = null
-        if (rawFoodfanId.trim().length > 0) {
-            const idValidation = validateAndNormalizeFoodfanIdForSave(rawFoodfanId)
+        // บันทึกเฉพาะ foodfan_id และ foodfan_id_changed_at หากมีการส่ง foodfan_id เข้ามา
+        if (submittedFoodfanId.length > 0) {
+            const idValidation = validateAndNormalizeFoodfanIdForSave(submittedFoodfanId)
             if (!idValidation.valid) {
                 return { error: idValidation.message }
             }
-            normalizedFoodfanId = idValidation.normalized
-        }
+            const normalizedFoodfanId = idValidation.normalized
 
-        try {
-            await db.transaction(async (tx) => {
-                // ล็อกแถวผู้ใช้ในตาราง users ป้องกัน Race Condition แม้ยังไม่มีแถวใน user_profiles
-                await tx
-                    .select({ id: users.id })
-                    .from(users)
-                    .where(eq(users.id, user.id))
-                    .for('update')
+            try {
+                await db.transaction(async (tx) => {
+                    // ล็อกแถวผู้ใช้ในตาราง users ป้องกัน Race Condition แม้ยังไม่มีแถวใน user_profiles
+                    await tx
+                        .select({ id: users.id })
+                        .from(users)
+                        .where(eq(users.id, user.id))
+                        .for('update')
 
-                const [existing] = await tx
-                    .select({
-                        userId: userProfiles.userId,
-                        foodfanId: userProfiles.foodfanId,
-                        foodfanIdChangedAt: userProfiles.foodfanIdChangedAt,
-                    })
-                    .from(userProfiles)
-                    .where(eq(userProfiles.userId, user.id))
-                    .for('update')
+                    const [existing] = await tx
+                        .select({
+                            userId: userProfiles.userId,
+                            foodfanId: userProfiles.foodfanId,
+                            foodfanIdChangedAt: userProfiles.foodfanIdChangedAt,
+                        })
+                        .from(userProfiles)
+                        .where(eq(userProfiles.userId, user.id))
+                        .for('update')
 
-                oldFoodfanIdToRevalidate = existing?.foodfanId ?? null
+                    oldFoodfanIdToRevalidate = existing?.foodfanId ?? null
 
-                if (existing?.foodfanId && !normalizedFoodfanId) {
-                    throw new Error("ไม่สามารถลบ Foodfan ID ที่ตั้งไว้แล้วได้")
-                }
-
-                // ใช้เวลาปัจจุบันจาก PostgreSQL Server เท่านั้น
-                const nowResult = await tx.execute<{ db_now: string | Date }>(
-                    sql`SELECT now() AS db_now`,
-                )
-                const rawDbNow = Array.isArray(nowResult)
-                    ? nowResult[0]?.db_now
-                    : (nowResult as { rows?: Array<{ db_now?: string | Date }> })?.rows?.[0]?.db_now
-                const dbNow = rawDbNow ? new Date(rawDbNow) : new Date()
-
-                const isChangingExistingId = Boolean(
-                    existing?.foodfanId &&
-                    normalizedFoodfanId &&
-                    existing.foodfanId !== normalizedFoodfanId,
-                )
-                const isSettingFirstId = Boolean(
-                    !existing?.foodfanId && normalizedFoodfanId,
-                )
-
-                if (isChangingExistingId && existing) {
-                    const cooldown = getFoodfanIdCooldownStatus(
-                        existing.foodfanId,
-                        existing.foodfanIdChangedAt,
-                        dbNow,
+                    // ใช้เวลาปัจจุบันจาก PostgreSQL Server เท่านั้น
+                    const nowResult = await tx.execute<{ db_now: string | Date }>(
+                        sql`SELECT now() AS db_now`,
                     )
-                    if (!cooldown.canChange && cooldown.nextChangeAt) {
-                        const formattedDate = formatBangkokDateTime(cooldown.nextChangeAt, 'th')
-                        throw new Error(
-                            `คุณสามารถเปลี่ยน Foodfan ID ได้อีกครั้งในวันที่ ${formattedDate} น. (เหลืออีก ${cooldown.remainingDays} วัน)`,
-                        )
-                    }
-                }
+                    const rawDbNow = Array.isArray(nowResult)
+                        ? nowResult[0]?.db_now
+                        : (nowResult as { rows?: Array<{ db_now?: string | Date }> })?.rows?.[0]?.db_now
+                    const dbNow = rawDbNow ? new Date(rawDbNow) : new Date()
 
-                if (normalizedFoodfanId) {
+                    const isChangingExistingId = Boolean(
+                        existing?.foodfanId &&
+                        existing.foodfanId !== normalizedFoodfanId,
+                    )
+                    const isSettingFirstId = Boolean(!existing?.foodfanId)
+
+                    // ตรวจสอบ Cooldown 30 วัน หากเป็นการเปลี่ยนจาก ID เดิม
+                    if (isChangingExistingId && existing) {
+                        const cooldown = getFoodfanIdCooldownStatus(
+                            existing.foodfanId,
+                            existing.foodfanIdChangedAt,
+                            dbNow,
+                        )
+                        if (!cooldown.canChange && cooldown.nextChangeAt) {
+                            const formattedDate = formatBangkokDateTime(cooldown.nextChangeAt, 'th')
+                            throw new Error(
+                                `คุณสามารถเปลี่ยน Foodfan ID ได้อีกครั้งในวันที่ ${formattedDate} น. (เหลืออีก ${cooldown.remainingDays} วัน)`,
+                            )
+                        }
+                    }
+
+                    // ตรวจสอบ ID ซ้ำ
                     const [duplicate] = await tx
                         .select({ userId: userProfiles.userId })
                         .from(userProfiles)
@@ -194,136 +149,228 @@ export async function updateProfile(formData: FormData) {
                     if (duplicate) {
                         throw new Error("Foodfan ID นี้ถูกใช้งานแล้ว กรุณาเลือก ID อื่น")
                     }
-                }
 
-                if (!existing) {
-                    await tx.insert(userProfiles).values({
-                        userId: user.id,
-                        foodfanId: normalizedFoodfanId,
-                        foodfanIdChangedAt: isSettingFirstId ? sql`now()` : null,
-                        bio: bioCheck.value,
-                        facebookUrl: fbCheck.value,
-                        instagramUrl: igCheck.value,
-                        tiktokUrl: ttCheck.value,
-                        updatedAt: sql`now()`,
-                    })
-                } else {
-                    await tx
-                        .update(userProfiles)
-                        .set({
-                            foodfanId: normalizedFoodfanId ?? existing.foodfanId,
-                            ...(isSettingFirstId || isChangingExistingId
-                                ? { foodfanIdChangedAt: sql`now()` }
-                                : {}),
-                            bio: bioCheck.value,
-                            facebookUrl: fbCheck.value,
-                            instagramUrl: igCheck.value,
-                            tiktokUrl: ttCheck.value,
-                            updatedAt: sql`now()`,
-                        })
-                        .where(eq(userProfiles.userId, user.id))
-                }
-
-                // เก็บ Path รูปภาพเดิมที่ถูกนำออกเพื่อไปลบออกจาก Storage หลัง Commit
-                const existingPhotos = await tx
-                    .select({ imageUrl: userProfilePhotos.imageUrl })
-                    .from(userProfilePhotos)
-                    .where(eq(userProfilePhotos.userId, user.id))
-
-                const nextPhotoSet = new Set(parsedPhotos)
-                removedStoragePaths = existingPhotos
-                    .filter((row) => !nextPhotoSet.has(row.imageUrl))
-                    .map((row) =>
-                        parseOwnedProfilePhotoStoragePath(
-                            row.imageUrl,
-                            user.id,
-                            supabaseBaseUrl,
-                        ),
-                    )
-                    .filter((storagePath): storagePath is string => Boolean(storagePath))
-
-                await tx
-                    .delete(userProfilePhotos)
-                    .where(eq(userProfilePhotos.userId, user.id))
-
-                if (parsedPhotos.length > 0) {
-                    await tx.insert(userProfilePhotos).values(
-                        parsedPhotos.map((imageUrl, idx) => ({
+                    if (existing) {
+                        // อัปเดตเฉพาะ foodfan_id และ foodfan_id_changed_at เพื่อไม่ให้กระทบ Extended Profile เดิม
+                        await tx
+                            .update(userProfiles)
+                            .set({
+                                foodfanId: normalizedFoodfanId,
+                                ...(isSettingFirstId || isChangingExistingId
+                                    ? { foodfanIdChangedAt: sql`now()` }
+                                    : {}),
+                                updatedAt: sql`now()`,
+                            })
+                            .where(eq(userProfiles.userId, user.id))
+                    } else {
+                        // สร้างครั้งแรกโดยบันทึกเฉพาะฟิลด์ที่จำเป็น
+                        await tx.insert(userProfiles).values({
                             userId: user.id,
-                            imageUrl,
-                            sortOrder: idx,
-                        })),
-                    )
-                }
+                            foodfanId: normalizedFoodfanId,
+                            foodfanIdChangedAt: sql`now()`,
+                        })
+                    }
 
-                newFoodfanIdToRevalidate = normalizedFoodfanId ?? existing?.foodfanId ?? null
-            })
-        } catch (err: unknown) {
-            const pgCode =
-                typeof err === 'object' && err !== null && 'code' in err
-                    ? String((err as { code?: unknown }).code)
-                    : ''
-            if (pgCode === '23505') {
-                return { error: "Foodfan ID นี้ถูกใช้งานแล้ว กรุณาเลือก ID อื่น" }
+                    newFoodfanIdToRevalidate = normalizedFoodfanId
+                })
+            } catch (err: unknown) {
+                const pgCode =
+                    typeof err === 'object' && err !== null && 'code' in err
+                        ? String((err as { code?: unknown }).code)
+                        : ''
+                if (pgCode === '23505') {
+                    return { error: "Foodfan ID นี้ถูกใช้งานแล้ว กรุณาเลือก ID อื่น" }
+                }
+                const message =
+                    err instanceof Error ? err.message : "ไม่สามารถบันทึก Foodfan ID ได้"
+                return { error: message }
             }
-            const message =
-                err instanceof Error ? err.message : "ไม่สามารถบันทึกข้อมูลโปรไฟล์ได้"
-            return { error: message }
         }
-    } else if (hasFoodfanIdOnlyUpdate) {
-        // 🌟 กรณีที่ 2: บันทึกเฉพาะ Foodfan ID จากหน้า /profile/setup (ไม่แตะ Bio, Social Links และ Photos เดิม)
-        const idValidation = validateAndNormalizeFoodfanIdForSave(rawFoodfanIdFromSetup)
+
+        // อัปเดตข้อมูลพื้นฐาน (name, avatar_url, is_profile_customized) หากมีการส่งเข้ามา
+        if (hasNameField || hasAvatarField) {
+            const updateUserPayload: Record<string, unknown> = {
+                is_profile_customized: true, // 🔒 ล็อค Profile ทันที! ป้องกัน Google ทับ
+                updated_at: new Date().toISOString(),
+            }
+            if (hasNameField) {
+                updateUserPayload.name = validatedName
+            }
+            if (hasAvatarField) {
+                updateUserPayload.avatar_url = avatarUrl || null
+            }
+
+            const { error } = await supabase
+                .from('users')
+                .update(updateUserPayload)
+                .eq('id', user.id)
+
+            if (error) return { error: error.message }
+        }
+
+        // 🌟 เติม 'layout' เข้าไป เพื่อให้ Avatar บน Header ของเว็บอัปเดตทันที
+        revalidatePath('/', 'layout')
+        revalidatePath('/profile')
+        revalidatePath('/profile/setup')
+        if (oldFoodfanIdToRevalidate) {
+            revalidatePath(`/profile/${encodeURIComponent(oldFoodfanIdToRevalidate)}`)
+        }
+        if (newFoodfanIdToRevalidate && newFoodfanIdToRevalidate !== oldFoodfanIdToRevalidate) {
+            revalidatePath(`/profile/${encodeURIComponent(newFoodfanIdToRevalidate)}`)
+        }
+
+        return {
+            success: true,
+            foodfanId: newFoodfanIdToRevalidate,
+        }
+    }
+
+    // =========================================================================
+    // กรณีที่ 2: has_extended_profile === "true"
+    // บันทึกข้อมูลโปรไฟล์สาธารณะ (Bio, Social Links, Gallery)
+    // =========================================================================
+    // 1. Query public.user_profiles ด้วย user.id จาก Authenticated Session ก่อนทุกขั้นตอน
+    const [existingProfilePrecheck] = await db
+        .select({
+            userId: userProfiles.userId,
+            foodfanId: userProfiles.foodfanId,
+            foodfanIdChangedAt: userProfiles.foodfanIdChangedAt,
+        })
+        .from(userProfiles)
+        .where(eq(userProfiles.userId, user.id))
+        .limit(1)
+
+    // 2. หากไม่มี foodfan_id ในฐานข้อมูล ให้หยุดทันทีและคืนค่า error
+    const persistedFoodfanId = existingProfilePrecheck?.foodfanId?.trim() ?? ""
+    if (!persistedFoodfanId) {
+        return {
+            error: "กรุณาสร้าง Foodfan ID ก่อน จึงจะสามารถบันทึก Bio, Social Links และ Gallery ได้",
+        }
+    }
+
+    // Validate ข้อมูลพื้นฐานหากมีการส่งมาด้วย
+    const validatedName = formData.get('name')?.toString().trim() || ""
+    const avatarUrl = formData.get('avatar_url')?.toString().trim() || ""
+    if (hasNameField && (!validatedName || validatedName.length > 30)) {
+        return { error: "ชื่อไม่ถูกต้อง" }
+    }
+
+    const rawFoodfanId = formData.get('foodfan_id')?.toString() ?? ""
+    const rawBio = formData.get('bio')?.toString() ?? ""
+    const rawFacebook = formData.get('facebook_url')?.toString() ?? ""
+    const rawInstagram = formData.get('instagram_url')?.toString() ?? ""
+    const rawTiktok = formData.get('tiktok_url')?.toString() ?? ""
+    const rawPhotosJson = formData.get('profile_photos')?.toString() ?? "[]"
+
+    const bioCheck = validateProfileBio(rawBio)
+    if (!bioCheck.valid) return { error: bioCheck.message }
+
+    const fbCheck = validateSocialUrl(rawFacebook, 'facebook')
+    if (!fbCheck.valid) return { error: fbCheck.message }
+
+    const igCheck = validateSocialUrl(rawInstagram, 'instagram')
+    if (!igCheck.valid) return { error: igCheck.message }
+
+    const ttCheck = validateSocialUrl(rawTiktok, 'tiktok')
+    if (!ttCheck.valid) return { error: ttCheck.message }
+
+    let parsedPhotos: string[] = []
+    try {
+        const unknownParsed: unknown = JSON.parse(rawPhotosJson)
+        if (!Array.isArray(unknownParsed)) {
+            return { error: "ข้อมูลรูปภาพโปรไฟล์ไม่ถูกต้อง" }
+        }
+        parsedPhotos = unknownParsed
+            .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+            .map((item) => item.trim())
+    } catch {
+        return { error: "ข้อมูลรูปภาพโปรไฟล์ไม่ถูกต้อง" }
+    }
+
+    if (parsedPhotos.length > MAX_PROFILE_PHOTOS) {
+        return { error: `อัปโหลดรูปภาพเพิ่มเติมได้สูงสุด ${MAX_PROFILE_PHOTOS} รูป` }
+    }
+
+    // ตรวจสอบรูปซ้ำและยืนยัน Ownership (${user.id}/profile-photos/*)
+    const supabaseBaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const seenPhotoUrls = new Set<string>()
+    for (const photoUrl of parsedPhotos) {
+        if (seenPhotoUrls.has(photoUrl)) {
+            return { error: "พบรูปภาพซ้ำในรายการ" }
+        }
+        seenPhotoUrls.add(photoUrl)
+
+        const ownedStoragePath = parseOwnedProfilePhotoStoragePath(
+            photoUrl,
+            user.id,
+            supabaseBaseUrl,
+        )
+        if (!ownedStoragePath) {
+            return { error: "ไม่พบสิทธิ์เข้าถึงไฟล์รูปภาพที่ระบุ" }
+        }
+    }
+
+    // ใช้ foodfan_id ที่มีอยู่ในฐานข้อมูลเป็นหลัก (ตรวจสอบเฉพาะกรณีส่ง ID ใหม่มาเปลี่ยน)
+    let submittedNormalizedFoodfanId: string | null = null
+    if (rawFoodfanId.trim().length > 0) {
+        const idValidation = validateAndNormalizeFoodfanIdForSave(rawFoodfanId)
         if (!idValidation.valid) {
             return { error: idValidation.message }
         }
-        const normalizedFoodfanId = idValidation.normalized
+        submittedNormalizedFoodfanId = idValidation.normalized
+    }
 
-        try {
-            await db.transaction(async (tx) => {
-                await tx
-                    .select({ id: users.id })
-                    .from(users)
-                    .where(eq(users.id, user.id))
-                    .for('update')
+    try {
+        await db.transaction(async (tx) => {
+            // ล็อกแถวผู้ใช้ในตาราง users ป้องกัน Race Condition
+            await tx
+                .select({ id: users.id })
+                .from(users)
+                .where(eq(users.id, user.id))
+                .for('update')
 
-                const [existing] = await tx
-                    .select({
-                        userId: userProfiles.userId,
-                        foodfanId: userProfiles.foodfanId,
-                        foodfanIdChangedAt: userProfiles.foodfanIdChangedAt,
-                    })
-                    .from(userProfiles)
-                    .where(eq(userProfiles.userId, user.id))
-                    .for('update')
+            const [existing] = await tx
+                .select({
+                    userId: userProfiles.userId,
+                    foodfanId: userProfiles.foodfanId,
+                    foodfanIdChangedAt: userProfiles.foodfanIdChangedAt,
+                })
+                .from(userProfiles)
+                .where(eq(userProfiles.userId, user.id))
+                .for('update')
 
-                oldFoodfanIdToRevalidate = existing?.foodfanId ?? null
-
-                const nowResult = await tx.execute<{ db_now: string | Date }>(
-                    sql`SELECT now() AS db_now`,
+            const dbFoodfanId = existing?.foodfanId?.trim() ?? ""
+            if (!existing || !dbFoodfanId) {
+                throw new Error(
+                    "กรุณาสร้าง Foodfan ID ก่อน จึงจะสามารถบันทึก Bio, Social Links และ Gallery ได้",
                 )
-                const rawDbNow = Array.isArray(nowResult)
-                    ? nowResult[0]?.db_now
-                    : (nowResult as { rows?: Array<{ db_now?: string | Date }> })?.rows?.[0]?.db_now
-                const dbNow = rawDbNow ? new Date(rawDbNow) : new Date()
+            }
 
-                const isChangingExistingId = Boolean(
-                    existing?.foodfanId &&
-                    existing.foodfanId !== normalizedFoodfanId,
+            oldFoodfanIdToRevalidate = dbFoodfanId
+
+            // ใช้เวลาปัจจุบันจาก PostgreSQL Server เท่านั้น
+            const nowResult = await tx.execute<{ db_now: string | Date }>(
+                sql`SELECT now() AS db_now`,
+            )
+            const rawDbNow = Array.isArray(nowResult)
+                ? nowResult[0]?.db_now
+                : (nowResult as { rows?: Array<{ db_now?: string | Date }> })?.rows?.[0]?.db_now
+            const dbNow = rawDbNow ? new Date(rawDbNow) : new Date()
+
+            const targetFoodfanId = submittedNormalizedFoodfanId ?? dbFoodfanId
+            const isChangingExistingId = dbFoodfanId !== targetFoodfanId
+
+            if (isChangingExistingId) {
+                const cooldown = getFoodfanIdCooldownStatus(
+                    dbFoodfanId,
+                    existing.foodfanIdChangedAt,
+                    dbNow,
                 )
-                const isSettingFirstId = Boolean(!existing?.foodfanId)
-
-                if (isChangingExistingId && existing) {
-                    const cooldown = getFoodfanIdCooldownStatus(
-                        existing.foodfanId,
-                        existing.foodfanIdChangedAt,
-                        dbNow,
+                if (!cooldown.canChange && cooldown.nextChangeAt) {
+                    const formattedDate = formatBangkokDateTime(cooldown.nextChangeAt, 'th')
+                    throw new Error(
+                        `คุณสามารถเปลี่ยน Foodfan ID ได้อีกครั้งในวันที่ ${formattedDate} น. (เหลืออีก ${cooldown.remainingDays} วัน)`,
                     )
-                    if (!cooldown.canChange && cooldown.nextChangeAt) {
-                        const formattedDate = formatBangkokDateTime(cooldown.nextChangeAt, 'th')
-                        throw new Error(
-                            `คุณสามารถเปลี่ยน Foodfan ID ได้อีกครั้งในวันที่ ${formattedDate} น. (เหลืออีก ${cooldown.remainingDays} วัน)`,
-                        )
-                    }
                 }
 
                 const [duplicate] = await tx
@@ -331,7 +378,7 @@ export async function updateProfile(formData: FormData) {
                     .from(userProfiles)
                     .where(
                         and(
-                            sql`lower(${userProfiles.foodfanId}) = ${normalizedFoodfanId}`,
+                            sql`lower(${userProfiles.foodfanId}) = ${targetFoodfanId}`,
                             ne(userProfiles.userId, user.id),
                         ),
                     )
@@ -340,54 +387,89 @@ export async function updateProfile(formData: FormData) {
                 if (duplicate) {
                     throw new Error("Foodfan ID นี้ถูกใช้งานแล้ว กรุณาเลือก ID อื่น")
                 }
-
-                if (!existing) {
-                    await tx.insert(userProfiles).values({
-                        userId: user.id,
-                        foodfanId: normalizedFoodfanId,
-                        foodfanIdChangedAt: sql`now()`,
-                        updatedAt: sql`now()`,
-                    })
-                } else {
-                    await tx
-                        .update(userProfiles)
-                        .set({
-                            foodfanId: normalizedFoodfanId,
-                            ...(isSettingFirstId || isChangingExistingId
-                                ? { foodfanIdChangedAt: sql`now()` }
-                                : {}),
-                            updatedAt: sql`now()`,
-                        })
-                        .where(eq(userProfiles.userId, user.id))
-                }
-
-                newFoodfanIdToRevalidate = normalizedFoodfanId
-            })
-        } catch (err: unknown) {
-            const pgCode =
-                typeof err === 'object' && err !== null && 'code' in err
-                    ? String((err as { code?: unknown }).code)
-                    : ''
-            if (pgCode === '23505') {
-                return { error: "Foodfan ID นี้ถูกใช้งานแล้ว กรุณาเลือก ID อื่น" }
             }
-            const message =
-                err instanceof Error ? err.message : "ไม่สามารถบันทึก Foodfan ID ได้"
-            return { error: message }
+
+            // อัปเดต Extended Profile (ห้ามสร้าง Foodfan ID ใหม่ในขั้นตอนนี้)
+            await tx
+                .update(userProfiles)
+                .set({
+                    foodfanId: targetFoodfanId,
+                    ...(isChangingExistingId ? { foodfanIdChangedAt: sql`now()` } : {}),
+                    bio: bioCheck.value,
+                    facebookUrl: fbCheck.value,
+                    instagramUrl: igCheck.value,
+                    tiktokUrl: ttCheck.value,
+                    updatedAt: sql`now()`,
+                })
+                .where(eq(userProfiles.userId, user.id))
+
+            // เก็บ Path รูปภาพเดิมที่ถูกนำออกเพื่อไปลบออกจาก Storage หลัง Commit
+            const existingPhotos = await tx
+                .select({ imageUrl: userProfilePhotos.imageUrl })
+                .from(userProfilePhotos)
+                .where(eq(userProfilePhotos.userId, user.id))
+
+            const nextPhotoSet = new Set(parsedPhotos)
+            removedStoragePaths = existingPhotos
+                .filter((row) => !nextPhotoSet.has(row.imageUrl))
+                .map((row) =>
+                    parseOwnedProfilePhotoStoragePath(
+                        row.imageUrl,
+                        user.id,
+                        supabaseBaseUrl,
+                    ),
+                )
+                .filter((storagePath): storagePath is string => Boolean(storagePath))
+
+            await tx
+                .delete(userProfilePhotos)
+                .where(eq(userProfilePhotos.userId, user.id))
+
+            if (parsedPhotos.length > 0) {
+                await tx.insert(userProfilePhotos).values(
+                    parsedPhotos.map((imageUrl, idx) => ({
+                        userId: user.id,
+                        imageUrl,
+                        sortOrder: idx,
+                    })),
+                )
+            }
+
+            newFoodfanIdToRevalidate = targetFoodfanId
+        })
+    } catch (err: unknown) {
+        const pgCode =
+            typeof err === 'object' && err !== null && 'code' in err
+                ? String((err as { code?: unknown }).code)
+                : ''
+        if (pgCode === '23505') {
+            return { error: "Foodfan ID นี้ถูกใช้งานแล้ว กรุณาเลือก ID อื่น" }
         }
+        const message =
+            err instanceof Error ? err.message : "ไม่สามารถบันทึกข้อมูลโปรไฟล์ได้"
+        return { error: message }
     }
 
-    const { error } = await supabase
-        .from('users')
-        .update({
-            name,
-            avatar_url: avatar_url || null,
+    // อัปเดตข้อมูลพื้นฐานในตาราง users หากมีการส่งเข้ามา
+    if (hasNameField || hasAvatarField) {
+        const updateUserPayload: Record<string, unknown> = {
             is_profile_customized: true, // 🔒 ล็อค Profile ทันที! ป้องกัน Google ทับ
-            updated_at: new Date().toISOString()
-        })
-        .eq('id', user.id)
+            updated_at: new Date().toISOString(),
+        }
+        if (hasNameField) {
+            updateUserPayload.name = validatedName
+        }
+        if (hasAvatarField) {
+            updateUserPayload.avatar_url = avatarUrl || null
+        }
 
-    if (error) return { error: error.message }
+        const { error } = await supabase
+            .from('users')
+            .update(updateUserPayload)
+            .eq('id', user.id)
+
+        if (error) return { error: error.message }
+    }
 
     // ลบไฟล์รูปที่ผู้ใช้นำออกจาก Storage หลัง Database บันทึกสำเร็จแล้ว (Best-effort)
     if (removedStoragePaths.length > 0) {
@@ -403,11 +485,14 @@ export async function updateProfile(formData: FormData) {
     revalidatePath('/profile')
     revalidatePath('/profile/setup')
     if (oldFoodfanIdToRevalidate) {
-        revalidatePath(`/profile/${oldFoodfanIdToRevalidate}`)
+        revalidatePath(`/profile/${encodeURIComponent(oldFoodfanIdToRevalidate)}`)
     }
     if (newFoodfanIdToRevalidate && newFoodfanIdToRevalidate !== oldFoodfanIdToRevalidate) {
-        revalidatePath(`/profile/${newFoodfanIdToRevalidate}`)
+        revalidatePath(`/profile/${encodeURIComponent(newFoodfanIdToRevalidate)}`)
     }
 
-    return { success: true }
+    return {
+        success: true,
+        foodfanId: newFoodfanIdToRevalidate,
+    }
 }

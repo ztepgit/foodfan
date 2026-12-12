@@ -42,6 +42,8 @@ interface ExtendedProfileFieldsProps {
   foodfanIdChangedAt: string | null;
   foodfanIdInput: string;
   onFoodfanIdChange: (value: string) => void;
+  onCreateFoodfanId?: () => Promise<void> | void;
+  isCreatingFoodfanId?: boolean;
   bio: string;
   onBioChange: (value: string) => void;
   facebookUrl: string;
@@ -61,6 +63,8 @@ export function ExtendedProfileFields({
   foodfanIdChangedAt,
   foodfanIdInput,
   onFoodfanIdChange,
+  onCreateFoodfanId,
+  isCreatingFoodfanId = false,
   bio,
   onBioChange,
   facebookUrl,
@@ -81,6 +85,12 @@ export function ExtendedProfileFields({
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
   );
+
+  // ใช้ค่า currentFoodfanId ที่บันทึกสำเร็จแล้วจากฐานข้อมูลเป็นตัวควบคุมการปลดล็อกเท่านั้น
+  const hasPersistedFoodfanId = Boolean(
+    currentFoodfanId && currentFoodfanId.trim().length > 0,
+  );
+  const isExtendedLocked = !hasPersistedFoodfanId;
 
   const cooldown = getFoodfanIdCooldownStatus(
     currentFoodfanId,
@@ -106,6 +116,16 @@ export function ExtendedProfileFields({
     tiktokUrl.trim().length > 0 ? validateSocialUrl(tiktokUrl, "tiktok") : null;
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isExtendedLocked) {
+      toast({
+        title:
+          "กรุณาสร้าง Foodfan ID ก่อน จึงจะสามารถเพิ่ม Bio, Social Links และรูปภาพใน Gallery ได้",
+        variant: "destructive",
+      });
+      e.target.value = "";
+      return;
+    }
+
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
 
@@ -200,10 +220,12 @@ export function ExtendedProfileFields({
   };
 
   const handleRemovePhoto = (index: number) => {
+    if (isExtendedLocked) return;
     onPhotosChange(photos.filter((_, idx) => idx !== index));
   };
 
   const handleMovePhoto = (index: number, direction: -1 | 1) => {
+    if (isExtendedLocked) return;
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= photos.length) return;
     const next = [...photos];
@@ -245,25 +267,50 @@ export function ExtendedProfileFields({
           ) : (
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              <span>สร้างID เพื่อใช้งานโปรไฟล์สาธารณะของคุณ</span>
+              <span>สร้าง Foodfan ID เพื่อใช้งานโปรไฟล์สาธารณะของคุณ</span>
             </span>
           )}
         </div>
 
-        <div className="relative flex items-center">
-          <span className="absolute left-3.5 text-muted-foreground font-semibold select-none">
-            @
-          </span>
-          <Input
-            id="foodfan-id-input"
-            value={foodfanIdInput}
-            onChange={(e) => onFoodfanIdChange(e.target.value)}
-            placeholder="boyza123"
-            maxLength={FOODFAN_ID_MAX_LENGTH}
-            disabled={disabled || isIdLocked}
-            autoComplete="off"
-            className="h-11 pl-8 font-mono text-base focus-visible:ring-orange-500"
-          />
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex items-center flex-1">
+            <span className="absolute left-3.5 text-muted-foreground font-semibold select-none">
+              @
+            </span>
+            <Input
+              id="foodfan-id-input"
+              value={foodfanIdInput}
+              onChange={(e) => onFoodfanIdChange(e.target.value)}
+              placeholder="boyza123"
+              maxLength={FOODFAN_ID_MAX_LENGTH}
+              disabled={disabled || isIdLocked || isCreatingFoodfanId}
+              autoComplete="off"
+              className="h-11 pl-8 font-mono text-base focus-visible:ring-orange-500"
+            />
+          </div>
+
+          {!hasPersistedFoodfanId && onCreateFoodfanId && (
+            <Button
+              type="button"
+              onClick={onCreateFoodfanId}
+              disabled={
+                disabled ||
+                isCreatingFoodfanId ||
+                trimmedId.length === 0 ||
+                Boolean(idValidation && !idValidation.valid)
+              }
+              className="h-11 px-5 bg-orange-500 hover:bg-orange-600 text-white font-semibold shrink-0"
+            >
+              {isCreatingFoodfanId ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  กำลังสร้าง ID...
+                </>
+              ) : (
+                "สร้าง Foodfan ID"
+              )}
+            </Button>
+          )}
         </div>
 
         {!isIdLocked && idValidation && !idValidation.valid && (
@@ -292,6 +339,19 @@ export function ExtendedProfileFields({
         )}
       </div>
 
+      {isExtendedLocked && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3.5 py-3 text-xs font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+          <span>
+            กรุณาสร้าง Foodfan ID ก่อน จึงจะสามารถเพิ่ม Bio, Social Links
+            และรูปภาพใน Gallery ได้
+          </span>
+        </div>
+      )}
+
       {/* 2. Bio */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -309,7 +369,7 @@ export function ExtendedProfileFields({
           placeholder={t("profile.bioPlaceholder")}
           maxLength={MAX_PROFILE_BIO_LENGTH}
           rows={3}
-          disabled={disabled}
+          disabled={disabled || isExtendedLocked}
           className="resize-none focus-visible:ring-orange-500"
         />
       </div>
@@ -334,7 +394,7 @@ export function ExtendedProfileFields({
               value={facebookUrl}
               onChange={(e) => onFacebookUrlChange(e.target.value)}
               placeholder="https://www.facebook.com/username"
-              disabled={disabled}
+              disabled={disabled || isExtendedLocked}
               className="h-10 text-sm focus-visible:ring-orange-500"
             />
             {fbValidation && !fbValidation.valid && (
@@ -357,7 +417,7 @@ export function ExtendedProfileFields({
               value={instagramUrl}
               onChange={(e) => onInstagramUrlChange(e.target.value)}
               placeholder="https://www.instagram.com/username"
-              disabled={disabled}
+              disabled={disabled || isExtendedLocked}
               className="h-10 text-sm focus-visible:ring-orange-500"
             />
             {igValidation && !igValidation.valid && (
@@ -380,7 +440,7 @@ export function ExtendedProfileFields({
               value={tiktokUrl}
               onChange={(e) => onTiktokUrlChange(e.target.value)}
               placeholder="https://www.tiktok.com/@username"
-              disabled={disabled}
+              disabled={disabled || isExtendedLocked}
               className="h-10 text-sm focus-visible:ring-orange-500"
             />
             {ttValidation && !ttValidation.valid && (
@@ -402,7 +462,12 @@ export function ExtendedProfileFields({
           {photos.length < MAX_PROFILE_PHOTOS && (
             <Label
               htmlFor="extended-photos-upload"
-              className="cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-orange-100 hover:bg-orange-200 text-orange-700 border border-orange-200 transition-colors"
+              aria-disabled={disabled || isUploadingPhotos || isExtendedLocked}
+              className={
+                disabled || isUploadingPhotos || isExtendedLocked
+                  ? "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-muted text-muted-foreground border border-border opacity-60 cursor-not-allowed pointer-events-none"
+                  : "cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-orange-100 hover:bg-orange-200 text-orange-700 border border-orange-200 transition-colors"
+              }
             >
               {isUploadingPhotos ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -417,7 +482,7 @@ export function ExtendedProfileFields({
                 multiple
                 className="hidden"
                 onChange={handlePhotoUpload}
-                disabled={disabled || isUploadingPhotos}
+                disabled={disabled || isUploadingPhotos || isExtendedLocked}
               />
             </Label>
           )}
@@ -443,7 +508,7 @@ export function ExtendedProfileFields({
                       type="button"
                       size="icon"
                       variant="ghost"
-                      disabled={disabled || idx === 0}
+                      disabled={disabled || isExtendedLocked || idx === 0}
                       onClick={() => handleMovePhoto(idx, -1)}
                       className="h-6 w-6 text-white hover:bg-white/20"
                       aria-label="Move left"
@@ -454,7 +519,11 @@ export function ExtendedProfileFields({
                       type="button"
                       size="icon"
                       variant="ghost"
-                      disabled={disabled || idx === photos.length - 1}
+                      disabled={
+                        disabled ||
+                        isExtendedLocked ||
+                        idx === photos.length - 1
+                      }
                       onClick={() => handleMovePhoto(idx, 1)}
                       className="h-6 w-6 text-white hover:bg-white/20"
                       aria-label="Move right"
@@ -467,7 +536,7 @@ export function ExtendedProfileFields({
                     type="button"
                     size="icon"
                     variant="ghost"
-                    disabled={disabled}
+                    disabled={disabled || isExtendedLocked}
                     onClick={() => handleRemovePhoto(idx)}
                     className="h-6 w-6 text-red-300 hover:text-red-200 hover:bg-red-500/30"
                     aria-label="Remove photo"
