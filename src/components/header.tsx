@@ -5,6 +5,7 @@ import { useState } from "react";
 import { UtensilsCrossed, LogIn, LogOut, User, Settings2, Dices, PenTool, Check, Heart, Loader2 } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { HallOfFameSheet } from "@/src/components/hall-of-fame-sheet";
+import { FriendSearchSheet } from "@/src/components/chat/FriendSearchSheet";
 import { MessageInboxSheet } from "@/src/components/chat/MessageInboxSheet";
 import { LanguageSwitcher } from "@/src/components/language-switcher";
 import { useI18n } from "@/src/i18n/context";
@@ -73,6 +74,7 @@ export function Header({ donators }: HeaderProps) {
       <nav className="flex items-center gap-1 sm:gap-2">
         <LanguageSwitcher />
         <HallOfFameSheet donators={donators} />
+        <FriendSearchSheet />
         <MessageInboxSheet />
 
         <Button

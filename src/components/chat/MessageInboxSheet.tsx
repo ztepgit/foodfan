@@ -13,7 +13,15 @@ import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { Badge } from "@/src/components/ui/badge";
-import { MessageSquare, AlertCircle, X, Search, Loader2 } from "lucide-react";
+import {
+  MessageSquare,
+  AlertCircle,
+  X,
+  Search,
+  Loader2,
+  User,
+  AtSign,
+} from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import { useAuth } from "@/src/providers/auth-provider";
 import {
@@ -27,6 +35,13 @@ import {
   normalizeFoodfanIdSearch,
 } from "@/lib/validations/foodfan-id";
 import type { UserSearchResultItem } from "@/src/app/api/users/search/route";
+
+export type FriendSearchType = "name" | "id";
+
+interface SubmittedFriendSearch {
+  query: string;
+  type: FriendSearchType;
+}
 
 function formatConversationTime(
   isoString: string | null,
@@ -62,7 +77,10 @@ export function MessageInboxSheet() {
   const { openChatWith, activeRoom, closeChat } = useChat();
 
   const [isOpen, setIsOpen] = useState(false);
+  const [searchType, setSearchType] = useState<FriendSearchType>("name");
   const [searchQuery, setSearchQuery] = useState("");
+  const [submittedSearch, setSubmittedSearch] =
+    useState<SubmittedFriendSearch | null>(null);
   const [searchResults, setSearchResults] = useState<UserSearchResultItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
@@ -82,16 +100,26 @@ export function MessageInboxSheet() {
     [conversations],
   );
 
-  const trimmedSearch = searchQuery.trim();
-  const normalizedSearch = useMemo(
-    () => normalizeFoodfanIdSearch(searchQuery),
-    [searchQuery],
+  const isSearchMode = Boolean(
+    submittedSearch && submittedSearch.query.length > 0,
   );
-  const isSearchMode = trimmedSearch.length > 0;
-  const isSearchQueryValid = isValidFoodfanIdSearchQuery(normalizedSearch);
+
+  const isSubmittedQueryTooShort = Boolean(
+    submittedSearch &&
+      submittedSearch.query.length < FOODFAN_SEARCH_MIN_LENGTH,
+  );
+
+  const isSubmittedQueryValid = useMemo(() => {
+    if (!submittedSearch) return false;
+    if (submittedSearch.query.length < FOODFAN_SEARCH_MIN_LENGTH) return false;
+    if (submittedSearch.type === "id") {
+      return isValidFoodfanIdSearchQuery(submittedSearch.query);
+    }
+    return true;
+  }, [submittedSearch]);
 
   useEffect(() => {
-    if (!user || !isSearchMode || !isSearchQueryValid) {
+    if (!user || !submittedSearch || !isSubmittedQueryValid) {
       setSearchResults([]);
       setIsSearching(false);
       setSearchError(false);
@@ -102,12 +130,15 @@ export function MessageInboxSheet() {
     setIsSearching(true);
     setSearchError(false);
 
-    const timer = window.setTimeout(async () => {
+    const fetchSearchResults = async () => {
       try {
-        const res = await fetch(
-          `/api/users/search?q=${encodeURIComponent(normalizedSearch)}`,
-          { signal: controller.signal },
-        );
+        const params = new URLSearchParams({
+          q: submittedSearch.query,
+          type: submittedSearch.type,
+        });
+        const res = await fetch(`/api/users/search?${params.toString()}`, {
+          signal: controller.signal,
+        });
         if (!res.ok) {
           throw new Error("Search failed");
         }
@@ -122,19 +153,56 @@ export function MessageInboxSheet() {
         setSearchError(true);
         setIsSearching(false);
       }
-    }, 350);
+    };
+
+    void fetchSearchResults();
 
     return () => {
-      window.clearTimeout(timer);
       controller.abort();
     };
-  }, [user, isSearchMode, isSearchQueryValid, normalizedSearch, searchRetryNonce]);
+  }, [user, submittedSearch, isSubmittedQueryValid, searchRetryNonce]);
+
+  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    const trimmed = searchQuery.trim();
+    const normalized =
+      searchType === "id" ? normalizeFoodfanIdSearch(trimmed) : trimmed;
+
+    if (!normalized) {
+      setSubmittedSearch(null);
+      return;
+    }
+
+    setSubmittedSearch({
+      query: normalized,
+      type: searchType,
+    });
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
+    setSubmittedSearch(null);
+    setSearchResults([]);
+    setSearchError(false);
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open);
+    if (!open) {
+      setSearchQuery("");
+      setSearchType("name");
+      setSubmittedSearch(null);
+      setSearchResults([]);
+      setSearchError(false);
+    }
+  };
 
   // วางเงื่อนไข return null หลัง Hooks ทั้งหมดเสมอ
   if (!user) return null;
 
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+    <Sheet open={isOpen} onOpenChange={handleOpenChange}>
       <SheetTrigger asChild>
         <Button
           variant="outline"
@@ -167,36 +235,111 @@ export function MessageInboxSheet() {
             )}
           </SheetTitle>
 
-          {/* Search People by Foodfan ID */}
-          <div className="relative">
-            <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <Input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t("inbox.searchPlaceholder")}
-              aria-label={t("inbox.searchPlaceholder")}
-              autoComplete="off"
-              className="pl-9 pr-8 h-9 text-sm bg-muted/50"
-            />
-            {isSearchMode && (
+          {/* ปุ่มเลือกประเภทการค้นหาเพื่อน */}
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={searchType === "name" ? "default" : "outline"}
+              onClick={() => setSearchType("name")}
+              className="gap-1.5 font-medium"
+            >
+              <User className="h-3.5 w-3.5" />
+              ค้นหาด้วยชื่อ
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={searchType === "id" ? "default" : "outline"}
+              onClick={() => setSearchType("id")}
+              className="gap-1.5 font-medium"
+            >
+              <AtSign className="h-3.5 w-3.5" />
+              ค้นหาด้วย ID
+            </Button>
+          </div>
+
+          {/* ฟอร์มค้นหาเพื่อน: ต้องกด Submit จึงจะค้นหา */}
+          <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+            <div className="relative flex-1">
+              {searchType === "id" ? (
+                <AtSign className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              ) : (
+                <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              )}
+              <Input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  searchType === "id"
+                    ? "กรอก Foodfan ID เช่น boyza123"
+                    : "กรอกชื่อที่ต้องการค้นหา..."
+                }
+                aria-label={
+                  searchType === "id"
+                    ? "ค้นหาด้วย Foodfan ID"
+                    : "ค้นหาด้วยชื่อ"
+                }
+                autoComplete="off"
+                className={`pl-9 h-9 text-sm bg-muted/50 ${
+                  searchQuery || isSearchMode ? "pr-8" : ""
+                }`}
+              />
+              {(searchQuery || isSearchMode) && (
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  aria-label={t("inbox.clearSearch")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isSearching}
+              className="h-9 shrink-0 gap-1.5 font-semibold"
+            >
+              {isSearching ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Search className="h-3.5 w-3.5" />
+              )}
+              ค้นหา
+            </Button>
+          </form>
+
+          {/* แถบสถานะเมื่อกำลังแสดงผลการค้นหา */}
+          {isSearchMode && submittedSearch && (
+            <div className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground">
+              <span className="truncate">
+                ค้นหาด้วย{submittedSearch.type === "id" ? " ID" : "ชื่อ"}:{" "}
+                <strong className="text-foreground">
+                  {submittedSearch.type === "id"
+                    ? `@${submittedSearch.query}`
+                    : submittedSearch.query}
+                </strong>
+              </span>
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label={t("inbox.clearSearch")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                onClick={handleClearSearch}
+                className="shrink-0 ml-2 font-medium text-primary hover:underline"
               >
-                <X className="h-3.5 w-3.5" />
+                กลับหน้ารายการแชท
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </SheetHeader>
 
         <ScrollArea className="flex-1">
           <div className="p-3 space-y-1">
             {isSearchMode ? (
               <>
-                {normalizedSearch.length < FOODFAN_SEARCH_MIN_LENGTH && (
+                {isSubmittedQueryTooShort && (
                   <div className="py-10 px-4 text-center text-xs text-muted-foreground">
                     {t("inbox.searchMinChars").replace(
                       "{min}",
@@ -205,27 +348,26 @@ export function MessageInboxSheet() {
                   </div>
                 )}
 
-                {normalizedSearch.length >= FOODFAN_SEARCH_MIN_LENGTH &&
-                  !isSearchQueryValid && (
-                    <div className="py-12 px-4 flex flex-col items-center justify-center text-center text-muted-foreground gap-1.5">
-                      <Search className="h-8 w-8 opacity-40 mb-1" />
-                      <p className="text-sm font-medium text-foreground">
-                        {t("inbox.searchEmpty")}
-                      </p>
-                      <p className="text-xs max-w-[260px]">
-                        {t("inbox.searchEmptyHint")}
-                      </p>
-                    </div>
-                  )}
+                {!isSubmittedQueryTooShort && !isSubmittedQueryValid && (
+                  <div className="py-12 px-4 flex flex-col items-center justify-center text-center text-muted-foreground gap-1.5">
+                    <Search className="h-8 w-8 opacity-40 mb-1" />
+                    <p className="text-sm font-medium text-foreground">
+                      {t("inbox.searchEmpty")}
+                    </p>
+                    <p className="text-xs max-w-[260px]">
+                      {t("inbox.searchEmptyHint")}
+                    </p>
+                  </div>
+                )}
 
-                {isSearchQueryValid && isSearching && (
+                {isSubmittedQueryValid && isSearching && (
                   <div className="py-10 flex flex-col items-center justify-center text-muted-foreground gap-2">
                     <Loader2 className="h-5 w-5 animate-spin text-primary" />
                     <p className="text-xs">{t("inbox.searching")}</p>
                   </div>
                 )}
 
-                {isSearchQueryValid && !isSearching && searchError && (
+                {isSubmittedQueryValid && !isSearching && searchError && (
                   <div className="py-10 px-4 flex flex-col items-center justify-center text-center gap-2.5 text-destructive">
                     <AlertCircle className="h-7 w-7 opacity-80" />
                     <p className="text-sm font-medium">
@@ -241,7 +383,7 @@ export function MessageInboxSheet() {
                   </div>
                 )}
 
-                {isSearchQueryValid &&
+                {isSubmittedQueryValid &&
                   !isSearching &&
                   !searchError &&
                   searchResults.length === 0 && (
@@ -256,7 +398,7 @@ export function MessageInboxSheet() {
                     </div>
                   )}
 
-                {isSearchQueryValid &&
+                {isSubmittedQueryValid &&
                   !isSearching &&
                   !searchError &&
                   searchResults.map((person) => (
@@ -265,7 +407,7 @@ export function MessageInboxSheet() {
                       type="button"
                       onClick={async () => {
                         setIsOpen(false);
-                        setSearchQuery("");
+                        handleClearSearch();
                         await openChatWith(
                           person.userId,
                           person.displayName,
@@ -293,9 +435,11 @@ export function MessageInboxSheet() {
                         <p className="truncate text-sm font-semibold text-foreground">
                           {person.displayName}
                         </p>
-                        <p className="truncate text-xs font-mono text-orange-600 dark:text-orange-400">
-                          @{person.foodfanId}
-                        </p>
+                        {person.foodfanId && (
+                          <p className="truncate text-xs font-mono text-orange-600 dark:text-orange-400">
+                            @{person.foodfanId}
+                          </p>
+                        )}
                       </div>
                     </button>
                   ))}

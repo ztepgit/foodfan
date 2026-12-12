@@ -9,9 +9,9 @@ import React, {
   useState,
   useCallback,
 } from "react";
+import { useRouter } from "next/navigation";
 import { io, Socket } from "socket.io-client";
 import { useAuth } from "@/src/providers/auth-provider";
-// 🌟 นำเข้า QueryClient และ Hook ที่เกี่ยวกับ DM
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useOpenDmRoom,
@@ -19,6 +19,15 @@ import {
   type ChatMessage,
   type ConversationItem,
 } from "@/hooks/use-chat-queries";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/src/components/ui/dialog";
+import { Button } from "@/src/components/ui/button";
+import { LogIn, MessageSquare } from "lucide-react";
 
 export type ActiveRoom = {
   id: string;
@@ -37,11 +46,16 @@ interface IncomingMessagePayload {
   createdAt?: string | Date;
 }
 
+interface LoginPromptPartner {
+  name: string;
+  avatar: string | null;
+}
+
 interface ChatContextType {
   isChatOpen: boolean;
   activeRoom: ActiveRoom | null;
   currentUserId: string | null;
-  isOpeningRoom: boolean; // 🌟 เพิ่ม Loading State ตอนสร้างห้อง
+  isOpeningRoom: boolean;
   openChatWith: (
     partnerId: string,
     partnerName: string,
@@ -79,11 +93,14 @@ function mergeUniqueMessage(
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { supabase } = useAuth();
+  const router = useRouter();
 
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [activeRoom, setActiveRoom] = useState<ActiveRoom | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isOpeningRoom, setIsOpeningRoom] = useState(false);
+  const [loginPromptPartner, setLoginPromptPartner] =
+    useState<LoginPromptPartner | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
   const currentTokenRef = useRef<string | null>(null);
@@ -93,7 +110,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const openingRoomRef = useRef(false);
   const processedInboxMsgIdsRef = useRef<Set<string>>(new Set());
 
-  // 🌟 ใช้งาน QueryClient และ Mutation
   const queryClient = useQueryClient();
   const { mutateAsync: openDmRoom } = useOpenDmRoom();
   const { mutate: markRoomAsReadMutate } = useMarkRoomAsRead();
@@ -243,7 +259,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }
       });
 
-      // 🌟 รับข้อความใหม่ผ่าน Socket แล้วยัดลง Cache ของ TanStack Query ทันที
+      // รับข้อความใหม่ผ่าน Socket แล้วยัดลง Cache ของ TanStack Query ทันที
       socket.on("new_message", (message: ChatMessage & { roomId: string }) => {
         if (!message?.id || !message?.roomId) return;
 
@@ -273,12 +289,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         });
       });
 
-      // 🌟 รับ Incoming Notification ผ่าน Personal Room เมื่อมีคนทักเข้ามา
+      // รับ Incoming Notification ผ่าน Personal Room เมื่อมีคนทักเข้ามา
       socket.on("incoming_message", (payload: IncomingMessagePayload) => {
         const myUserId = currentUserIdRef.current;
         if (!myUserId) return;
 
-        // ตรวจสอบความถูกต้องของ Payload และยืนยันว่าผู้รับคือ User ปัจจุบัน
         if (
           !payload?.id ||
           !payload?.roomId ||
@@ -376,7 +391,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           isIncomingEvent: true,
         });
       });
-      // 🌟 รับแจ้งเตือนเมื่อคู่สนทนาเปิดอ่านข้อความในห้อง DM
+
+      // รับแจ้งเตือนเมื่อคู่สนทนาเปิดอ่านข้อความในห้อง DM
       socket.on(
         "room_read",
         (payload: { roomId: string; readerId: string; lastReadAt: string }) => {
@@ -417,7 +433,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           data: { session },
         } = await supabase.auth.getSession();
         if (!session?.user?.id || !session.access_token) {
-          alert("Please log in to chat.");
+          setLoginPromptPartner({
+            name: partnerName?.trim() || "เพื่อนสมาชิก",
+            avatar: partnerAvatar ?? null,
+          });
           return false;
         }
 
@@ -467,7 +486,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         // ผ่าน Auth แล้ว ค่อยเปิดหน้าต่างแชท
         updateChatOpen(true);
 
-        // 🌟 ใช้ TanStack Mutation สำหรับการสร้าง/เปิดห้อง
         const room = await openDmRoom(partnerId);
         if (!room?.id) {
           throw new Error("Missing room id");
@@ -482,7 +500,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         activeRoomRef.current = nextRoom;
         setActiveRoom(nextRoom);
 
-        // Join Room ผ่าน Socket (ถ้ายังไม่ connected จะไป join ใน event 'connect')
         if (socketRef.current?.connected) {
           socketRef.current.emit("join_room", room.id);
         }
@@ -519,7 +536,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     const prevRoom = activeRoomRef.current;
     activeRoomRef.current = null;
     setActiveRoom(null);
-    // แจ้ง Socket ให้ออกจากห้อง (Optional แต่แนะนำเพื่อลด Overhead ของเซิร์ฟเวอร์)
     if (socketRef.current && prevRoom) {
       socketRef.current.emit("leave_room", prevRoom.id);
     }
@@ -541,7 +557,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     (content: string) => {
       if (!content.trim() || !activeRoom || !socketRef.current) return;
 
-      // ยิงข้อความไป Backend, Cache จะถูกอัปเดตอัตโนมัติเมื่อรับ Event 'new_message' กลับมา
       socketRef.current.emit("send_message", {
         roomId: activeRoom.id,
         content,
@@ -549,6 +564,19 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     },
     [activeRoom],
   );
+
+  const handleGoToLogin = () => {
+    setLoginPromptPartner(null);
+    const currentPath =
+      typeof window !== "undefined"
+        ? `${window.location.pathname}${window.location.search}`
+        : "/";
+    const loginUrl =
+      currentPath && currentPath !== "/" && !currentPath.startsWith("/login")
+        ? `/login?next=${encodeURIComponent(currentPath)}`
+        : "/login";
+    router.push(loginUrl);
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -566,6 +594,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (!mounted) return;
 
       if (session?.access_token && session.user?.id) {
+        setLoginPromptPartner(null);
         if (
           ["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED"].includes(event)
         ) {
@@ -611,6 +640,69 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
+
+      {/* Pop-up แจ้งเตือนให้เข้าสู่ระบบก่อนเริ่มแชท */}
+      <Dialog
+        open={Boolean(loginPromptPartner)}
+        onOpenChange={(open) => {
+          if (!open) setLoginPromptPartner(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md rounded-2xl p-0 overflow-hidden border-border/60 shadow-2xl">
+          <div className="h-1.5 w-full bg-gradient-to-r from-orange-400 via-primary to-amber-500" />
+
+          <div className="p-6 text-center">
+            <DialogHeader className="flex flex-col items-center space-y-3">
+              <div className="relative mx-auto">
+                {loginPromptPartner?.avatar ? (
+                  <div className="h-16 w-16 rounded-full overflow-hidden border-2 border-primary/30 shadow-md bg-muted">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={loginPromptPartner.avatar}
+                      alt={loginPromptPartner.name}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400 shadow-inner">
+                    <MessageSquare className="h-8 w-8" />
+                  </div>
+                )}
+              </div>
+
+              <DialogTitle className="text-xl font-bold text-foreground">
+                เข้าสู่ระบบเพื่อเริ่มแชท
+              </DialogTitle>
+
+              <DialogDescription className="text-sm text-muted-foreground max-w-xs mx-auto leading-relaxed">
+                กรุณาเข้าสู่ระบบบัญชีของคุณก่อนส่งข้อความพูดคุยกับ{" "}
+                <span className="font-semibold text-foreground">
+                  {loginPromptPartner?.name || "เพื่อนสมาชิก"}
+                </span>
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="mt-6 flex flex-col-reverse sm:flex-row gap-2.5 justify-center">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setLoginPromptPartner(null)}
+                className="w-full sm:flex-1 h-11 rounded-xl font-medium"
+              >
+                ไว้ทีหลัง
+              </Button>
+              <Button
+                type="button"
+                onClick={handleGoToLogin}
+                className="w-full sm:flex-1 h-11 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-md gap-2"
+              >
+                <LogIn className="h-4 w-4" />
+                เข้าสู่ระบบ
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </ChatContext.Provider>
   );
 }

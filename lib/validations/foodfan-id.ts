@@ -64,11 +64,11 @@ export type FoodfanIdValidationResult =
     };
 
 /**
- * 1) Normalization สำหรับ Search ใน Inbox เท่านั้น:
- * - รองรับทั้ง boyza123 และ @boyza123
- * - Trim ช่องว่างหัวท้าย
- * - ตัด @ ด้านหน้าออก 1 ตัว (หากมี)
- * - แปลงเป็น lowercase
+- 1) Normalization สำหรับ Search ใน Inbox เท่านั้น:
+- - รองรับทั้ง boyza123 และ @boyza123
+- - Trim ช่องว่างหัวท้าย
+- - ตัด @ ด้านหน้าออก 1 ตัว (หากมี)
+- - แปลงเป็น lowercase
  */
 export function normalizeFoodfanIdSearch(raw: string): string {
   const trimmed = raw.trim();
@@ -89,19 +89,19 @@ export function isValidFoodfanIdSearchQuery(normalized: string): boolean {
 }
 
 /**
- * 2) Normalization สำหรับเปรียบเทียบค่าก่อนบันทึก (ไม่ตัด @ ออก)
+- 2) Normalization สำหรับเปรียบเทียบค่าก่อนบันทึก (ไม่ตัด @ ออก)
  */
 export function normalizeFoodfanIdForSaveComparison(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
 /**
- * 3) Validation + Normalization สำหรับการบันทึก Foodfan ID และเปิดหน้า /profile/[foodfanId]:
- * - ไม่รับเครื่องหมาย @ (Reject ทันทีหากมี @)
- * - ไม่อนุญาตช่องว่าง
- * - ความยาว 4–20 ตัวอักษร
- * - เฉพาะตัวอักษรภาษาอังกฤษ a-z และตัวเลข 0-9 (บันทึกเป็น lowercase)
- * - ตรวจ Reserved Slugs
+- 3) Validation + Normalization สำหรับการบันทึก Foodfan ID และเปิดหน้า /profile/[foodfanId]:
+- - ไม่รับเครื่องหมาย @ (Reject ทันทีหากมี @)
+- - ไม่อนุญาตช่องว่าง
+- - ความยาว 4–20 ตัวอักษร
+- - เฉพาะตัวอักษรภาษาอังกฤษ a-z และตัวเลข 0-9 (บันทึกเป็น lowercase)
+- - ตรวจ Reserved Slugs
  */
 export function validateAndNormalizeFoodfanIdForSave(
   raw: string,
@@ -166,7 +166,7 @@ export function validateAndNormalizeFoodfanIdForSave(
 }
 
 /**
- * Compatibility wrapper สำหรับไฟล์เดิมที่เรียกใช้ชื่อ validateAndNormalizeFoodfanId
+- Compatibility wrapper สำหรับไฟล์เดิมที่เรียกใช้ชื่อ validateAndNormalizeFoodfanId
  */
 export function validateAndNormalizeFoodfanId(
   raw: string,
@@ -185,7 +185,7 @@ export function isReservedFoodfanId(id: string): boolean {
 }
 
 /**
- * คำนวณสิทธิ์การเปลี่ยน Foodfan ID (Cooldown 30 วัน)
+- คำนวณสิทธิ์การเปลี่ยน Foodfan ID (Cooldown 30 วัน)
  */
 export function getFoodfanIdCooldownStatus(
   currentFoodfanId: string | null | undefined,
@@ -230,7 +230,10 @@ export function getFoodfanIdCooldownStatus(
     };
   }
 
-  const remainingDays = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+  const remainingDays = Math.min(
+    FOODFAN_ID_COOLDOWN_DAYS,
+    Math.max(1, Math.ceil(diffMs / (24 * 60 * 60 * 1000))),
+  );
   return {
     canChange: false,
     nextChangeAt,
@@ -254,7 +257,7 @@ export function formatBangkokDateTime(
 }
 
 /**
- * Validate Bio (อนุญาตค่าว่าง, สูงสุด 300 ตัวอักษร)
+- Validate Bio (อนุญาตค่าว่าง, สูงสุด 300 ตัวอักษร)
  */
 export function validateProfileBio(
   raw: string,
@@ -275,10 +278,10 @@ export function validateProfileBio(
 export type SocialPlatform = "facebook" | "instagram" | "tiktok";
 
 /**
- * Validate Social URL:
- * - ค่าว่างถือว่าไม่มี URL (null)
- * - ต้อง Parse ด้วย URL() ได้จริง และต้องเป็น https:// เท่านั้น
- * - ต้องตรงกับ Domain ของแต่ละ Platform และมี Path โปรไฟล์จริง
+- Validate Social URL:
+- - ค่าว่างถือว่าไม่มี URL (null)
+- - ต้อง Parse ด้วย URL() ได้จริง และต้องเป็น https:// เท่านั้น
+- - ต้องตรงกับ Domain ของแต่ละ Platform และมี Path โปรไฟล์จริง
  */
 export function validateSocialUrl(
   raw: string,
@@ -344,7 +347,7 @@ export function validateSocialUrl(
 }
 
 /**
- * สร้าง Storage Object Path ของรูปโปรไฟล์เพิ่มเติมตามเจ้าของบัญชี
+- สร้าง Storage Object Path ของรูปโปรไฟล์เพิ่มเติมตามเจ้าของบัญชี
  */
 export function buildProfilePhotoStoragePath(
   userId: string,
@@ -355,8 +358,8 @@ export function buildProfilePhotoStoragePath(
 }
 
 /**
- * ตรวจสอบว่า URL รูปภาพอยู่ในโฟลเดอร์ของ userId ที่ล็อกอินอยู่จริงใน Supabase Storage
- * และคืนค่า Storage Object Path (relative to bucket "avatars") หากถูกต้อง
+- ตรวจสอบว่า URL รูปภาพอยู่ในโฟลเดอร์ของ userId ที่ล็อกอินอยู่จริงใน Supabase Storage
+- และคืนค่า Storage Object Path (relative to bucket "avatars") หากถูกต้อง
  */
 export function parseOwnedProfilePhotoStoragePath(
   photoUrl: string,
