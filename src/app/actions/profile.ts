@@ -23,6 +23,30 @@ export interface UpdateProfileResult {
     foodfanId?: string | null
 }
 
+function extractDbErrorInfo(err: unknown): { code: string; message: string } {
+    if (typeof err !== 'object' || err === null) {
+        return { code: '', message: '' }
+    }
+    const errObj = err as {
+        code?: unknown
+        message?: unknown
+        cause?: { code?: unknown; message?: unknown }
+    }
+    const code = String(errObj.code ?? errObj.cause?.code ?? '')
+    const message = [errObj.message, errObj.cause?.message]
+        .filter((m): m is string => typeof m === 'string')
+        .join(' ')
+    return { code, message }
+}
+
+function isUniqueConstraintViolation(err: unknown): boolean {
+    const { code, message } = extractDbErrorInfo(err)
+    return (
+        code === '23505' ||
+        /duplicate key|unique constraint|23505/i.test(message)
+    )
+}
+
 export async function updateProfile(formData: FormData): Promise<UpdateProfileResult> {
     const cookieStore = await cookies()
     const supabase = createServerClient(
@@ -54,7 +78,6 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
     // =========================================================================
     // กรณีที่ 1: has_extended_profile !== "true" ("false" หรือไม่ได้ส่งมา)
     // ใช้สำหรับอัปเดตข้อมูลพื้นฐาน (name, avatar_url) และ/หรือ สร้าง/เปลี่ยน Foodfan ID เท่านั้น
-    // อ่านเฉพาะ foodfan_id (ไม่อ่าน bio, facebook_url, instagram_url, tiktok_url, profile_photos โดยเด็ดขาด)
     // =========================================================================
     if (!hasExtendedProfile) {
         const rawFoodfanId = formData.get('foodfan_id')
@@ -134,13 +157,13 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
                         }
                     }
 
-                    // ตรวจสอบ ID ซ้ำ
+                    // ตรวจสอบ ID ซ้ำ (ไม่สนตัวพิมพ์เล็ก-ใหญ่และช่องว่างหัวท้าย)
                     const [duplicate] = await tx
                         .select({ userId: userProfiles.userId })
                         .from(userProfiles)
                         .where(
                             and(
-                                sql`lower(${userProfiles.foodfanId}) = ${normalizedFoodfanId}`,
+                                sql`lower(btrim(${userProfiles.foodfanId})) = lower(${normalizedFoodfanId})`,
                                 ne(userProfiles.userId, user.id),
                             ),
                         )
@@ -174,11 +197,7 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
                     newFoodfanIdToRevalidate = normalizedFoodfanId
                 })
             } catch (err: unknown) {
-                const pgCode =
-                    typeof err === 'object' && err !== null && 'code' in err
-                        ? String((err as { code?: unknown }).code)
-                        : ''
-                if (pgCode === '23505') {
+                if (isUniqueConstraintViolation(err)) {
                     return { error: "Foodfan ID นี้ถูกใช้งานแล้ว กรุณาเลือก ID อื่น" }
                 }
                 const message =
@@ -190,7 +209,7 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
         // อัปเดตข้อมูลพื้นฐาน (name, avatar_url, is_profile_customized) หากมีการส่งเข้ามา
         if (hasNameField || hasAvatarField) {
             const updateUserPayload: Record<string, unknown> = {
-                is_profile_customized: true, // 🔒 ล็อค Profile ทันที! ป้องกัน Google ทับ
+                is_profile_customized: true,
                 updated_at: new Date().toISOString(),
             }
             if (hasNameField) {
@@ -208,10 +227,8 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
             if (error) return { error: error.message }
         }
 
-        // 🌟 เติม 'layout' เข้าไป เพื่อให้ Avatar บน Header ของเว็บอัปเดตทันที
         revalidatePath('/', 'layout')
         revalidatePath('/profile')
-        revalidatePath('/profile/setup')
         if (oldFoodfanIdToRevalidate) {
             revalidatePath(`/profile/${encodeURIComponent(oldFoodfanIdToRevalidate)}`)
         }
@@ -229,7 +246,6 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
     // กรณีที่ 2: has_extended_profile === "true"
     // บันทึกข้อมูลโปรไฟล์สาธารณะ (Bio, Social Links, Gallery)
     // =========================================================================
-    // 1. Query public.user_profiles ด้วย user.id จาก Authenticated Session ก่อนทุกขั้นตอน
     const [existingProfilePrecheck] = await db
         .select({
             userId: userProfiles.userId,
@@ -240,7 +256,6 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
         .where(eq(userProfiles.userId, user.id))
         .limit(1)
 
-    // 2. หากไม่มี foodfan_id ในฐานข้อมูล ให้หยุดทันทีและคืนค่า error
     const persistedFoodfanId = existingProfilePrecheck?.foodfanId?.trim() ?? ""
     if (!persistedFoodfanId) {
         return {
@@ -248,7 +263,6 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
         }
     }
 
-    // Validate ข้อมูลพื้นฐานหากมีการส่งมาด้วย
     const validatedName = formData.get('name')?.toString().trim() || ""
     const avatarUrl = formData.get('avatar_url')?.toString().trim() || ""
     if (hasNameField && (!validatedName || validatedName.length > 30)) {
@@ -291,7 +305,6 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
         return { error: `อัปโหลดรูปภาพเพิ่มเติมได้สูงสุด ${MAX_PROFILE_PHOTOS} รูป` }
     }
 
-    // ตรวจสอบรูปซ้ำและยืนยัน Ownership (${user.id}/profile-photos/*)
     const supabaseBaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const seenPhotoUrls = new Set<string>()
     for (const photoUrl of parsedPhotos) {
@@ -310,7 +323,6 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
         }
     }
 
-    // ใช้ foodfan_id ที่มีอยู่ในฐานข้อมูลเป็นหลัก (ตรวจสอบเฉพาะกรณีส่ง ID ใหม่มาเปลี่ยน)
     let submittedNormalizedFoodfanId: string | null = null
     if (rawFoodfanId.trim().length > 0) {
         const idValidation = validateAndNormalizeFoodfanIdForSave(rawFoodfanId)
@@ -322,7 +334,6 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
 
     try {
         await db.transaction(async (tx) => {
-            // ล็อกแถวผู้ใช้ในตาราง users ป้องกัน Race Condition
             await tx
                 .select({ id: users.id })
                 .from(users)
@@ -348,7 +359,6 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
 
             oldFoodfanIdToRevalidate = dbFoodfanId
 
-            // ใช้เวลาปัจจุบันจาก PostgreSQL Server เท่านั้น
             const nowResult = await tx.execute<{ db_now: string | Date }>(
                 sql`SELECT now() AS db_now`,
             )
@@ -378,7 +388,7 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
                     .from(userProfiles)
                     .where(
                         and(
-                            sql`lower(${userProfiles.foodfanId}) = ${targetFoodfanId}`,
+                            sql`lower(btrim(${userProfiles.foodfanId})) = lower(${targetFoodfanId})`,
                             ne(userProfiles.userId, user.id),
                         ),
                     )
@@ -389,7 +399,6 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
                 }
             }
 
-            // อัปเดต Extended Profile (ห้ามสร้าง Foodfan ID ใหม่ในขั้นตอนนี้)
             await tx
                 .update(userProfiles)
                 .set({
@@ -403,7 +412,6 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
                 })
                 .where(eq(userProfiles.userId, user.id))
 
-            // เก็บ Path รูปภาพเดิมที่ถูกนำออกเพื่อไปลบออกจาก Storage หลัง Commit
             const existingPhotos = await tx
                 .select({ imageUrl: userProfilePhotos.imageUrl })
                 .from(userProfilePhotos)
@@ -438,11 +446,7 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
             newFoodfanIdToRevalidate = targetFoodfanId
         })
     } catch (err: unknown) {
-        const pgCode =
-            typeof err === 'object' && err !== null && 'code' in err
-                ? String((err as { code?: unknown }).code)
-                : ''
-        if (pgCode === '23505') {
+        if (isUniqueConstraintViolation(err)) {
             return { error: "Foodfan ID นี้ถูกใช้งานแล้ว กรุณาเลือก ID อื่น" }
         }
         const message =
@@ -450,10 +454,9 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
         return { error: message }
     }
 
-    // อัปเดตข้อมูลพื้นฐานในตาราง users หากมีการส่งเข้ามา
     if (hasNameField || hasAvatarField) {
         const updateUserPayload: Record<string, unknown> = {
-            is_profile_customized: true, // 🔒 ล็อค Profile ทันที! ป้องกัน Google ทับ
+            is_profile_customized: true,
             updated_at: new Date().toISOString(),
         }
         if (hasNameField) {
@@ -471,7 +474,6 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
         if (error) return { error: error.message }
     }
 
-    // ลบไฟล์รูปที่ผู้ใช้นำออกจาก Storage หลัง Database บันทึกสำเร็จแล้ว (Best-effort)
     if (removedStoragePaths.length > 0) {
         try {
             await supabase.storage.from('avatars').remove(removedStoragePaths)
@@ -480,10 +482,8 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
         }
     }
 
-    // 🌟 เติม 'layout' เข้าไป เพื่อให้ Avatar บน Header ของเว็บอัปเดตทันที
     revalidatePath('/', 'layout')
     revalidatePath('/profile')
-    revalidatePath('/profile/setup')
     if (oldFoodfanIdToRevalidate) {
         revalidatePath(`/profile/${encodeURIComponent(oldFoodfanIdToRevalidate)}`)
     }

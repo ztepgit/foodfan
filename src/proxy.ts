@@ -79,22 +79,18 @@ export async function proxy(request: NextRequest) {
       .single();
 
     if (!profile?.name) {
-      // 🌟 ถ้าไม่มีชื่อ เตะไปหน้า Setup แล้วแปะป้ายว่า "เสร็จแล้วไป /donate นะ"
-      const redirectUrl = new URL("/profile/setup", request.url);
-      redirectUrl.searchParams.set("next", "/donate");
-      return NextResponse.redirect(redirectUrl);
+      // 🌟 ถ้าไม่มีชื่อ เตะไปหน้าจัดการโปรไฟล์หลัก
+      return NextResponse.redirect(new URL("/profile", request.url));
     }
   }
 
   // =========================
-  // 🔐 PROTECTED: /profile/setup
+  // 🔄 REDIRECT: /profile/setup -> /profile (ยุบรวมหน้าแล้ว)
   // =========================
   if (pathname === "/profile/setup" || pathname.startsWith("/profile/setup/")) {
-    if (!user) {
-      // 🌟 ถ้าทะลึ่งเข้าหน้านี้แต่ไม่ได้ล็อกอิน ให้เด้งไปหน้าแรก
-      // (เพราะเราให้ login ก่อนค่อยมา setup อยู่แล้ว)
-      return NextResponse.redirect(new URL("/", request.url));
-    }
+    return NextResponse.redirect(
+      new URL(user ? "/profile" : "/", request.url),
+    );
   }
 
   // =========================

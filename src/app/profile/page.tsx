@@ -24,7 +24,6 @@ import {
   CardTitle,
 } from "@/src/components/ui/card";
 import { Label } from "@/src/components/ui/label";
-// 🌟 1. นำเข้า Dialog components จาก shadcn
 import {
   Dialog,
   DialogContent,
@@ -98,7 +97,6 @@ export default function ProfilePage() {
   const [isFetchingProfile, setIsFetchingProfile] = useState(true);
   const [initialEmojiLoaded, setInitialEmojiLoaded] = useState(false);
 
-  // 🌟 2. เพิ่ม State สำหรับเปิด/ปิด Success Modal
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
 
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -112,6 +110,7 @@ export default function ProfilePage() {
     null,
   );
   const [foodfanIdInput, setFoodfanIdInput] = useState("");
+  const [foodfanIdError, setFoodfanIdError] = useState<string | null>(null);
   const [bio, setBio] = useState("");
   const [originalBio, setOriginalBio] = useState("");
   const [facebookUrl, setFacebookUrl] = useState("");
@@ -266,14 +265,34 @@ export default function ProfilePage() {
     }
   };
 
+  const handleFoodfanIdInputChange = (value: string) => {
+    setFoodfanIdInput(value);
+    if (foodfanIdError) {
+      setFoodfanIdError(null);
+    }
+  };
+
+  const isDuplicateFoodfanIdError = (message: string) => {
+    return (
+      message.includes("ถูกใช้งานแล้ว") ||
+      message.includes("มีผู้ใช้งานแล้ว") ||
+      message.includes("ซ้ำ") ||
+      /duplicate key|unique constraint|already exists|already taken|23505/i.test(
+        message,
+      )
+    );
+  };
+
   // ขั้นตอนที่ 1: สร้าง Foodfan ID แยกจากการบันทึก Public Profile โดยเด็ดขาด
   const handleCreateFoodfanId = async () => {
     if (hasPersistedFoodfanId) return;
 
     const trimmedFoodfanId = foodfanIdInput.trim();
     if (!trimmedFoodfanId) {
+      const msg = "กรุณากรอก Foodfan ID";
+      setFoodfanIdError(msg);
       toast({
-        title: "กรุณากรอก Foodfan ID",
+        title: msg,
         variant: "destructive",
       });
       return;
@@ -281,6 +300,7 @@ export default function ProfilePage() {
 
     const idCheck = validateAndNormalizeFoodfanIdForSave(trimmedFoodfanId);
     if (!idCheck.valid) {
+      setFoodfanIdError(idCheck.message);
       toast({
         title: idCheck.message,
         variant: "destructive",
@@ -288,10 +308,10 @@ export default function ProfilePage() {
       return;
     }
 
+    setFoodfanIdError(null);
     setIsCreatingFoodfanId(true);
     try {
       // ส่งเฉพาะข้อมูลสำหรับสร้าง Foodfan ID เท่านั้น
-      // ห้ามส่ง bio, facebook_url, instagram_url, tiktok_url, profile_photos หรือ has_extended_profile=true
       const formData = new FormData();
       formData.append("has_extended_profile", "false");
       formData.append("foodfan_id", trimmedFoodfanId);
@@ -299,11 +319,27 @@ export default function ProfilePage() {
       const result = await updateProfile(formData);
 
       if (!result?.success) {
+        const errorMessage = result?.error || "";
+        const isDuplicateId = isDuplicateFoodfanIdError(errorMessage);
+        const duplicateMsg =
+          "ID นี้มีผู้ใช้งานแล้ว กรุณาเปลี่ยน ID";
+
+        setFoodfanIdError(
+          isDuplicateId
+            ? duplicateMsg
+            : errorMessage || "เกิดข้อผิดพลาดในการสร้าง Foodfan ID",
+        );
+
         toast({
-          title: "❌ สร้าง Foodfan ID ไม่สำเร็จ",
-          description: result?.error || "เกิดข้อผิดพลาดในการสร้าง Foodfan ID",
+          title: isDuplicateId
+            ? "ID ซ้ำ กรุณาเปลี่ยน ID"
+            : "❌ สร้าง Foodfan ID ไม่สำเร็จ",
+          description: isDuplicateId
+            ? "Foodfan ID นี้มีผู้ใช้งานแล้ว กรุณาเลือก ID อื่น"
+            : errorMessage || "เกิดข้อผิดพลาดในการสร้าง Foodfan ID",
           variant: "destructive",
         });
+
         return;
       }
 
@@ -314,6 +350,7 @@ export default function ProfilePage() {
           ? result.foodfanId
           : idCheck.normalized);
 
+      setFoodfanIdError(null);
       setCurrentFoodfanId(createdId);
       setFoodfanIdInput(createdId);
 
@@ -337,10 +374,23 @@ export default function ProfilePage() {
       });
     } catch (error) {
       console.error("Create Foodfan ID error:", error);
+
+      const errorMessage = error instanceof Error ? error.message : "";
+      const isDuplicateId = isDuplicateFoodfanIdError(errorMessage);
+      const duplicateMsg =
+        "ID ซ้ำ กรุณาเปลี่ยน ID — Foodfan ID นี้มีผู้ใช้งานแล้ว กรุณาเลือก ID อื่น";
+
+      setFoodfanIdError(
+        isDuplicateId
+          ? duplicateMsg
+          : errorMessage || "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
+      );
+
       toast({
-        title: "❌ เกิดข้อผิดพลาด",
-        description:
-          error instanceof Error ? error.message : "กรุณาลองใหม่อีกครั้ง",
+        title: isDuplicateId ? "ID ซ้ำ กรุณาเปลี่ยน ID" : "❌ เกิดข้อผิดพลาด",
+        description: isDuplicateId
+          ? "Foodfan ID นี้มีผู้ใช้งานแล้ว กรุณาเลือก ID อื่น"
+          : errorMessage || "กรุณาลองใหม่อีกครั้ง",
         variant: "destructive",
       });
     } finally {
@@ -415,7 +465,6 @@ export default function ProfilePage() {
         avatarUrl = publicUrlData.publicUrl;
       }
 
-      // บันทึกเฉพาะข้อมูลโปรไฟล์หลัก (has_extended_profile = "false")
       const basicFormData = new FormData();
       basicFormData.append("name", name.trim());
       basicFormData.append("avatar_url", avatarUrl);
@@ -496,6 +545,7 @@ export default function ProfilePage() {
     if (foodfanIdInput.trim().length > 0) {
       const idCheck = validateAndNormalizeFoodfanIdForSave(foodfanIdInput);
       if (!idCheck.valid) {
+        setFoodfanIdError(idCheck.message);
         toast({ title: idCheck.message, variant: "destructive" });
         return;
       }
@@ -568,7 +618,6 @@ export default function ProfilePage() {
     try {
       const emojiChanged = stats && selectedEmoji !== stats.currentEmoji;
 
-      // รอให้ทั้งสองงานจบ ไม่ว่างานใดงานหนึ่งจะล้มเหลว
       const [profileSettled, emojiSettled] = await Promise.allSettled([
         updateProfile(formData),
         emojiChanged ? updateEmoji(selectedEmoji) : Promise.resolve(null),
@@ -581,6 +630,7 @@ export default function ProfilePage() {
       const emojiSucceeded = emojiSettled.status === "fulfilled";
 
       if (profileSucceeded) {
+        setFoodfanIdError(null);
         setOriginalName(name.trim());
         setOriginalAvatar(avatarUrl);
 
@@ -632,9 +682,20 @@ export default function ProfilePage() {
               : "เกิดข้อผิดพลาดในการบันทึกโปรไฟล์"
             : profileResult?.error || "เกิดข้อผิดพลาดในการบันทึกโปรไฟล์";
 
+        const isDuplicateId = isDuplicateFoodfanIdError(errorMessage);
+        if (isDuplicateId) {
+          setFoodfanIdError(
+            "ID ซ้ำ กรุณาเปลี่ยน ID — Foodfan ID นี้มีผู้ใช้งานแล้ว กรุณาเลือก ID อื่น",
+          );
+        }
+
         toast({
-          title: "❌ บันทึกไม่สำเร็จ",
-          description: errorMessage,
+          title: isDuplicateId
+            ? "ID ซ้ำ กรุณาเปลี่ยน ID"
+            : "❌ บันทึกไม่สำเร็จ",
+          description: isDuplicateId
+            ? "Foodfan ID นี้มีผู้ใช้งานแล้ว กรุณาเลือก ID อื่น"
+            : errorMessage,
           variant: "destructive",
         });
       }
@@ -844,7 +905,6 @@ export default function ProfilePage() {
                     </Label>
                   </div>
                   <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
-                    {/* 🌟 นำ opacity-60 hover:opacity-100 ออก */}
                     {customAvatarUrl && (
                       <button
                         type="button"
@@ -922,7 +982,8 @@ export default function ProfilePage() {
                     currentFoodfanId={currentFoodfanId}
                     foodfanIdChangedAt={foodfanIdChangedAt}
                     foodfanIdInput={foodfanIdInput}
-                    onFoodfanIdChange={setFoodfanIdInput}
+                    onFoodfanIdChange={handleFoodfanIdInputChange}
+                    foodfanIdError={foodfanIdError}
                     onCreateFoodfanId={handleCreateFoodfanId}
                     isCreatingFoodfanId={isCreatingFoodfanId}
                     bio={bio}
@@ -987,7 +1048,6 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* 🌟 4. Success Modal (Dialog) แสดงเมื่อบันทึกข้อมูลสำเร็จ */}
       <Dialog open={isSuccessModalOpen} onOpenChange={setIsSuccessModalOpen}>
         <DialogContent className="sm:max-w-md rounded-2xl p-6 text-center border-border">
           <DialogHeader className="flex flex-col items-center space-y-4">

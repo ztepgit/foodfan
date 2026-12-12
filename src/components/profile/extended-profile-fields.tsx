@@ -42,6 +42,7 @@ interface ExtendedProfileFieldsProps {
   foodfanIdChangedAt: string | null;
   foodfanIdInput: string;
   onFoodfanIdChange: (value: string) => void;
+  foodfanIdError?: string | null;
   onCreateFoodfanId?: () => Promise<void> | void;
   isCreatingFoodfanId?: boolean;
   bio: string;
@@ -63,6 +64,7 @@ export function ExtendedProfileFields({
   foodfanIdChangedAt,
   foodfanIdInput,
   onFoodfanIdChange,
+  foodfanIdError = null,
   onCreateFoodfanId,
   isCreatingFoodfanId = false,
   bio,
@@ -285,6 +287,10 @@ export function ExtendedProfileFields({
               maxLength={FOODFAN_ID_MAX_LENGTH}
               disabled={disabled || isIdLocked || isCreatingFoodfanId}
               autoComplete="off"
+              aria-invalid={Boolean(
+                (!isIdLocked && idValidation && !idValidation.valid) ||
+                  foodfanIdError,
+              )}
               className="h-11 pl-8 font-mono text-base focus-visible:ring-orange-500"
             />
           </div>
@@ -316,6 +322,16 @@ export function ExtendedProfileFields({
         {!isIdLocked && idValidation && !idValidation.valid && (
           <p className="text-xs text-destructive font-medium">
             {idValidation.message}
+          </p>
+        )}
+
+        {!isIdLocked && foodfanIdError && (
+          <p
+            role="alert"
+            className="flex items-center gap-1.5 text-xs text-destructive font-medium"
+          >
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>{foodfanIdError}</span>
           </p>
         )}
 

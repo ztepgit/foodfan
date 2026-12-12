@@ -17,6 +17,11 @@ export async function GET(request: Request) {
     next = '/'
   }
 
+  // กันเหนียวกรณีมีลิงก์ล็อกอินเก่าแนบ ?next=/profile/setup เข้ามา
+  if (next === '/profile/setup' || next.startsWith('/profile/setup?')) {
+    next = '/profile'
+  }
+
   if (code) {
     const cookieStore = await cookies()
     const supabase = createServerClient(
