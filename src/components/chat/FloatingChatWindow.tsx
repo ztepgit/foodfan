@@ -2,13 +2,15 @@
 "use client";
 
 import React, { useRef, useEffect, useState } from "react";
-import { useChat } from "./ChatProvider"; // ปรับ Path ให้ตรง
-// 🌟 นำเข้า Hooks ของ TanStack Query และ Icons
+import { useRouter } from "next/navigation";
+import { useChat } from "./ChatProvider";
 import {
   useChatMessages,
   usePartnerLastReadAt,
 } from "@/hooks/use-chat-queries";
 import { useI18n } from "@/src/i18n/context";
+import { useAuth } from "@/src/providers/auth-provider";
+import { useToast } from "@/hooks/use-toast";
 import { Loader2, MessageSquare, AlertCircle } from "lucide-react";
 
 const BANGKOK_TIMEZONE = "Asia/Bangkok";
@@ -120,8 +122,12 @@ export function FloatingChatWindow() {
   } = useChat();
 
   const { t, language } = useI18n();
+  const { supabase } = useAuth();
+  const { toast } = useToast();
+  const router = useRouter();
 
   const [inputText, setInputText] = useState("");
+  const [isCheckingProfile, setIsCheckingProfile] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // 🌟 ใช้ TanStack Query ดึงข้อความ
@@ -149,6 +155,43 @@ export function FloatingChatWindow() {
   const isInputDisabled =
     isOpeningRoom || isLoading || isError || !activeRoom?.id;
   const partnerAvatarUrl = activeRoom?.partnerAvatar?.trim() || null;
+
+  const handleOpenPartnerProfile = async () => {
+    const partnerId = activeRoom?.partnerId;
+    if (!partnerId || isOpeningRoom || isCheckingProfile) return;
+
+    setIsCheckingProfile(true);
+    try {
+      const { data, error } = await supabase
+        .from("user_profiles")
+        .select("foodfan_id")
+        .eq("user_id", partnerId)
+        .maybeSingle();
+
+      if (error) {
+        throw error;
+      }
+
+      const foodfanId = data?.foodfan_id?.trim();
+      if (foodfanId) {
+        minimizeChat();
+        router.push(`/profile/${encodeURIComponent(foodfanId)}`);
+      } else {
+        toast({
+          title: "บัญชีนี้ยังไม่ได้สร้างโปรไฟล์สาธารณะ",
+          variant: "destructive",
+        });
+      }
+    } catch (err) {
+      console.error("Error fetching partner foodfan_id:", err);
+      toast({
+        title: "บัญชีนี้ยังไม่ได้สร้างโปรไฟล์สาธารณะ",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCheckingProfile(false);
+    }
+  };
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -190,7 +233,17 @@ export function FloatingChatWindow() {
           {/* Header */}
           <div className="p-3 bg-primary text-primary-foreground flex justify-between items-center shadow-sm z-10 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center font-bold shrink-0 overflow-hidden">
+              {/* Avatar: กดเพื่อไปหน้าโปรไฟล์สาธารณะของคู่สนทนา */}
+              <button
+                type="button"
+                onClick={handleOpenPartnerProfile}
+                disabled={
+                  isOpeningRoom || !activeRoom?.partnerId || isCheckingProfile
+                }
+                title="ดูโปรไฟล์สาธารณะ"
+                aria-label={`ดูโปรไฟล์ของ ${activeRoom?.partnerName || "คู่สนทนา"}`}
+                className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center font-bold shrink-0 overflow-hidden cursor-pointer hover:ring-2 hover:ring-white/60 transition disabled:cursor-default disabled:hover:ring-0"
+              >
                 {partnerAvatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -203,11 +256,24 @@ export function FloatingChatWindow() {
                 ) : (
                   "?"
                 )}
-              </div>
-              <h3 className="font-semibold truncate">
-                {isOpeningRoom ? "Starting chat..." : activeRoom?.partnerName}
-              </h3>
+              </button>
+
+              {/* ชื่อคู่สนทนา: กดเพื่อไปหน้าโปรไฟล์สาธารณะ */}
+              {isOpeningRoom ? (
+                <h3 className="font-semibold truncate">Starting chat...</h3>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleOpenPartnerProfile}
+                  disabled={!activeRoom?.partnerId || isCheckingProfile}
+                  title="ดูโปรไฟล์สาธารณะ"
+                  className="min-w-0 text-left font-semibold truncate cursor-pointer hover:underline disabled:cursor-default disabled:no-underline"
+                >
+                  {activeRoom?.partnerName}
+                </button>
+              )}
             </div>
+
             <div className="flex gap-1 shrink-0 ml-2">
               <button
                 onClick={minimizeChat}
@@ -296,11 +362,11 @@ export function FloatingChatWindow() {
                     const messageTimeText = formatMessageTime(msg.createdAt);
                     const isRead = Boolean(
                       isMe &&
-                      isValidDate &&
-                      msgDate &&
-                      partnerLastReadTime !== null &&
-                      !Number.isNaN(partnerLastReadTime) &&
-                      msgDate.getTime() <= partnerLastReadTime,
+                        isValidDate &&
+                        msgDate &&
+                        partnerLastReadTime !== null &&
+                        !Number.isNaN(partnerLastReadTime) &&
+                        msgDate.getTime() <= partnerLastReadTime,
                     );
                     return (
                       <React.Fragment key={msg.id}>

@@ -14,16 +14,35 @@ import { Button } from "@/src/components/ui/button";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { Input } from "@/src/components/ui/input";
 import { Badge } from "@/src/components/ui/badge";
-import { Trophy, Search, Crown, Medal, Award, Loader2 } from "lucide-react";
+import {
+  Trophy,
+  Search,
+  Crown,
+  Medal,
+  Award,
+  Loader2,
+  AtSign,
+  User,
+  X,
+} from "lucide-react";
 import confetti from "canvas-confetti";
 import { useI18n } from "@/src/i18n/context";
 import { useCurrency } from "@/hooks/use-currency";
 import { searchDonators } from "@/lib/search-donators";
 import type { TopSpender } from "@/src/store/donation-queue";
-import { useDebounce } from "@/hooks/use-debounce";
 import { soundManager } from "@/lib/sound-manager";
-// 🌟 นำเข้า Hook ของระบบแชท
 import { useChat } from "@/src/components/chat/ChatProvider";
+
+export type DonatorSearchType = "name" | "id";
+
+interface SubmittedSearch {
+  query: string;
+  type: DonatorSearchType;
+}
+
+type DonatorWithOptionalId = TopSpender & {
+  foodfanId?: string | null;
+};
 
 interface HallOfFameSheetProps {
   donators: TopSpender[];
@@ -62,24 +81,22 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
   const getRankBadge = useRankBadge();
-  // 🌟 เรียกใช้ฟังก์ชันเปิดแชทจาก Hook
   const { openChatWith } = useChat();
 
+  const [searchType, setSearchType] = useState<DonatorSearchType>("name");
   const [searchQuery, setSearchQuery] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState<SubmittedSearch | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
-  // 🌟 ใช้ useRef เพื่อป้องกันเสียงเล่นซ้ำซ้อนจาก React StrictMode
   const hasPlayedRef = useRef(false);
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
   };
 
-  // 🌟 หน่วงเวลาการค้นหา 500ms ป้องกัน API โหลดหนัก
-  const debouncedSearchQuery = useDebounce(searchQuery, 500);
-  const isSearching = debouncedSearchQuery.trim().length >= 2;
+  const isSearching = Boolean(submittedSearch && submittedSearch.query.length > 0);
 
-  // 🌟 1. ข้อมูลหลัก: คำนวณอันดับแบบ Dense Rank สำหรับ Top 100
+  // 1. ข้อมูลหลัก: คำนวณอันดับแบบ Dense Rank สำหรับ Top 100 (แสดงเป็นค่าเริ่มต้น)
   const rankedDonators = useMemo(() => {
     if (!donators || donators.length === 0) return [];
 
@@ -97,20 +114,45 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
     return ranked.filter((d) => d.rank <= 100);
   }, [donators]);
 
-  // 🌟 2. ข้อมูลค้นหา: ดึงผ่าน API แยกเฉพาะตอนที่พิมพ์ค้นหา
+  // 2. ข้อมูลค้นหา: ทำงานเฉพาะเมื่อกด Submit เท่านั้น
   const { data: searchResults = [], isFetching: isSearchingLoading } = useQuery({
-    queryKey: ["search-donators", debouncedSearchQuery],
-    queryFn: () => searchDonators(debouncedSearchQuery),
+    queryKey: ["search-donators", submittedSearch?.type, submittedSearch?.query],
+    queryFn: () =>
+      searchDonators(submittedSearch!.query, submittedSearch!.type),
     enabled: isSearching,
     staleTime: 1000 * 60,
   });
 
-  // 🌟 สลับข้อมูลระหว่างโหมดค้นหา และ โหมดปกติ
-  const displayDonators = isSearching ? searchResults : rankedDonators;
+  // สลับข้อมูลระหว่างโหมดค้นหา (หลัง Submit) และ โหมดปกติ (Top 100)
+  const displayDonators = (
+    isSearching ? searchResults : rankedDonators
+  ) as DonatorWithOptionalId[];
+
+  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    const trimmed = searchQuery.trim();
+    const normalized =
+      searchType === "id" ? trimmed.replace(/^@+/, "").trim() : trimmed;
+
+    if (!normalized) {
+      setSubmittedSearch(null);
+      return;
+    }
+
+    setSubmittedSearch({
+      query: normalized,
+      type: searchType,
+    });
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
+    setSubmittedSearch(null);
+  };
 
   useEffect(() => {
     if (isOpen) {
-      // 🌟 เล่นเสียงอย่างปลอดภัย ป้องกัน Double play
       if (!hasPlayedRef.current) {
         hasPlayedRef.current = true;
         soundManager.play("goodResult");
@@ -121,14 +163,15 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
           particleCount: 150,
           spread: 80,
           origin: { y: 0.4 },
-          colors: ['#FFD700', '#FFA500', '#FF8C00', '#FF4500', '#FFFFFF'],
+          colors: ["#FFD700", "#FFA500", "#FF8C00", "#FF4500", "#FFFFFF"],
           zIndex: 100,
         });
       }, 200);
       return () => clearTimeout(timer);
     } else {
       setSearchQuery("");
-      // 🌟 Reset flag เมื่อปิด Modal
+      setSearchType("name");
+      setSubmittedSearch(null);
       hasPlayedRef.current = false;
     }
   }, [isOpen]);
@@ -145,7 +188,7 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
       </DialogTrigger>
 
       <DialogContent className="w-full max-w-md sm:max-w-lg rounded-xl overflow-hidden p-0 max-h-[90vh] flex flex-col border-border/50 shadow-2xl">
-        <div className="p-6 pb-2 shrink-0">
+        <div className="p-6 pb-3 shrink-0">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-center gap-2 text-2xl font-bold">
               <Trophy className="h-6 w-6 text-secondary" />
@@ -153,44 +196,119 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
             </DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-4 mt-4">
-            <div className="relative">
-              {isSearchingLoading ? (
-                <Loader2 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground animate-spin" />
-              ) : (
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              )}
-              <Input
-                placeholder={t("hallOfFame.search")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
-              />
+          <div className="space-y-3 mt-4">
+            {/* ปุ่มเลือกประเภทการค้นหา */}
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={searchType === "name" ? "default" : "outline"}
+                onClick={() => setSearchType("name")}
+                className="gap-1.5 font-medium"
+              >
+                <User className="h-3.5 w-3.5" />
+                ค้นหาด้วยชื่อ
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={searchType === "id" ? "default" : "outline"}
+                onClick={() => setSearchType("id")}
+                className="gap-1.5 font-medium"
+              >
+                <AtSign className="h-3.5 w-3.5" />
+                ค้นหาด้วย ID
+              </Button>
             </div>
+
+            {/* ฟอร์มค้นหา: ต้องกด Submit จึงจะกรองผลลัพธ์ */}
+            <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+              <div className="relative flex-1">
+                {searchType === "id" ? (
+                  <AtSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                ) : (
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                )}
+                <Input
+                  placeholder={
+                    searchType === "id"
+                      ? "กรอก Foodfan ID เช่น boyza123"
+                      : "กรอกชื่อที่ต้องการค้นหา..."
+                  }
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className={`pl-9 ${searchQuery || isSearching ? "pr-8" : ""}`}
+                />
+                {(searchQuery || isSearching) && (
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    aria-label="ล้างคำค้นหา"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              <Button
+                type="submit"
+                disabled={isSearchingLoading}
+                className="shrink-0 gap-1.5 font-semibold"
+              >
+                {isSearchingLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Search className="h-4 w-4" />
+                )}
+                ค้นหา
+              </Button>
+            </form>
+
+            {/* แถบสถานะเมื่อกำลังแสดงผลจากการค้นหา */}
+            {isSearching && submittedSearch && (
+              <div className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground">
+                <span className="truncate">
+                  ค้นหาด้วย{submittedSearch.type === "id" ? " ID" : "ชื่อ"}:{" "}
+                  <strong className="text-foreground">
+                    {submittedSearch.type === "id"
+                      ? `@${submittedSearch.query}`
+                      : submittedSearch.query}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="shrink-0 ml-2 font-medium text-primary hover:underline"
+                >
+                  ดู 100 อันดับแรก
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        <ScrollArea className="flex-1 p-6 pt-2 max-h-[50vh] sm:max-h-[60vh] overflow-y-auto pr-4" type="always">
+        <ScrollArea
+          className="flex-1 p-6 pt-2 max-h-[50vh] sm:max-h-[60vh] overflow-y-auto pr-4"
+          type="always"
+        >
           <div className="space-y-1">
             {isSearching && isSearchingLoading && (
               <div className="py-6 text-center text-sm font-medium text-muted-foreground animate-pulse">
-                {t("hallOfFame.searching")} {/* 🌟 แทนที่ภาษาไทย */}
+                {t("hallOfFame.searching")}
               </div>
             )}
 
             {!isSearchingLoading &&
               displayDonators.map((donator) => {
-                // ✅ ใช้ rank จาก Data ล้วนๆ ไม่มีการคำนวณใหม่
                 const rank = donator.rank as number;
                 const isTopThree = rank > 0 && rank <= 3;
                 const isLargeRank = rank >= 101;
-                // 🌟 เช็คว่ากดได้ไหม (มี userId จริง)
                 const isClickable = !!donator.userId;
 
                 return (
                   <div
                     key={donator.userId}
-                    // 🌟 เมื่อคลิก ถ้ามี userId จริง ให้เปิดห้องแชท และปิด Dialog เมื่อเปิดห้องสำเร็จเท่านั้น
                     onClick={async () => {
                       if (!isClickable) return;
 
@@ -203,10 +321,11 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                         setIsOpen(false);
                       }
                     }}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${isTopThree
-                      ? "bg-secondary/10 hover:bg-secondary/15"
-                      : "hover:bg-muted/50"
-                      } ${isClickable ? "cursor-pointer group" : ""}`}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${
+                      isTopThree
+                        ? "bg-secondary/10 hover:bg-secondary/15"
+                        : "hover:bg-muted/50"
+                    } ${isClickable ? "cursor-pointer group" : ""}`}
                   >
                     {!isLargeRank && (
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground border border-border/40">
@@ -215,16 +334,17 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                     )}
 
                     <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-transform ${donator.avatarUrl
-                        ? ""
-                        : rank === 1
-                          ? "bg-secondary text-secondary-foreground"
-                          : rank === 2
-                            ? "bg-slate-400 text-white"
-                            : rank === 3
-                              ? "bg-amber-700 text-white"
-                              : "bg-muted text-foreground"
-                        } ${isClickable ? "group-hover:scale-110" : ""}`}
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-transform ${
+                        donator.avatarUrl
+                          ? ""
+                          : rank === 1
+                            ? "bg-secondary text-secondary-foreground"
+                            : rank === 2
+                              ? "bg-slate-400 text-white"
+                              : rank === 3
+                                ? "bg-amber-700 text-white"
+                                : "bg-muted text-foreground"
+                      } ${isClickable ? "group-hover:scale-110" : ""}`}
                     >
                       {donator.avatarUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -242,8 +362,13 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className={`truncate font-medium flex items-center gap-1 transition-colors ${isClickable ? "group-hover:text-blue-600 group-hover:underline text-foreground" : "text-foreground"
-                          }`}>
+                        <p
+                          className={`truncate font-medium flex items-center gap-1 transition-colors ${
+                            isClickable
+                              ? "group-hover:text-blue-600 group-hover:underline text-foreground"
+                              : "text-foreground"
+                          }`}
+                        >
                           {donator.name || "Anonymous"}
                           {donator.emoji && <span>{donator.emoji}</span>}
                         </p>
@@ -254,13 +379,20 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                           </span>
                         )}
                       </div>
-                      {/* 🌟 โชว์ Badge ได้เสมอ เพราะมันคือ Rank จริงๆ แล้ว */}
+
+                      {donator.foodfanId && (
+                        <p className="text-xs font-mono text-muted-foreground truncate">
+                          @{donator.foodfanId}
+                        </p>
+                      )}
+
                       <div className="mt-0.5">{getRankBadge(rank)}</div>
                     </div>
 
                     <p
-                      className={`shrink-0 font-semibold ${isTopThree ? "text-secondary" : "text-muted-foreground"
-                        }`}
+                      className={`shrink-0 font-semibold ${
+                        isTopThree ? "text-secondary" : "text-muted-foreground"
+                      }`}
                     >
                       {formatPrice(donator.totalAmount || 0)}
                     </p>
@@ -270,8 +402,9 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
 
             {!isSearchingLoading && displayDonators.length === 0 && (
               <div className="py-8 text-center text-muted-foreground">
-                {/* 🌟 แทนที่ภาษาไทย */}
-                {isSearching ? t("hallOfFame.noSearchResults") : t("hallOfFame.noResults")}
+                {isSearching
+                  ? t("hallOfFame.noSearchResults")
+                  : t("hallOfFame.noResults")}
               </div>
             )}
           </div>

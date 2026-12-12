@@ -2,7 +2,6 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import {
   Sheet,
   SheetContent,
@@ -61,7 +60,6 @@ export function MessageInboxSheet() {
   const { t, language } = useI18n();
   const { user } = useAuth();
   const { openChatWith, activeRoom, closeChat } = useChat();
-  const router = useRouter();
 
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -265,10 +263,14 @@ export function MessageInboxSheet() {
                     <button
                       key={person.userId}
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         setIsOpen(false);
                         setSearchQuery("");
-                        router.push(`/profile/${person.foodfanId}`);
+                        await openChatWith(
+                          person.userId,
+                          person.displayName,
+                          person.avatarUrl,
+                        );
                       }}
                       className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-muted/60 transition-colors cursor-pointer"
                     >
