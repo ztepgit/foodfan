@@ -50,6 +50,7 @@
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -71,4 +72,19 @@
 
 .animate-gradient-fast {
   animation: gradient-x-fast 1.2s linear infinite;
+
+
+}
+
+.font-emoji {
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    "Apple Color Emoji",
+    "Segoe UI Emoji",
+    "Noto Color Emoji",
+    sans-serif;
 }

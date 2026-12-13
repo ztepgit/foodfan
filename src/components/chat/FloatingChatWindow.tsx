@@ -1,9 +1,14 @@
 // src/components/chat/FloatingChatWindow.tsx
 "use client";
 
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useChat } from "./ChatProvider";
+import {
+  ChatEmojiPicker,
+  insertEmojiAtCursor,
+  type TextSelectionRange,
+} from "./ChatEmojiPicker";
 import {
   useChatMessages,
   usePartnerLastReadAt,
@@ -11,7 +16,10 @@ import {
 import { useI18n } from "@/src/i18n/context";
 import { useAuth } from "@/src/providers/auth-provider";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, MessageSquare, AlertCircle } from "lucide-react";
+import { Loader2, MessageSquare, AlertCircle, SmilePlus } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const QUICK_REACTIONS = ["❤️", "😂", "👍", "🔥"] as const;
 
 const BANGKOK_TIMEZONE = "Asia/Bangkok";
 const THAI_SHORT_WEEKDAYS = [
@@ -119,6 +127,8 @@ export function FloatingChatWindow() {
     restoreChat,
     closeChat,
     sendMessage,
+    addReaction,
+    removeReaction,
   } = useChat();
 
   const { t, language } = useI18n();
@@ -128,6 +138,12 @@ export function FloatingChatWindow() {
 
   const [inputText, setInputText] = useState("");
   const [isCheckingProfile, setIsCheckingProfile] = useState(false);
+  const [openReactionMenuMsgId, setOpenReactionMenuMsgId] = useState<
+    string | null
+  >(null);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const selectionRef = useRef<TextSelectionRange | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // 🌟 ใช้ TanStack Query ดึงข้อความ
@@ -144,6 +160,8 @@ export function FloatingChatWindow() {
 
   useEffect(() => {
     setInputText("");
+    selectionRef.current = { start: 0, end: 0 };
+    setOpenReactionMenuMsgId(null);
   }, [activeRoom?.id]);
 
   useEffect(() => {
@@ -155,6 +173,49 @@ export function FloatingChatWindow() {
   const isInputDisabled =
     isOpeningRoom || isLoading || isError || !activeRoom?.id;
   const partnerAvatarUrl = activeRoom?.partnerAvatar?.trim() || null;
+
+  const captureInputSelection = useCallback(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? start;
+    selectionRef.current = { start, end };
+  }, []);
+
+  const handleEmojiSelect = useCallback(
+    (emoji: string) => {
+      const { nextValue, nextCursorPos } = insertEmojiAtCursor(
+        inputRef.current,
+        inputText,
+        emoji,
+        selectionRef.current,
+      );
+
+      selectionRef.current = { start: nextCursorPos, end: nextCursorPos };
+      setInputText(nextValue);
+
+      requestAnimationFrame(() => {
+        const el = inputRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(nextCursorPos, nextCursorPos);
+      });
+    },
+    [inputText],
+  );
+
+  const handleToggleReaction = useCallback(
+    (messageId: string, emoji: string, alreadySelected: boolean) => {
+      if (!activeRoom?.id || !currentUserId) return;
+      if (alreadySelected) {
+        removeReaction(messageId, emoji);
+      } else {
+        addReaction(messageId, emoji);
+      }
+      setOpenReactionMenuMsgId(null);
+    },
+    [activeRoom?.id, currentUserId, addReaction, removeReaction],
+  );
 
   const handleOpenPartnerProfile = async () => {
     const partnerId = activeRoom?.partnerId;
@@ -198,6 +259,10 @@ export function FloatingChatWindow() {
     if (!inputText.trim() || isInputDisabled) return;
     sendMessage(inputText);
     setInputText("");
+    selectionRef.current = { start: 0, end: 0 };
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
   };
 
   // ไม่มีห้องแชทให้ทำงานเลย
@@ -368,6 +433,11 @@ export function FloatingChatWindow() {
                         !Number.isNaN(partnerLastReadTime) &&
                         msgDate.getTime() <= partnerLastReadTime,
                     );
+
+                    const reactions = msg.reactions ?? [];
+                    const isReactionBarOpen =
+                      openReactionMenuMsgId === msg.id;
+
                     return (
                       <React.Fragment key={msg.id}>
                         {showDateSeparator && msg.createdAt && (
@@ -377,23 +447,140 @@ export function FloatingChatWindow() {
                         )}
 
                         <div
-                          className={`flex flex-col max-w-[85%] ${
+                          className={cn(
+                            "group flex flex-col max-w-[85%]",
                             isMe
                               ? "self-end items-end"
-                              : "self-start items-start"
-                          }`}
+                              : "self-start items-start",
+                          )}
                         >
+                          {/* Bubble + ปุ่มเปิด Quick Reactions */}
                           <div
-                            className={`rounded-2xl px-3.5 py-2 text-sm ${
-                              isMe
-                                ? "bg-primary text-primary-foreground rounded-br-sm"
-                                : "bg-card border border-border/50 text-foreground rounded-bl-sm shadow-sm"
-                            }`}
+                            className={cn(
+                              "flex items-center gap-1.5",
+                              isMe ? "flex-row-reverse" : "flex-row",
+                            )}
                           >
-                            <p className="break-words leading-relaxed whitespace-pre-wrap">
-                              {msg.content}
-                            </p>
+                            <div
+                              className={cn(
+                                "rounded-2xl px-3.5 py-2 text-sm",
+                                isMe
+                                  ? "bg-primary text-primary-foreground rounded-br-sm"
+                                  : "bg-card border border-border/50 text-foreground rounded-bl-sm shadow-sm",
+                              )}
+                            >
+                              <p className="font-emoji break-words leading-relaxed whitespace-pre-wrap">
+                                {msg.content}
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenReactionMenuMsgId((prev) =>
+                                  prev === msg.id ? null : msg.id,
+                                )
+                              }
+                              aria-label="เพิ่มความรู้สึก"
+                              title="เพิ่มความรู้สึก"
+                              className={cn(
+                                "h-6 w-6 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity shrink-0",
+                                isReactionBarOpen
+                                  ? "opacity-100 bg-muted text-foreground"
+                                  : "opacity-65 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100",
+                              )}
+                            >
+                              <SmilePlus className="h-3.5 w-3.5" />
+                            </button>
                           </div>
+
+                          {/* แถบเลือก Quick Reactions (❤️ 😂 👍 🔥) */}
+                          {isReactionBarOpen && (
+                            <div
+                              role="group"
+                              aria-label="Quick reactions"
+                              className={cn(
+                                "mt-1 inline-flex items-center gap-1 rounded-full border border-border bg-popover px-1.5 py-1 shadow-md",
+                                isMe ? "self-end" : "self-start",
+                              )}
+                            >
+                              {QUICK_REACTIONS.map((emoji) => {
+                                const alreadySelected = Boolean(
+                                  currentUserId &&
+                                    reactions.some(
+                                      (r) =>
+                                        r.emoji === emoji &&
+                                        r.userIds.includes(currentUserId),
+                                    ),
+                                );
+                                return (
+                                  <button
+                                    key={emoji}
+                                    type="button"
+                                    onClick={() =>
+                                      handleToggleReaction(
+                                        msg.id,
+                                        emoji,
+                                        alreadySelected,
+                                      )
+                                    }
+                                    aria-label={`React with ${emoji}`}
+                                    aria-pressed={alreadySelected}
+                                    className={cn(
+                                      "font-emoji h-7 w-7 rounded-full flex items-center justify-center text-base transition-transform hover:scale-125 active:scale-95",
+                                      alreadySelected
+                                        ? "bg-primary/15 ring-1 ring-primary"
+                                        : "hover:bg-muted",
+                                    )}
+                                  >
+                                    {emoji}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {/* แถบแสดง Reaction ที่มีคนกดแล้วพร้อมจำนวน */}
+                          {reactions.length > 0 && (
+                            <div
+                              className={cn(
+                                "mt-1 flex flex-wrap items-center gap-1",
+                                isMe ? "justify-end" : "justify-start",
+                              )}
+                            >
+                              {reactions.map((reaction) => {
+                                const isSelectedByMe = Boolean(
+                                  currentUserId &&
+                                    reaction.userIds.includes(currentUserId),
+                                );
+                                return (
+                                  <button
+                                    key={reaction.emoji}
+                                    type="button"
+                                    onClick={() =>
+                                      handleToggleReaction(
+                                        msg.id,
+                                        reaction.emoji,
+                                        isSelectedByMe,
+                                      )
+                                    }
+                                    aria-pressed={isSelectedByMe}
+                                    className={cn(
+                                      "font-emoji inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium border transition-colors",
+                                      isSelectedByMe
+                                        ? "bg-primary/15 border-primary/50 text-foreground"
+                                        : "bg-card border-border/70 text-muted-foreground hover:bg-muted",
+                                    )}
+                                  >
+                                    <span>{reaction.emoji}</span>
+                                    <span className="text-[10px] font-semibold">
+                                      {reaction.count}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
 
                           {(messageTimeText || isRead) && (
                             <div className="flex items-center gap-1.5 mt-1 px-1 text-[10px] text-muted-foreground">
@@ -419,23 +606,39 @@ export function FloatingChatWindow() {
 
           {/* Input Area */}
           <div className="p-3 bg-card border-t border-border shrink-0">
-            <form onSubmit={handleSend} className="flex gap-2 relative">
-              <input
-                type="text"
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
+            <form onSubmit={handleSend} className="flex items-center gap-1.5">
+              <ChatEmojiPicker
+                onBeforeOpen={captureInputSelection}
+                onEmojiSelect={handleEmojiSelect}
                 disabled={isInputDisabled}
-                className="flex-1 bg-muted border border-border/50 rounded-full pl-4 pr-16 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:bg-card transition-colors disabled:opacity-50"
-                placeholder="Message..."
-                autoComplete="off"
               />
-              <button
-                type="submit"
-                disabled={!inputText.trim() || isInputDisabled}
-                className="absolute right-1 top-1 bottom-1 bg-primary text-primary-foreground px-4 rounded-full text-xs font-semibold hover:brightness-110 transition disabled:opacity-50"
-              >
-                Send
-              </button>
+
+              <div className="relative flex-1 flex items-center">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={inputText}
+                  onChange={(e) => {
+                    setInputText(e.target.value);
+                    captureInputSelection();
+                  }}
+                  onSelect={captureInputSelection}
+                  onKeyUp={captureInputSelection}
+                  onClick={captureInputSelection}
+                  onBlur={captureInputSelection}
+                  disabled={isInputDisabled}
+                  className="font-emoji w-full bg-muted border border-border/50 rounded-full pl-3.5 pr-16 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:bg-card transition-colors disabled:opacity-50"
+                  placeholder="Message..."
+                  autoComplete="off"
+                />
+                <button
+                  type="submit"
+                  disabled={!inputText.trim() || isInputDisabled}
+                  className="absolute right-1 top-1 bottom-1 bg-primary text-primary-foreground px-3.5 rounded-full text-xs font-semibold hover:brightness-110 transition disabled:opacity-50"
+                >
+                  Send
+                </button>
+              </div>
             </form>
           </div>
         </div>

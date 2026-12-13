@@ -3,12 +3,19 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useAuth } from "@/src/providers/auth-provider";
 
+export interface MessageReactionSummary {
+  emoji: string;
+  count: number;
+  userIds: string[];
+}
+
 export interface ChatMessage {
   id: string;
   roomId?: string;
   senderId: string | null;
   content: string;
   createdAt?: string | Date;
+  reactions?: MessageReactionSummary[];
 }
 
 export interface DmRoom {
@@ -110,9 +117,7 @@ export function useOpenDmRoom() {
           response: errorText,
         });
 
-        throw new Error(
-          `Failed to open room (${res.status}): ${errorText}`
-        );
+        throw new Error(`Failed to open room (${res.status}): ${errorText}`);
       }
 
       const data = await res.json();
@@ -178,6 +183,7 @@ export function useMarkRoomAsRead() {
   });
 }
 
+// 5. ซ่อนบทสนทนาออกจาก Inbox (Mutation)
 export function useHideConversation() {
   const { supabase } = useAuth();
   const queryClient = useQueryClient();

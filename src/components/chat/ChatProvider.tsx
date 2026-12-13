@@ -18,6 +18,7 @@ import {
   useMarkRoomAsRead,
   type ChatMessage,
   type ConversationItem,
+  type MessageReactionSummary,
 } from "@/hooks/use-chat-queries";
 import {
   Dialog,
@@ -51,6 +52,12 @@ interface LoginPromptPartner {
   avatar: string | null;
 }
 
+interface ReactionAckResponse {
+  success?: boolean;
+  reactions?: MessageReactionSummary[];
+  error?: string;
+}
+
 interface ChatContextType {
   isChatOpen: boolean;
   activeRoom: ActiveRoom | null;
@@ -65,6 +72,8 @@ interface ChatContextType {
   minimizeChat: () => void;
   restoreChat: () => void;
   sendMessage: (content: string) => void;
+  addReaction: (messageId: string, emoji: string) => void;
+  removeReaction: (messageId: string, emoji: string) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -89,6 +98,52 @@ function mergeUniqueMessage(
     });
   }
   return next;
+}
+
+function applyOptimisticReaction(
+  existing: MessageReactionSummary[] | undefined,
+  userId: string,
+  emoji: string,
+  mode: "add" | "remove",
+): MessageReactionSummary[] {
+  const current = existing ?? [];
+
+  if (mode === "remove") {
+    return current
+      .map((item) => {
+        if (item.emoji !== emoji) return item;
+        const filteredUsers = item.userIds.filter((id) => id !== userId);
+        return {
+          ...item,
+          userIds: filteredUsers,
+          count: filteredUsers.length,
+        };
+      })
+      .filter((item) => item.count > 0);
+  }
+
+  const targetIdx = current.findIndex((item) => item.emoji === emoji);
+  if (targetIdx >= 0) {
+    const target = current[targetIdx];
+    if (target.userIds.includes(userId)) return current;
+    const nextUsers = [...target.userIds, userId];
+    const nextList = [...current];
+    nextList[targetIdx] = {
+      ...target,
+      userIds: nextUsers,
+      count: nextUsers.length,
+    };
+    return nextList;
+  }
+
+  return [
+    ...current,
+    {
+      emoji,
+      count: 1,
+      userIds: [userId],
+    },
+  ];
 }
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
@@ -288,6 +343,34 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           isIncomingEvent: false,
         });
       });
+
+      // รับอัปเดต Emoji Reactions แบบ Real-time จากเซิร์ฟเวอร์
+      socket.on(
+        "reaction:updated",
+        (payload: {
+          roomId: string;
+          messageId: string;
+          reactions: MessageReactionSummary[];
+        }) => {
+          if (
+            !payload?.roomId ||
+            !payload?.messageId ||
+            !Array.isArray(payload.reactions)
+          ) {
+            return;
+          }
+
+          queryClient.setQueryData<ChatMessage[]>(
+            ["chat", "messages", payload.roomId],
+            (oldData) =>
+              oldData?.map((msg) =>
+                msg.id === payload.messageId
+                  ? { ...msg, reactions: payload.reactions }
+                  : msg,
+              ),
+          );
+        },
+      );
 
       // รับ Incoming Notification ผ่าน Personal Room เมื่อมีคนทักเข้ามา
       socket.on("incoming_message", (payload: IncomingMessagePayload) => {
@@ -565,6 +648,116 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     [activeRoom],
   );
 
+  const addReaction = useCallback(
+    (messageId: string, emoji: string) => {
+      const roomId = activeRoomRef.current?.id;
+      const myUserId = currentUserIdRef.current;
+      const cleanEmoji = emoji.trim();
+      if (!roomId || !myUserId || !messageId || !cleanEmoji || !socketRef.current)
+        return;
+
+      queryClient.setQueryData<ChatMessage[]>(
+        ["chat", "messages", roomId],
+        (oldData) =>
+          oldData?.map((msg) =>
+            msg.id === messageId
+              ? {
+                  ...msg,
+                  reactions: applyOptimisticReaction(
+                    msg.reactions,
+                    myUserId,
+                    cleanEmoji,
+                    "add",
+                  ),
+                }
+              : msg,
+          ),
+      );
+
+      socketRef.current.emit(
+        "reaction:add",
+        {
+          roomId,
+          messageId,
+          emoji: cleanEmoji,
+        },
+        (ack?: ReactionAckResponse) => {
+          if (ack?.reactions) {
+            queryClient.setQueryData<ChatMessage[]>(
+              ["chat", "messages", roomId],
+              (oldData) =>
+                oldData?.map((msg) =>
+                  msg.id === messageId
+                    ? { ...msg, reactions: ack.reactions }
+                    : msg,
+                ),
+            );
+          } else if (ack?.error) {
+            void queryClient.invalidateQueries({
+              queryKey: ["chat", "messages", roomId],
+            });
+          }
+        },
+      );
+    },
+    [queryClient],
+  );
+
+  const removeReaction = useCallback(
+    (messageId: string, emoji: string) => {
+      const roomId = activeRoomRef.current?.id;
+      const myUserId = currentUserIdRef.current;
+      const cleanEmoji = emoji.trim();
+      if (!roomId || !myUserId || !messageId || !cleanEmoji || !socketRef.current)
+        return;
+
+      queryClient.setQueryData<ChatMessage[]>(
+        ["chat", "messages", roomId],
+        (oldData) =>
+          oldData?.map((msg) =>
+            msg.id === messageId
+              ? {
+                  ...msg,
+                  reactions: applyOptimisticReaction(
+                    msg.reactions,
+                    myUserId,
+                    cleanEmoji,
+                    "remove",
+                  ),
+                }
+              : msg,
+          ),
+      );
+
+      socketRef.current.emit(
+        "reaction:remove",
+        {
+          roomId,
+          messageId,
+          emoji: cleanEmoji,
+        },
+        (ack?: ReactionAckResponse) => {
+          if (ack?.reactions) {
+            queryClient.setQueryData<ChatMessage[]>(
+              ["chat", "messages", roomId],
+              (oldData) =>
+                oldData?.map((msg) =>
+                  msg.id === messageId
+                    ? { ...msg, reactions: ack.reactions }
+                    : msg,
+                ),
+            );
+          } else if (ack?.error) {
+            void queryClient.invalidateQueries({
+              queryKey: ["chat", "messages", roomId],
+            });
+          }
+        },
+      );
+    },
+    [queryClient],
+  );
+
   const handleGoToLogin = () => {
     setLoginPromptPartner(null);
     const currentPath =
@@ -637,6 +830,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         minimizeChat,
         restoreChat,
         sendMessage,
+        addReaction,
+        removeReaction,
       }}
     >
       {children}
