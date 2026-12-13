@@ -54,24 +54,24 @@ export function Header({ donators }: HeaderProps) {
   };
 
   return (
-    <header className="flex items-center justify-between py-4 md:py-6">
-      {/* Logo and title */}
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary shadow-md">
+    <header className="flex items-center justify-between gap-3 py-4 md:gap-4 md:py-6">
+      {/* Logo and title: ล็อกขนาดไอคอนและป้องกันข้อความตัดขึ้นบรรทัดใหม่ */}
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary shadow-md">
           <UtensilsCrossed className="h-5 w-5 text-primary-foreground" />
         </div>
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground md:text-2xl text-balance">
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold tracking-tight text-foreground md:text-2xl">
             {t("app.title")}
           </h1>
-          <p className="hidden sm:block text-xs text-muted-foreground tracking-wide">
+          <p className="hidden truncate text-xs tracking-wide text-muted-foreground sm:block">
             {t("app.subtitle")}
           </p>
         </div>
       </div>
 
-      {/* Nav actions */}
-      <nav className="flex items-center gap-1 sm:gap-2">
+      {/* Nav actions: ล็อกความสูงแถวเดียว ไม่บีบและไม่ห่อบรรทัด */}
+      <nav className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:gap-2">
         <LanguageSwitcher />
         <HallOfFameSheet donators={donators} />
         <FriendSearchSheet />
@@ -80,16 +80,18 @@ export function Header({ donators }: HeaderProps) {
         <Button
           variant="outline"
           size="sm"
-          className="gap-2 border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-rose-900 dark:hover:bg-rose-950/50"
+          title={t("nav.donateScreen")}
+          aria-label={t("nav.donateScreen")}
+          className="h-9 shrink-0 gap-2 whitespace-nowrap border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-rose-900 dark:hover:bg-rose-950/50"
           onClick={handleDonateClick}
           disabled={isLoading || isNavigatingToDonate}
         >
           {isLoading || isNavigatingToDonate ? (
-            <Loader2 className="w-4 h-4 animate-spin text-rose-500" />
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-rose-500" />
           ) : (
-            <Heart className="w-4 h-4 text-rose-500 fill-current" />
+            <Heart className="h-4 w-4 shrink-0 fill-current text-rose-500" />
           )}
-          <span className="hidden sm:inline">
+          <span className="hidden lg:inline">
             {isLoading
               ? t("nav.checking")
               : isNavigatingToDonate
@@ -100,56 +102,78 @@ export function Header({ donators }: HeaderProps) {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="gap-2">
-              <Settings2 className="w-4 h-4" />
-              <span className="hidden sm:inline">{t("nav.wheelMode")}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              title={t("nav.wheelMode")}
+              aria-label={t("nav.wheelMode")}
+              className="h-9 shrink-0 gap-2 whitespace-nowrap"
+            >
+              <Settings2 className="h-4 w-4 shrink-0" />
+              <span className="hidden lg:inline">{t("nav.wheelMode")}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem onClick={() => setMode("random")} className="flex items-center justify-between cursor-pointer">
-              <div className="flex items-center gap-2"><Dices className="w-4 h-4" /> {t("nav.wheelRandom")}</div>
-              {mode === "random" && <Check className="w-4 h-4 text-emerald-500" />}
+            <DropdownMenuItem
+              onClick={() => setMode("random")}
+              className="flex cursor-pointer items-center justify-between"
+            >
+              <div className="flex items-center gap-2">
+                <Dices className="h-4 w-4" /> {t("nav.wheelRandom")}
+              </div>
+              {mode === "random" && <Check className="h-4 w-4 text-emerald-500" />}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setMode("custom")} className="flex items-center justify-between cursor-pointer">
-              <div className="flex items-center gap-2"><PenTool className="w-4 h-4" /> {t("nav.wheelCustom")}</div>
-              {mode === "custom" && <Check className="w-4 h-4 text-emerald-500" />}
+            <DropdownMenuItem
+              onClick={() => setMode("custom")}
+              className="flex cursor-pointer items-center justify-between"
+            >
+              <div className="flex items-center gap-2">
+                <PenTool className="h-4 w-4" /> {t("nav.wheelCustom")}
+              </div>
+              {mode === "custom" && <Check className="h-4 w-4 text-emerald-500" />}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
         {isLoading ? (
-          <div className="h-9 w-[100px] animate-pulse rounded-md bg-muted" />
+          <div className="h-9 w-9 animate-pulse rounded-md bg-muted lg:w-[100px]" />
         ) : user ? (
           <>
             <Button
               variant="outline"
               size="sm"
-              className="gap-2"
+              title={t("nav.updateProfile")}
+              aria-label={t("nav.updateProfile")}
+              className="h-9 shrink-0 gap-2 whitespace-nowrap"
               onClick={() => router.push("/profile")}
             >
-              <User className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("nav.updateProfile")}</span>
+              <User className="h-4 w-4 shrink-0" />
+              <span className="hidden lg:inline">{t("nav.updateProfile")}</span>
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="gap-2"
+              title={t("nav.signOut")}
+              aria-label={t("nav.signOut")}
+              className="h-9 shrink-0 gap-2 whitespace-nowrap"
               onClick={handleLogout}
             >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("nav.signOut")}</span>
+              <LogOut className="h-4 w-4 shrink-0" />
+              <span className="hidden lg:inline">{t("nav.signOut")}</span>
             </Button>
           </>
         ) : (
           <Button
             variant="outline"
             size="sm"
-            className="gap-2"
+            title={t("nav.signIn")}
+            aria-label={t("nav.signIn")}
+            className="h-9 shrink-0 gap-2 whitespace-nowrap"
             asChild
           >
             <Link href="/login">
-              <LogIn className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("nav.signIn")}</span>
+              <LogIn className="h-4 w-4 shrink-0" />
+              <span className="hidden lg:inline">{t("nav.signIn")}</span>
             </Link>
           </Button>
         )}

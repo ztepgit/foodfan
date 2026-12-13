@@ -58,12 +58,12 @@ export function I18nProvider({ children, defaultLanguage = "th" }: I18nProviderP
 const enTranslations: Record<string, string> = {
   // Header
   "app.title": "Foodfan",
-  "app.subtitle": "Spin to discover your next meal",
+  "app.subtitle": "Spin It.",
   "nav.hallOfFame": "Hall of Fame",
   "nav.signIn": "Sign In",
   "nav.signOut": "Sign Out",
   // 🌟 เพิ่มคีย์ใหม่ตรงนี้
-  "nav.wheelMode": "Wheel Mode",
+  "nav.wheelMode": "Mode",
   "nav.listMode": "List Mode",
   "nav.wheelRandom": "Random",
   "nav.wheelCustom": "Custom",
@@ -447,6 +447,19 @@ const enTranslations: Record<string, string> = {
   "cookieModal.analyticsDesc": "Helps us understand website usage, such as random spin statistics, to improve FoodWheel.",
   "cookieModal.cancel": "Cancel",
   "cookieModal.save": "Save Preferences",
+
+  // Friend Search
+  "friendSearch.title": "Friends",
+  "friendSearch.searchByName": "Search by Name",
+  "friendSearch.searchById": "Search by ID",
+  "friendSearch.searchByFoodfanIdAria": "Search by Foodfan ID",
+  "friendSearch.idPlaceholder": "Enter Foodfan ID e.g. boyza123",
+  "friendSearch.namePlaceholder": "Enter name to search...",
+  "friendSearch.searchButton": "Search",
+  "friendSearch.searchingByIdLabel": "Searching by ID:",
+  "friendSearch.searchingByNameLabel": "Searching by name:",
+  "friendSearch.emptyPromptTitle": "Find friends to start chatting",
+  "friendSearch.emptyPromptHint": "Choose search by name or Foodfan ID above, then press Search",
 
 };
 
@@ -845,4 +858,17 @@ const thTranslations: Record<string, string> = {
   "cookieModal.analyticsDesc": "ช่วยให้เราเข้าใจการใช้งานเว็บไซต์ เช่น สถิติการสุ่มเมนู เพื่อนำไปพัฒนา FoodWheel ให้ดียิ่งขึ้น",
   "cookieModal.cancel": "ยกเลิก",
   "cookieModal.save": "บันทึกการตั้งค่า",
+
+  // Friend Search
+  "friendSearch.title": "ค้นหาเพื่อน",
+  "friendSearch.searchByName": "ค้นหาด้วยชื่อ",
+  "friendSearch.searchById": "ค้นหาด้วย ID",
+  "friendSearch.searchByFoodfanIdAria": "ค้นหาด้วย Foodfan ID",
+  "friendSearch.idPlaceholder": "กรอก Foodfan ID เช่น boyza123",
+  "friendSearch.namePlaceholder": "กรอกชื่อที่ต้องการค้นหา...",
+  "friendSearch.searchButton": "ค้นหา",
+  "friendSearch.searchingByIdLabel": "ค้นหาด้วย ID:",
+  "friendSearch.searchingByNameLabel": "ค้นหาด้วยชื่อ:",
+  "friendSearch.emptyPromptTitle": "ค้นหาเพื่อนเพื่อเริ่มแชท",
+  "friendSearch.emptyPromptHint": "เลือกค้นหาด้วยชื่อหรือ Foodfan ID ด้านบน แล้วกดปุ่มค้นหา",
 };

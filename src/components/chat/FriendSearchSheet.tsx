@@ -161,10 +161,10 @@ export function FriendSearchSheet() {
           variant="outline"
           size="sm"
           className="gap-2"
-          aria-label="ค้นหาเพื่อน"
+          aria-label={t("friendSearch.title")}
         >
           <UserSearch className="h-4 w-4 text-primary" />
-          <span className="hidden sm:inline">ค้นหาเพื่อน</span>
+          <span className="hidden sm:inline">{t("friendSearch.title")}</span>
         </Button>
       </SheetTrigger>
 
@@ -175,7 +175,7 @@ export function FriendSearchSheet() {
         <SheetHeader className="p-5 pb-4 border-b border-border/50 shrink-0 space-y-3">
           <SheetTitle className="flex items-center gap-2 text-xl font-bold">
             <UserSearch className="h-5 w-5 text-primary" />
-            <span>ค้นหาเพื่อน</span>
+            <span>{t("friendSearch.title")}</span>
           </SheetTitle>
 
           {/* ปุ่มเลือกประเภทการค้นหาเพื่อน */}
@@ -188,7 +188,7 @@ export function FriendSearchSheet() {
               className="gap-1.5 font-medium"
             >
               <User className="h-3.5 w-3.5" />
-              ค้นหาด้วยชื่อ
+              {t("friendSearch.searchByName")}
             </Button>
             <Button
               type="button"
@@ -198,7 +198,7 @@ export function FriendSearchSheet() {
               className="gap-1.5 font-medium"
             >
               <AtSign className="h-3.5 w-3.5" />
-              ค้นหาด้วย ID
+              {t("friendSearch.searchById")}
             </Button>
           </div>
 
@@ -216,13 +216,13 @@ export function FriendSearchSheet() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={
                   searchType === "id"
-                    ? "กรอก Foodfan ID เช่น boyza123"
-                    : "กรอกชื่อที่ต้องการค้นหา..."
+                    ? t("friendSearch.idPlaceholder")
+                    : t("friendSearch.namePlaceholder")
                 }
                 aria-label={
                   searchType === "id"
-                    ? "ค้นหาด้วย Foodfan ID"
-                    : "ค้นหาด้วยชื่อ"
+                    ? t("friendSearch.searchByFoodfanIdAria")
+                    : t("friendSearch.searchByName")
                 }
                 autoComplete="off"
                 className={`pl-9 h-9 text-sm bg-muted/50 ${
@@ -252,7 +252,7 @@ export function FriendSearchSheet() {
               ) : (
                 <Search className="h-3.5 w-3.5" />
               )}
-              ค้นหา
+              {t("friendSearch.searchButton")}
             </Button>
           </form>
 
@@ -260,7 +260,9 @@ export function FriendSearchSheet() {
           {isSearchMode && submittedSearch && (
             <div className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground">
               <span className="truncate">
-                ค้นหาด้วย{submittedSearch.type === "id" ? " ID" : "ชื่อ"}:{" "}
+                {submittedSearch.type === "id"
+                  ? t("friendSearch.searchingByIdLabel")
+                  : t("friendSearch.searchingByNameLabel")}{" "}
                 <strong className="text-foreground">
                   {submittedSearch.type === "id"
                     ? `@${submittedSearch.query}`
@@ -272,7 +274,7 @@ export function FriendSearchSheet() {
                 onClick={handleClearSearch}
                 className="shrink-0 ml-2 font-medium text-primary hover:underline"
               >
-                ล้างการค้นหา
+                {t("inbox.clearSearch")}
               </button>
             </div>
           )}
@@ -391,10 +393,10 @@ export function FriendSearchSheet() {
               <div className="py-16 px-4 flex flex-col items-center justify-center text-center text-muted-foreground gap-2">
                 <UserSearch className="h-10 w-10 opacity-40 mb-1" />
                 <p className="text-sm font-medium text-foreground">
-                  ค้นหาเพื่อนเพื่อเริ่มแชท
+                  {t("friendSearch.emptyPromptTitle")}
                 </p>
                 <p className="text-xs max-w-[260px]">
-                  เลือกค้นหาด้วยชื่อหรือ Foodfan ID ด้านบน แล้วกดปุ่มค้นหา
+                  {t("friendSearch.emptyPromptHint")}
                 </p>
               </div>
             )}

@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { updateProfile } from "@/src/app/actions/profile";
 import { getMyExtendedProfile } from "@/src/app/actions/public-profile";
 import { ExtendedProfileFields } from "@/src/components/profile/extended-profile-fields";
+import { ShareProfileQrDialog } from "@/src/components/profile/share-profile-qr-dialog";
 import {
   normalizeFoodfanIdForSaveComparison,
   validateAndNormalizeFoodfanIdForSave,
@@ -45,6 +46,7 @@ import {
   LogOut,
   Sparkles,
   CheckCircle2,
+  QrCode,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Cropper from "react-easy-crop";
@@ -98,6 +100,7 @@ export default function ProfilePage() {
   const [initialEmojiLoaded, setInitialEmojiLoaded] = useState(false);
 
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
+  const [isShareQrModalOpen, setIsShareQrModalOpen] = useState(false);
 
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
@@ -311,7 +314,6 @@ export default function ProfilePage() {
     setFoodfanIdError(null);
     setIsCreatingFoodfanId(true);
     try {
-      // ส่งเฉพาะข้อมูลสำหรับสร้าง Foodfan ID เท่านั้น
       const formData = new FormData();
       formData.append("has_extended_profile", "false");
       formData.append("foodfan_id", trimmedFoodfanId);
@@ -321,8 +323,7 @@ export default function ProfilePage() {
       if (!result?.success) {
         const errorMessage = result?.error || "";
         const isDuplicateId = isDuplicateFoodfanIdError(errorMessage);
-        const duplicateMsg =
-          "ID นี้มีผู้ใช้งานแล้ว กรุณาเปลี่ยน ID";
+        const duplicateMsg = "ID นี้มีผู้ใช้งานแล้ว กรุณาเปลี่ยน ID";
 
         setFoodfanIdError(
           isDuplicateId
@@ -417,7 +418,6 @@ export default function ProfilePage() {
       selectedAvatar !== originalAvatar ||
       Boolean(stats && selectedEmoji !== stats.currentEmoji);
 
-    // ป้องกันการ Submit Extended Profile โดยไม่มี Foodfan ID ที่บันทึกแล้วในระบบ
     if (!hasPersistedFoodfanId) {
       if (hasExtendedChanges) {
         toast({
@@ -428,7 +428,6 @@ export default function ProfilePage() {
         return;
       }
 
-      // หากผู้ใช้พิมพ์ Foodfan ID และกด Submit โดยไม่ได้แก้ไขข้อมูลพื้นฐานอื่น ให้เข้าขั้นตอนที่ 1 ทันที
       if (foodfanIdInput.trim().length > 0 && !hasBasicProfileChanges) {
         await handleCreateFoodfanId();
         return;
@@ -763,6 +762,18 @@ export default function ProfilePage() {
             <h1 className="font-bold text-lg">จัดการโปรไฟล์</h1>
           </div>
           <div className="flex items-center gap-2">
+            {hasPersistedFoodfanId && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsShareQrModalOpen(true)}
+                className="gap-1.5 border-orange-200 bg-orange-50/70 text-orange-700 hover:bg-orange-100 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300"
+              >
+                <QrCode className="w-4 h-4" />
+                แชร์ QR
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -795,35 +806,44 @@ export default function ProfilePage() {
       </nav>
 
       <div className="max-w-3xl mx-auto px-4 space-y-6">
-        <div className="bg-card border border-border p-4 rounded-xl flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-muted rounded-full">
+        <div className="bg-card border border-border p-4 rounded-xl flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 bg-muted rounded-full shrink-0">
               <UserCircle className="w-6 h-6 text-muted-foreground" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
                 อีเมลของคุณ
               </p>
-              <p className="font-semibold">{user?.email}</p>
+              <p className="font-semibold truncate">{user?.email}</p>
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-right shrink-0">
             <p className="text-xs text-muted-foreground">ชื่อปัจจุบัน</p>
             <p className="font-bold text-primary">
               {originalName || "ยังไม่ได้ตั้งชื่อ"}
             </p>
-            <p
-              className={cn(
-                "text-xs mt-0.5",
-                currentFoodfanId
-                  ? "font-mono text-muted-foreground"
-                  : "text-amber-600 dark:text-amber-400 font-medium",
-              )}
-            >
-              {currentFoodfanId
-                ? `@${currentFoodfanId}`
-                : "สร้าง Foodfan ID เพื่อใช้งานโปรไฟล์สาธารณะของคุณ"}
-            </p>
+            {hasPersistedFoodfanId && currentFoodfanId ? (
+              <div className="mt-1 flex items-center justify-end gap-2">
+                <p className="text-xs font-mono text-muted-foreground">
+                  @{currentFoodfanId}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsShareQrModalOpen(true)}
+                  className="h-7 px-2.5 text-xs gap-1.5 border-orange-200 text-orange-600 hover:bg-orange-50 dark:border-orange-900/60 dark:text-orange-400 dark:hover:bg-orange-950/40"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  แชร์ QR
+                </Button>
+              </div>
+            ) : (
+              <p className="text-xs mt-0.5 text-amber-600 dark:text-amber-400 font-medium">
+                สร้าง Foodfan ID เพื่อใช้งานโปรไฟล์สาธารณะของคุณ
+              </p>
+            )}
           </div>
         </div>
 
@@ -1047,6 +1067,15 @@ export default function ProfilePage() {
           </Button>
         </div>
       </div>
+
+      {/* Pop-up แชร์ QR และแชร์ลิงค์ (แสดงเฉพาะเมื่อมี Foodfan ID แล้ว) */}
+      {hasPersistedFoodfanId && currentFoodfanId && (
+        <ShareProfileQrDialog
+          open={isShareQrModalOpen}
+          onOpenChange={setIsShareQrModalOpen}
+          foodfanId={currentFoodfanId}
+        />
+      )}
 
       <Dialog open={isSuccessModalOpen} onOpenChange={setIsSuccessModalOpen}>
         <DialogContent className="sm:max-w-md rounded-2xl p-6 text-center border-border">
