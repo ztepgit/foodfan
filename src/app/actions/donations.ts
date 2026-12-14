@@ -17,7 +17,8 @@ import {
   getUserTier,
   getAvailableEmojis,
   getNextTier,
-  ALL_EMOJIS
+  ALL_EMOJIS,
+  resolveBadgeImageSrc
 } from "@/lib/emoji-utils";
 
 // ==========================================
@@ -266,7 +267,7 @@ export async function fetchEmojiStats() {
     currentTier,
     availableEmojis,
     nextTier,
-    currentEmoji: userData?.emoji || null
+    currentEmoji: resolveBadgeImageSrc(userData?.emoji),
   };
 }
 

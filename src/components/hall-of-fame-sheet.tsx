@@ -32,6 +32,7 @@ import { searchDonators } from "@/lib/search-donators";
 import type { TopSpender } from "@/src/store/donation-queue";
 import { soundManager } from "@/lib/sound-manager";
 import { useChat } from "@/src/components/chat/ChatProvider";
+import { UserBadgeIcon } from "@/src/components/user-badge-icon";
 
 export type DonatorSearchType = "name" | "id";
 
@@ -363,14 +364,16 @@ export function HallOfFameSheet({ donators = [], children }: HallOfFameSheetProp
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <p
-                          className={`truncate font-medium flex items-center gap-1 transition-colors ${
+                          className={`min-w-0 font-medium flex items-center gap-1.5 transition-colors ${
                             isClickable
                               ? "group-hover:text-blue-600 group-hover:underline text-foreground"
                               : "text-foreground"
                           }`}
                         >
-                          {donator.name || "Anonymous"}
-                          {donator.emoji && <span>{donator.emoji}</span>}
+                          <span className="truncate">
+                            {donator.name || "Anonymous"}
+                          </span>
+                          <UserBadgeIcon badge={donator.emoji} />
                         </p>
                         {getRankIcon(rank)}
                         {isLargeRank && (

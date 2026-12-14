@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/src/i18n/context";
 import { useChat } from "@/src/components/chat/ChatProvider";
+import { UserBadgeIcon } from "@/src/components/user-badge-icon";
 import type { PublicProfileData } from "@/src/app/actions/public-profile";
 
 interface PublicProfileViewProps {
@@ -132,11 +133,7 @@ export function PublicProfileView({
                 <h1 className="text-2xl font-extrabold tracking-tight">
                   {displayName}
                 </h1>
-                {profile.emoji && (
-                  <span className="text-xl" aria-label="User badge">
-                    {profile.emoji}
-                  </span>
-                )}
+                <UserBadgeIcon badge={profile.emoji} className="h-7 w-auto" />
               </div>
               <p className="text-sm font-mono font-semibold text-orange-600 dark:text-orange-400">
                 @{profile.foodfanId}

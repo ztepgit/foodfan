@@ -1,4 +1,4 @@
-//src/components/donator-marquee.tsx
+// src/components/donator-marquee.tsx
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -9,37 +9,38 @@ import { useCurrency } from "@/hooks/use-currency";
 import { useLeaderboardStore } from "@/src/store/donation-queue";
 import { useDonationsHybrid } from "@/hooks/use-donations-realtime";
 import { cn } from "@/lib/utils";
-// 🌟 นำเข้า Hook ของระบบแชท
 import { useChat } from "@/src/components/chat/ChatProvider";
+import { UserBadgeIcon } from "@/src/components/user-badge-icon";
 
 const MAX_VISIBLE = 12;
 
 export function DonatorMarquee() {
   const { t } = useI18n();
   const { formatPrice } = useCurrency();
-  // 🌟 เรียกใช้ฟังก์ชันเปิดแชทจาก Hook
   const { openChatWith } = useChat();
 
   const { isLoading } = useDonationsHybrid();
 
   const queue = useLeaderboardStore((s) => s.recentQueue);
-  console.log("MARQUEE QUEUE:", queue);
 
   const [containerWidth, setContainerWidth] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // 🌟 1. เพิ่ม mounted state
+  // 1. เพิ่ม mounted state
   const [mounted, setMounted] = useState(false);
 
-  // 🌟 นำ EMPTY_ITEMS มาสร้างใน Component เพื่อให้ดึง t() ได้
-  const emptyItems = useMemo(() => [
-    { id: "empty-1", name: t("marquee.empty1"), amount: undefined, avatarUrl: undefined },
-    { id: "empty-2", name: t("marquee.empty2"), amount: undefined, avatarUrl: undefined },
-    { id: "empty-3", name: t("marquee.empty3"), amount: undefined, avatarUrl: undefined },
-  ], [t]);
+  // นำ EMPTY_ITEMS มาสร้างใน Component เพื่อให้ดึง t() ได้
+  const emptyItems = useMemo(
+    () => [
+      { id: "empty-1", name: t("marquee.empty1"), amount: undefined, avatarUrl: undefined },
+      { id: "empty-2", name: t("marquee.empty2"), amount: undefined, avatarUrl: undefined },
+      { id: "empty-3", name: t("marquee.empty3"), amount: undefined, avatarUrl: undefined },
+    ],
+    [t],
+  );
 
   useEffect(() => {
-    // 🌟 2. Set mounted = true หลังจาก First Client Render
+    // 2. Set mounted = true หลังจาก First Client Render
     setMounted(true);
 
     if (containerRef.current) {
@@ -53,7 +54,7 @@ export function DonatorMarquee() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // 🌟 3. Safe Hydration Logic: 
+  // 3. Safe Hydration Logic:
   // หากยังไม่ Mount ให้บังคับใช้ emptyItems เพื่อให้ HTML ฝั่ง Client กับ SSR ตรงกัน 100%
   const visible = (
     mounted && queue?.length > 0
@@ -101,7 +102,7 @@ export function DonatorMarquee() {
           return (
             <motion.div
               key={`${donator.id}-${index}`}
-              // 🌟 เมื่อคลิก ถ้ามี userId จริง ให้เปิดห้องแชท
+              // เมื่อคลิก ถ้ามี userId จริง ให้เปิดห้องแชท
               onClick={() => {
                 if (isClickable && donator.userId) {
                   openChatWith(donator.userId, donator.name || "Anonymous");
@@ -115,21 +116,23 @@ export function DonatorMarquee() {
                 donator.highlight
                   ? "bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-[length:200%_auto] animate-gradient-fast text-white shadow-[0_0_15px_rgba(168,85,247,0.5)] z-50 border-white/30"
                   : "bg-card border-border/40 z-10",
-                // 🌟 เพิ่มคลาส cursor และ hover ถ้าสามารถกดคลิกได้
-                isClickable && donator.userId && "cursor-pointer hover:border-primary/50 group"
+                isClickable && donator.userId && "cursor-pointer hover:border-primary/50 group",
               )}
             >
-              {/* 🔥 Glow Pulse Effect */}
+              {/* Glow Pulse Effect */}
               {donator.highlight && (
                 <div className="absolute inset-0 rounded-full bg-white/20 blur-md animate-pulse -z-10" />
               )}
 
-              <div className={cn(
-                "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-white/10 transition-transform",
-                donator.highlight ? "ring-2 ring-white/80 shadow-inner" : "bg-gradient-to-br from-primary/20 to-secondary/20",
-                // 🌟 เอฟเฟกต์ Avatar ขยายเมื่อ hover ถ้ากดได้
-                isClickable && donator.userId && "group-hover:scale-110"
-              )}>
+              <div
+                className={cn(
+                  "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-white/10 transition-transform",
+                  donator.highlight
+                    ? "ring-2 ring-white/80 shadow-inner"
+                    : "bg-gradient-to-br from-primary/20 to-secondary/20",
+                  isClickable && donator.userId && "group-hover:scale-110",
+                )}
+              >
                 {donator.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -144,26 +147,32 @@ export function DonatorMarquee() {
                 )}
               </div>
 
-              <span className={cn(
-                "text-sm whitespace-nowrap flex items-center gap-1.5 transition-colors",
-                donator.highlight ? "text-white font-extrabold tracking-wide drop-shadow-md" : "text-foreground font-medium",
-                // 🌟 เอฟเฟกต์ สี Text เปลื่ยนเมื่อ hover ถ้ากดได้
-                isClickable && donator.userId && !donator.highlight && "group-hover:text-primary"
-              )} suppressHydrationWarning>
-                {donator.highlight && <Sparkles className="h-4 w-4 text-white animate-pulse drop-shadow-lg" />}
-                {donator.name || "Anonymous"}
-                {donator.emoji && (
-                  <span className="inline-block">
-                    {donator.emoji}
-                  </span>
+              <span
+                className={cn(
+                  "text-sm whitespace-nowrap flex items-center gap-1.5 transition-colors",
+                  donator.highlight
+                    ? "text-white font-extrabold tracking-wide drop-shadow-md"
+                    : "text-foreground font-medium",
+                  isClickable && donator.userId && !donator.highlight && "group-hover:text-primary",
                 )}
+                suppressHydrationWarning
+              >
+                {donator.highlight && (
+                  <Sparkles className="h-4 w-4 text-white animate-pulse drop-shadow-lg" />
+                )}
+                <span>{donator.name || "Anonymous"}</span>
+                <UserBadgeIcon badge={donator.emoji} className="h-5 w-auto" />
               </span>
 
               {donator.amount !== undefined && (
-                <span className={cn(
-                  "text-xs",
-                  donator.highlight ? "text-white bg-black/30 px-2 py-0.5 rounded-full font-bold backdrop-blur-sm" : "text-muted-foreground"
-                )}>
+                <span
+                  className={cn(
+                    "text-xs",
+                    donator.highlight
+                      ? "text-white bg-black/30 px-2 py-0.5 rounded-full font-bold backdrop-blur-sm"
+                      : "text-muted-foreground",
+                  )}
+                >
                   {formatPrice(donator.amount)}
                 </span>
               )}
