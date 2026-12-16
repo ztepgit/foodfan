@@ -18,6 +18,7 @@ import { useAuth } from "@/src/providers/auth-provider";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, MessageSquare, AlertCircle, SmilePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UserBadgeIcon } from "@/src/components/user-badge-icon";
 
 const QUICK_REACTIONS = ["❤️", "😂", "👍", "🔥"] as const;
 
@@ -138,6 +139,7 @@ export function FloatingChatWindow() {
 
   const [inputText, setInputText] = useState("");
   const [isCheckingProfile, setIsCheckingProfile] = useState(false);
+  const [partnerEmoji, setPartnerEmoji] = useState<string | null>(null);
   const [openReactionMenuMsgId, setOpenReactionMenuMsgId] = useState<
     string | null
   >(null);
@@ -163,6 +165,35 @@ export function FloatingChatWindow() {
     selectionRef.current = { start: 0, end: 0 };
     setOpenReactionMenuMsgId(null);
   }, [activeRoom?.id]);
+
+  useEffect(() => {
+    const partnerId = activeRoom?.partnerId;
+    if (!partnerId) {
+      setPartnerEmoji(null);
+      return;
+    }
+
+    let isCancelled = false;
+    setPartnerEmoji(null);
+
+    const fetchPartnerBadge = async () => {
+      const { data, error } = await supabase
+        .from("users")
+        .select("emoji")
+        .eq("id", partnerId)
+        .maybeSingle();
+
+      if (!isCancelled && !error) {
+        setPartnerEmoji(data?.emoji ?? null);
+      }
+    };
+
+    fetchPartnerBadge();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [activeRoom?.partnerId, supabase]);
 
   useEffect(() => {
     if (isChatOpen) {
@@ -323,7 +354,7 @@ export function FloatingChatWindow() {
                 )}
               </button>
 
-              {/* ชื่อคู่สนทนา: กดเพื่อไปหน้าโปรไฟล์สาธารณะ */}
+              {/* ชื่อคู่สนทนา + Badge: กดเพื่อไปหน้าโปรไฟล์สาธารณะ */}
               {isOpeningRoom ? (
                 <h3 className="font-semibold truncate">Starting chat...</h3>
               ) : (
@@ -332,9 +363,12 @@ export function FloatingChatWindow() {
                   onClick={handleOpenPartnerProfile}
                   disabled={!activeRoom?.partnerId || isCheckingProfile}
                   title="ดูโปรไฟล์สาธารณะ"
-                  className="min-w-0 text-left font-semibold truncate cursor-pointer hover:underline disabled:cursor-default disabled:no-underline"
+                  className="min-w-0 inline-flex items-center gap-1.5 text-left font-semibold cursor-pointer group disabled:cursor-default"
                 >
-                  {activeRoom?.partnerName}
+                  <span className="truncate group-hover:underline group-disabled:no-underline">
+                    {activeRoom?.partnerName}
+                  </span>
+                  <UserBadgeIcon badge={partnerEmoji} className="h-5 w-auto" />
                 </button>
               )}
             </div>

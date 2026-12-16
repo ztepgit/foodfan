@@ -1,7 +1,7 @@
 // src/components/chat/MessageInboxSheet.tsx
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   Sheet,
   SheetContent,
@@ -29,6 +29,7 @@ import {
   useHideConversation,
 } from "@/hooks/use-chat-queries";
 import { useChat } from "@/src/components/chat/ChatProvider";
+import { UserBadgeIcon } from "@/src/components/user-badge-icon";
 import {
   FOODFAN_SEARCH_MIN_LENGTH,
   isValidFoodfanIdSearchQuery,
@@ -73,7 +74,7 @@ function formatConversationTime(
 
 export function MessageInboxSheet() {
   const { t, language } = useI18n();
-  const { user } = useAuth();
+  const { user, supabase } = useAuth();
   const { openChatWith, activeRoom, closeChat } = useChat();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -85,6 +86,11 @@ export function MessageInboxSheet() {
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [searchRetryNonce, setSearchRetryNonce] = useState(0);
+  const [badgeByUserId, setBadgeByUserId] = useState<
+    Record<string, string | null>
+  >({});
+
+  const fetchedBadgeIdsRef = useRef<Set<string>>(new Set());
 
   const {
     data: conversations = [],
@@ -117,6 +123,71 @@ export function MessageInboxSheet() {
     }
     return true;
   }, [submittedSearch]);
+
+  useEffect(() => {
+    if (!isOpen || !user) return;
+
+    const candidateIds = new Set<string>();
+    for (const item of conversations) {
+      const itemWithEmoji = item as typeof item & {
+        partnerEmoji?: string | null;
+        emoji?: string | null;
+      };
+      if (
+        item.partnerId &&
+        itemWithEmoji.partnerEmoji === undefined &&
+        itemWithEmoji.emoji === undefined
+      ) {
+        candidateIds.add(item.partnerId);
+      }
+    }
+    for (const person of searchResults) {
+      const personWithEmoji = person as UserSearchResultItem & {
+        emoji?: string | null;
+      };
+      if (person.userId && personWithEmoji.emoji === undefined) {
+        candidateIds.add(person.userId);
+      }
+    }
+
+    const idsToFetch = Array.from(candidateIds).filter(
+      (id) => !fetchedBadgeIdsRef.current.has(id),
+    );
+    if (idsToFetch.length === 0) return;
+
+    idsToFetch.forEach((id) => fetchedBadgeIdsRef.current.add(id));
+    let isCancelled = false;
+
+    const fetchBadges = async () => {
+      const { data, error } = await supabase
+        .from("users")
+        .select("id, emoji")
+        .in("id", idsToFetch);
+
+      if (isCancelled) return;
+
+      if (error) {
+        idsToFetch.forEach((id) => fetchedBadgeIdsRef.current.delete(id));
+        return;
+      }
+
+      if (data) {
+        setBadgeByUserId((prev) => {
+          const next = { ...prev };
+          for (const row of data) {
+            next[row.id] = row.emoji ?? null;
+          }
+          return next;
+        });
+      }
+    };
+
+    void fetchBadges();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [isOpen, user, supabase, conversations, searchResults]);
 
   useEffect(() => {
     if (!user || !submittedSearch || !isSubmittedQueryValid) {
@@ -195,6 +266,7 @@ export function MessageInboxSheet() {
       setSubmittedSearch(null);
       setSearchResults([]);
       setSearchError(false);
+      fetchedBadgeIdsRef.current.clear();
     }
   };
 
@@ -401,48 +473,65 @@ export function MessageInboxSheet() {
                 {isSubmittedQueryValid &&
                   !isSearching &&
                   !searchError &&
-                  searchResults.map((person) => (
-                    <button
-                      key={person.userId}
-                      type="button"
-                      onClick={async () => {
-                        setIsOpen(false);
-                        handleClearSearch();
-                        await openChatWith(
-                          person.userId,
-                          person.displayName,
-                          person.avatarUrl,
-                        );
-                      }}
-                      className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-muted/60 transition-colors cursor-pointer"
-                    >
-                      <div className="h-11 w-11 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0 border border-border/50 font-bold text-sm text-foreground">
-                        {person.avatarUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={person.avatarUrl}
-                            alt={person.displayName}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span>
-                            {person.displayName.charAt(0).toUpperCase()}
-                          </span>
-                        )}
-                      </div>
+                  searchResults.map((person) => {
+                    const personBadge =
+                      (
+                        person as UserSearchResultItem & {
+                          emoji?: string | null;
+                        }
+                      ).emoji ??
+                      badgeByUserId[person.userId] ??
+                      null;
 
-                      <div className="flex-1 min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {person.displayName}
-                        </p>
-                        {person.foodfanId && (
-                          <p className="truncate text-xs font-mono text-orange-600 dark:text-orange-400">
-                            @{person.foodfanId}
+                    return (
+                      <button
+                        key={person.userId}
+                        type="button"
+                        onClick={async () => {
+                          setIsOpen(false);
+                          handleClearSearch();
+                          await openChatWith(
+                            person.userId,
+                            person.displayName,
+                            person.avatarUrl,
+                          );
+                        }}
+                        className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-muted/60 transition-colors cursor-pointer"
+                      >
+                        <div className="h-11 w-11 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0 border border-border/50 font-bold text-sm text-foreground">
+                          {person.avatarUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={person.avatarUrl}
+                              alt={person.displayName}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span>
+                              {person.displayName.charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <p className="min-w-0 flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                            <span className="truncate">
+                              {person.displayName}
+                            </span>
+                            <UserBadgeIcon
+                              badge={personBadge}
+                              className="h-5 w-auto"
+                            />
                           </p>
-                        )}
-                      </div>
-                    </button>
-                  ))}
+                          {person.foodfanId && (
+                            <p className="truncate text-xs font-mono text-orange-600 dark:text-orange-400">
+                              @{person.foodfanId}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
               </>
             ) : (
               <>
@@ -498,6 +587,15 @@ export function MessageInboxSheet() {
                   conversations.map((item) => {
                     const isUnread = item.unreadCount > 0;
                     const isActive = activeRoom?.id === item.roomId;
+                    const partnerWithOptionalEmoji = item as typeof item & {
+                      partnerEmoji?: string | null;
+                      emoji?: string | null;
+                    };
+                    const partnerBadge =
+                      partnerWithOptionalEmoji.partnerEmoji ??
+                      partnerWithOptionalEmoji.emoji ??
+                      badgeByUserId[item.partnerId] ??
+                      null;
 
                     return (
                       <div
@@ -546,13 +644,19 @@ export function MessageInboxSheet() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
                               <p
-                                className={`truncate text-sm ${
+                                className={`min-w-0 flex items-center gap-1.5 text-sm ${
                                   isUnread
                                     ? "font-bold text-foreground"
                                     : "font-medium text-foreground"
                                 }`}
                               >
-                                {item.partnerName || "Anonymous"}
+                                <span className="truncate">
+                                  {item.partnerName || "Anonymous"}
+                                </span>
+                                <UserBadgeIcon
+                                  badge={partnerBadge}
+                                  className="h-5 w-auto"
+                                />
                               </p>
 
                               {item.lastMessageAt && (
