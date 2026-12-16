@@ -22,6 +22,11 @@ export async function GET(request: Request) {
     next = '/profile'
   }
 
+  // กันเหนียวกรณีแนบ ?next=/login เข้ามาเพื่อป้องกัน Redirect Loop
+  if (next === '/login' || next.startsWith('/login?') || next.startsWith('/login/')) {
+    next = '/'
+  }
+
   if (code) {
     const cookieStore = await cookies()
     const supabase = createServerClient(

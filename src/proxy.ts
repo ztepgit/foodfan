@@ -53,8 +53,17 @@ export async function proxy(request: NextRequest) {
   // =========================
   if (url.pathname.startsWith("/login")) {
     if (user) {
-      // 🌟 ถ้าล็อกอินอยู่แล้ว ดันไปหน้าเป้าหมาย (หรือหน้าแรกถ้าไม่มี)
-      const redirectUrl = new URL(nextParam || "/", request.url);
+      // 🌟 ถ้าล็อกอินอยู่แล้ว ดันไปหน้าเป้าหมาย (ป้องกัน Open Redirect และ Loop กลับมา /login)
+      const safeNext =
+        nextParam &&
+        nextParam.startsWith("/") &&
+        !nextParam.startsWith("//") &&
+        nextParam !== "/login" &&
+        !nextParam.startsWith("/login?") &&
+        !nextParam.startsWith("/login/")
+          ? nextParam
+          : "/";
+      const redirectUrl = new URL(safeNext, request.url);
       return NextResponse.redirect(redirectUrl);
     }
     return response;
